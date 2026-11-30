@@ -181,7 +181,7 @@
       ],
       [
         "Can I cancel?",
-        "Each tour has its own terms and we pass them on before you pay. As a rule, weather cancellations on the catamaran are rebooked or refunded, and resort passes cancelled inside 48 hours are not refundable."
+        "Yes. Cancel 72 hours or more before and you get a full refund, on every tour, day pass and lounge. Weather cancellations on the catamaran are rebooked or refunded."
       ]
     ]
   },
@@ -751,53 +751,53 @@
             "photo": "jamcat-sunset-silhouette.jpg",
             "addon": true
           }
-        ],
-        "stats": [
-          [
-            "1–4 h",
-            "About"
-          ],
-          [
-            "{from}",
-            "From"
-          ],
-          [
-            "Included",
-            "Pickup"
-          ],
-          [
-            "72 h",
-            "Full refund"
-          ]
-        ],
-        "day": [
-          [
-            "car",
-            "Pickup",
-            "From your hotel lobby. Be there 5 minutes early."
-          ],
-          [
-            "pin",
-            "Drive to JamWest",
-            "About 28 minutes from Negril."
-          ],
-          [
-            "bolt",
-            "Your tours",
-            "1 to 4 hours, by what you picked."
-          ],
-          [
-            "check",
-            "Pool and mineral bath",
-            "Included with every tour."
-          ],
-          [
-            "arrow",
-            "Back to your hotel",
-            "Same shuttle, straight back."
-          ]
         ]
-      }
+      },
+      "stats": [
+        [
+          "1–4 h",
+          "About"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Included",
+          "Pickup"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "car",
+          "Pickup",
+          "From your hotel lobby. Be there 5 minutes early."
+        ],
+        [
+          "pin",
+          "Drive to JamWest",
+          "About 28 minutes from Negril."
+        ],
+        [
+          "bolt",
+          "Your tours",
+          "1 to 4 hours, by what you picked."
+        ],
+        [
+          "check",
+          "Pool and mineral bath",
+          "Included with every tour."
+        ],
+        [
+          "arrow",
+          "Back to your hotel",
+          "Same shuttle, straight back."
+        ]
+      ]
     },
     {
       "slug": "jamwest-water-park",
@@ -850,6 +850,7 @@
         "Photos"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Same price whether you live here or are visiting. No ID needed.",
         "Children under 3 wear a swim nappy.",
         "Pickup runs 30 to 60 minutes before your entry time."
@@ -895,7 +896,47 @@
         "south": 60
       },
       "shipDay": false,
-      "shipDayNote": "Negril is too far from the cruise ports for a ship day"
+      "shipDayNote": "Negril is too far from the cruise ports for a ship day",
+      "stats": [
+        [
+          "All day",
+          "Stay"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Included",
+          "Negril pickup"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "car",
+          "Pickup",
+          "From Negril hotels, included."
+        ],
+        [
+          "pin",
+          "JamWest Water Park",
+          "Next to JamWest, outside Negril."
+        ],
+        [
+          "bolt",
+          "Your entry time",
+          "Pick a time, then stay all day."
+        ],
+        [
+          "arrow",
+          "Back to your hotel",
+          "Same shuttle, straight back."
+        ]
+      ]
     },
     {
       "slug": "jamwest-catamaran",
@@ -967,6 +1008,7 @@
         "Gratuities"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Departs 2:30pm daily, 3 hours 30 minutes.",
         "Children sail on Tuesdays and Thursdays only, the family days. Every other day is adults only.",
         "Minimum age 3. Bring water shoes and leave the jewellery at home.",
@@ -1045,7 +1087,52 @@
       },
       "shipDayNote": "sails at 2:30pm and is back after most all-aboard times",
       "shipDay": false,
-      "pickupShort": "Pickup included in Negril, also from Hanover and Montego Bay"
+      "pickupShort": "Pickup included in Negril, also from Hanover and Montego Bay",
+      "stats": [
+        [
+          "3.5 h",
+          "Sails 2:30pm"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Included",
+          "Negril pickup"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "car",
+          "Pickup",
+          "Included in Negril. Hanover and Montego Bay cost a little extra."
+        ],
+        [
+          "pin",
+          "Sail at 2:30pm",
+          "From Negril, about 3.5 hours."
+        ],
+        [
+          "bolt",
+          "Snorkel stop and Rick's Café",
+          "Open bar on board."
+        ],
+        [
+          "check",
+          "Sunset on the water",
+          "Then back to the beach."
+        ],
+        [
+          "arrow",
+          "Back to your hotel",
+          "Same shuttle, straight back."
+        ]
+      ]
     },
     {
       "slug": "jamwest-braco",
@@ -1115,6 +1202,7 @@
         "Gratuities"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Bring your Jamaican ID for the resident rate. Without it you pay the visitor rate at the gate.",
         "Zipline: 240 lb max, 60 lb min. Horseback from age 8. ATV from age 5.",
         "Closed-toe shoes, swimwear and a change of clothes. Most tours get you wet.",
@@ -1332,7 +1420,47 @@
       ],
       "pickupNote": "Pickup is included from hotels in Ocho Rios, Runaway Bay, Falmouth and Montego Bay.",
       "pickupAreas": "Ocho Rios, Runaway Bay, Falmouth or Montego Bay",
-      "pickupShort": "Pickup included from Ocho Rios, Falmouth and Montego Bay hotels"
+      "pickupShort": "Pickup included from Ocho Rios, Falmouth and Montego Bay hotels",
+      "stats": [
+        [
+          "1–4 h",
+          "About"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Included",
+          "Pickup"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "car",
+          "Pickup",
+          "Included from Ocho Rios, Falmouth and Montego Bay hotels."
+        ],
+        [
+          "pin",
+          "Drive to JamWest Braco",
+          "Twenty minutes east of Falmouth."
+        ],
+        [
+          "bolt",
+          "Your tours",
+          "ATV, zipline, horseback or the JamCulture tour, 1 to 4 hours."
+        ],
+        [
+          "arrow",
+          "Back to your hotel",
+          "Same shuttle, straight back."
+        ]
+      ]
     },
     {
       "slug": "mystic-mountain",
@@ -1401,6 +1529,7 @@
         "Hotel pickup: +US$18 from Ocho Rios, Runaway Bay and St Mary resorts, +US$25 from Falmouth and Montego Bay"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "The chairlift, rope course, climbing wall, garden and pool come with every package. The price is for the signature rides.",
         "Closed Fridays from September 2026. Open 24, 26 and 31 December.",
         "Local packages: Jamaican ID required. A photo of it is accepted."
@@ -1558,7 +1687,52 @@
       ],
       "pickupNote": "Pickup from all-inclusive resorts: +US$18 per person from Ocho Rios, Runaway Bay and St Mary, +US$25 from Falmouth and Montego Bay. No pickup from Negril or the cruise pier.",
       "pickupNotListed": "Not on our list? Mystic picks up from the all-inclusive resorts listed here. Otherwise, make your own way.",
-      "pickupShort": "Pickup from resorts in Ocho Rios, Falmouth and Montego Bay"
+      "pickupShort": "Pickup from resorts in Ocho Rios, Falmouth and Montego Bay",
+      "stats": [
+        [
+          "2 h",
+          "About"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "+US$18",
+          "Pickup"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "car",
+          "Pickup or the pier",
+          "Resort pickup is added when you book. Ten minutes from the Ocho Rios port."
+        ],
+        [
+          "pin",
+          "Sky Explorer chairlift",
+          "Up the mountain above Ocho Rios."
+        ],
+        [
+          "bolt",
+          "Your rides",
+          "Bobsled, coaster and zipline, by the package you pick."
+        ],
+        [
+          "check",
+          "Pool and garden",
+          "The infinity pool and Hummingbird Garden come with every package."
+        ],
+        [
+          "arrow",
+          "Back down",
+          "About 2 hours in all."
+        ]
+      ]
     },
     {
       "slug": "poko-loko",
@@ -1620,10 +1794,11 @@
         "Pickup west of Montego Bay or east of Couples Tower Isle"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Adults only until a child rate is confirmed.",
         "Check in at Mahogany Beach at least 30 minutes before departure. The boat will not wait.",
         "Sessions are capped, so book ahead.",
-        "The gift card is non-refundable. Bookings cancelled inside 48 hours are non-refundable.",
+        "The gift card is non-refundable.",
         "No smoking. There is a vaping area on the platform."
       ],
       "gettingThere": [
@@ -1771,7 +1946,47 @@
       ],
       "pickupNote": "Pickup is included from Couples Tower Isle to Falmouth: hotels, Airbnbs and the Ocho Rios and Falmouth cruise ports. Montego Bay and its cruise port are +US$10 per person.",
       "pickupAreas": "Ocho Rios, Runaway Bay, Falmouth or Montego Bay",
-      "pickupShort": "Pickup included from Couples Tower Isle to Falmouth, also from Montego Bay"
+      "pickupShort": "Pickup included from Couples Tower Isle to Falmouth, also from Montego Bay",
+      "stats": [
+        [
+          "3 h",
+          "Per session"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Included",
+          "Pickup"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "car",
+          "Pickup",
+          "Included from Couples Tower Isle to Falmouth. Montego Bay costs a little extra."
+        ],
+        [
+          "pin",
+          "Board the floating bar",
+          "Off Ocho Rios."
+        ],
+        [
+          "bolt",
+          "Your three-hour session",
+          "Morning swim, afternoon chill, sunset sips or midnight vibes."
+        ],
+        [
+          "arrow",
+          "Back to your hotel",
+          "Same shuttle, straight back."
+        ]
+      ]
     },
     {
       "slug": "ocean-eden-bay",
@@ -1829,6 +2044,7 @@
         "Overnight stay (ask about adding a room)"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Adults only. Everyone in your party must be 18 or over. Photo ID is checked at the gate.",
         "Passes are limited each day by how full the resort is. We confirm before taking payment.",
         "Not available 24 to 25 December or 31 December to 1 January."
@@ -1882,7 +2098,47 @@
         "lucea": 85,
         "negril": 130,
         "south": 150
-      }
+      },
+      "stats": [
+        [
+          "Full day",
+          "or evening"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "18+",
+          "Adults only"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Ocean resorts in Trelawny, near Falmouth. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your day or evening."
+        ]
+      ]
     },
     {
       "slug": "ocean-coral-spring",
@@ -1940,6 +2196,7 @@
         "Overnight stay"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Children 3 to 12 at the child rate. Under 3 free. 13 and over pay the adult rate.",
         "Groups with under-18s need the resort's approval, chaperone ratios apply.",
         "Passes are limited each day by how full the resort is. We confirm before taking payment.",
@@ -1995,7 +2252,47 @@
         "lucea": 85,
         "negril": 130,
         "south": 150
-      }
+      },
+      "stats": [
+        [
+          "Full day",
+          "or evening"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Half price",
+          "Children"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Ocean resorts in Trelawny, near Falmouth. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your day or evening."
+        ]
+      ]
     },
     {
       "slug": "iberostar-waves-rose-hall",
@@ -2046,6 +2343,7 @@
         "Transport (ask us to add a transfer)"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Hours confirmed on booking.",
         "The resort closes day passes on some dates with no set pattern, so we check availability before you pay.",
         "Adults only from 1 November 2026."
@@ -2104,7 +2402,47 @@
         "ocho": 95,
         "negril": 100,
         "south": 130
-      }
+      },
+      "stats": [
+        [
+          "Full day",
+          "Day pass"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "15 min",
+          "From MoBay"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Rose Hall, 15 minutes from Montego Bay. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your day or evening."
+        ]
+      ]
     },
     {
       "slug": "iberostar-selection-rose-hall",
@@ -2155,6 +2493,7 @@
         "Transport (ask us to add a transfer)"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Hours confirmed on booking.",
         "The resort closes day passes on some dates with no set pattern, so we check availability before you pay."
       ],
@@ -2212,7 +2551,47 @@
         "ocho": 95,
         "negril": 100,
         "south": 130
-      }
+      },
+      "stats": [
+        [
+          "Full day",
+          "Day pass"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "15 min",
+          "From MoBay"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Rose Hall, 15 minutes from Montego Bay. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your day or evening."
+        ]
+      ]
     },
     {
       "slug": "joia-rose-hall",
@@ -2268,6 +2647,7 @@
         "Transport (ask us to add a transfer)"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Adults only, 18 and over.",
         "The resort closes day passes on some dates with no set pattern, so we check availability before you pay."
       ],
@@ -2336,7 +2716,47 @@
         "ocho": 95,
         "negril": 100,
         "south": 130
-      }
+      },
+      "stats": [
+        [
+          "Full day",
+          "spa or night"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "18+",
+          "Adults only"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Rose Hall, 15 minutes from Montego Bay. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your day or evening."
+        ]
+      ]
     },
     {
       "slug": "club-mobay",
@@ -2388,6 +2808,7 @@
         "Airport transfers (ask us)"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Infants under 2 free. Children 2 to 12 at the child rate.",
         "We need your flight number. We check the flight and send your lounge details.",
         "Arrival service is capacity-limited and sells out. Book ahead.",
@@ -2453,7 +2874,25 @@
         "ocho": 105,
         "south": 120
       },
-      "shipDay": false
+      "shipDay": false,
+      "stats": [
+        [
+          "Fast track",
+          "Included"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Timed",
+          "to your flight"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ]
     },
     {
       "slug": "club-kingston",
@@ -2504,6 +2943,7 @@
         "Duty free and retail"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before.",
         "Infants under 2 free. Children 2 to 12 at the child rate.",
         "We need your flight number. We check the flight and send your lounge details.",
         "Lounge placement depends on your flight and space available.",
@@ -2569,7 +3009,25 @@
         "lucea": 240,
         "negril": 240
       },
-      "shipDay": false
+      "shipDay": false,
+      "stats": [
+        [
+          "Fast track",
+          "Included"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Escort",
+          "to the gate"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ]
     }
   ],
   "regions": {
