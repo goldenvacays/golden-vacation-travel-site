@@ -633,3 +633,52 @@
 
 /* Phones: with more than eight photos the dots wrap over the photo count, so the count alone stays */
 @media (max-width: 599px) { .hero-dots:has(button:nth-child(9)) { display: none; } }
+
+/* ---------- build your day (venue.buildDay: JamWest) ---------- */
+.vstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; }
+.vstats > div { display: flex; flex-direction: column; gap: 3px; padding: 0 10px; border-left: 1px solid var(--line); min-width: 0; }
+.vstats > div:first-child { padding-left: 0; border-left: 0; }
+.vstats b { font-size: 16px; font-weight: 800; white-space: nowrap; }
+.vstats small { font-size: 12px; color: var(--ink-3); }
+.bd { display: flex; flex-direction: column; gap: 14px; margin-bottom: 36px; }
+.bd .sec-head > div { display: flex; flex-direction: column; gap: 6px; }
+.bd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bd-tile { display: flex; flex-direction: column; padding: 0; text-align: left; border: 2px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden; cursor: pointer; font: inherit; color: var(--ink); transition: border-color .15s, background .15s; }
+.bd-tile[aria-pressed="true"] { border-color: var(--c); background: var(--t); }
+.bd-tile:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.bd-ph { position: relative; display: block; height: 96px; background: var(--t); }
+.bd-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bd-tick { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 2px solid var(--c); color: var(--c); display: flex; align-items: center; justify-content: center; }
+.bd-tick svg { opacity: 0; }
+.bd-tile[aria-pressed="true"] .bd-tick { background: var(--c); color: #fff; }
+.bd-tile[aria-pressed="true"] .bd-tick svg { opacity: 1; }
+.bd-t { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; border-top: 4px solid var(--c); }
+.bd-t b { font-size: 15px; }
+.bd-t small { font-size: 12px; color: var(--ink-3); }
+.bd-ph.bd-nop { height: 44px; }
+.bd-res { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; border-radius: 16px; background: #FBF6EA; }
+.bd-res-t { flex: 1 1 180px; display: flex; flex-direction: column; gap: 2px; }
+.bd-res-t b { font-size: 16px; }
+.bd-res-t small, .bd-res-p small { font-size: 13px; color: var(--ink-2); }
+.bd-res-p { display: flex; flex-direction: column; gap: 2px; }
+.bd-res-p b { font-size: 20px; font-weight: 800; }
+.bd-res-p small { color: var(--res); font-weight: 700; }
+.vday { margin: 36px 0; padding: 22px 16px; border-radius: 20px; background: #FBF6EA; display: flex; flex-direction: column; gap: 14px; }
+.vday-l { list-style: none; margin: 0; padding: 4px 14px; border-radius: 16px; background: #fff; display: flex; flex-direction: column; }
+.vday-l li { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid #F0EEE6; }
+.vday-l li:last-child { border-bottom: 0; }
+.vday-i { flex: none; width: 46px; height: 46px; border-radius: 14px; background: #FDF3DC; color: var(--gold-txt); display: flex; align-items: center; justify-content: center; }
+.vday-t { display: flex; flex-direction: column; gap: 2px; }
+.vday-t small { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-txt); }
+.vday-t b { font-size: 15px; }
+.vday-t span { font-size: 13px; color: var(--ink-2); }
+@media (min-width: 900px) {
+  .vstats b { font-size: 20px; }
+  .vstats small { font-size: 13px; }
+  .bd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .bd-ph { height: 120px; }
+  .bd-ph.bd-nop { height: 44px; }
+  .vday { padding: 28px; }
+  .vday-l { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 0; background: transparent; }
+  .vday-l li { flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border: 0; border-radius: 16px; background: #fff; }
+}

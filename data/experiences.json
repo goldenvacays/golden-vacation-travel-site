@@ -297,6 +297,7 @@
         "Gratuities"
       ],
       "before": [
+        "Full refund if you cancel 72 hours or more before, on the visitor and the resident rate.",
         "Bring your Jamaican ID for the resident rate. Without it you pay the visitor rate at the gate.",
         "Zipline: 240 lb max, 60 lb min. Horseback from age 8. ATV from age 5.",
         "Closed-toe shoes, swimwear and a change of clothes. Most tours get you wet.",
@@ -692,7 +693,111 @@
       },
       "shipDay": false,
       "shipDayNote": "Negril is too far from the cruise ports for a ship day",
-      "pickupShort": "Pickup included from Negril and Montego Bay hotels"
+      "pickupShort": "Pickup included from Negril and Montego Bay hotels",
+      "buildDay": {
+        "title": "Build your day",
+        "sub": "Tap what you want to do. We put you on the best deal for it.",
+        "tiles": [
+          {
+            "key": "ATV",
+            "label": "ATV",
+            "time": "45 to 60 min",
+            "product": "atv",
+            "color": "#C2561A",
+            "tint": "#FCEBDD",
+            "photo": "jamwest-quad-water.jpg"
+          },
+          {
+            "key": "Zipline",
+            "label": "Zipline",
+            "time": "About 60 min",
+            "product": "zipline",
+            "color": "#23845A",
+            "tint": "#DFF2E8",
+            "photo": "jamwest-zipline-rider.jpg"
+          },
+          {
+            "key": "Horseback",
+            "label": "Horseback",
+            "time": "About 60 min",
+            "product": "horseback",
+            "color": "#8E6528",
+            "tint": "#F6ECDD"
+          },
+          {
+            "key": "JamCulture safari",
+            "label": "JamCulture safari",
+            "time": "90 min",
+            "product": "safari",
+            "color": "#17777A",
+            "tint": "#DDF0F0"
+          },
+          {
+            "key": "kart",
+            "label": "Push kart",
+            "time": "About 15 min",
+            "product": "push-kart",
+            "color": "#6A47B0",
+            "tint": "#EDE6F8",
+            "alone": true
+          },
+          {
+            "key": "cat",
+            "label": "Sunset catamaran",
+            "time": "Sails 2:30pm",
+            "product": "tour-catamaran",
+            "color": "#2459A6",
+            "tint": "#E1EBF7",
+            "photo": "jamcat-sunset-silhouette.jpg",
+            "addon": true
+          }
+        ],
+        "stats": [
+          [
+            "1–4 h",
+            "About"
+          ],
+          [
+            "{from}",
+            "From"
+          ],
+          [
+            "Included",
+            "Pickup"
+          ],
+          [
+            "72 h",
+            "Full refund"
+          ]
+        ],
+        "day": [
+          [
+            "car",
+            "Pickup",
+            "From your hotel lobby. Be there 5 minutes early."
+          ],
+          [
+            "pin",
+            "Drive to JamWest",
+            "About 28 minutes from Negril."
+          ],
+          [
+            "bolt",
+            "Your tours",
+            "1 to 4 hours, by what you picked."
+          ],
+          [
+            "check",
+            "Pool and mineral bath",
+            "Included with every tour."
+          ],
+          [
+            "arrow",
+            "Back to your hotel",
+            "Same shuttle, straight back."
+          ]
+        ]
+      }
     },
     {
       "slug": "jamwest-water-park",
