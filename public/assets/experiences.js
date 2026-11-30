@@ -907,6 +907,8 @@
       state.pickupMode = "hotel"; state.pickupHotel = hh.name; state.pickupPlace = hh;
       state.pickup = placeServed(hh) || "own";
       if (el.hotelIn) el.hotelIn.value = hh.name;
+      /* remember it: every other tour page, the hub and the transfers page then show drive times and pickup from this hotel */
+      if (!hh.port) { store("gv_hotel", hh.slug); myHotel = hh; var fhp = $("#fact-hotel", root), fhpt = $("#fact-hotel-t", root), mp = driveMin(hh, V, REGIONS); if (fhp && fhpt && mp != null) { fhp.hidden = false; fhpt.textContent = Lf("{drive} from {place}", { drive: driveLabel(mp), place: hh.name }); } }
       closeHotelList(); render(); track("exp_pickup_hotel", { venue: V.slug, hotel: hh.slug, served: state.pickup !== "own" });
     }
     var hCursor = -1, portsOnly = false;

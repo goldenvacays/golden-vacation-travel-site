@@ -181,6 +181,8 @@
   }
   form.addEventListener("change", function () { subject(); summary(); stripSync(); }); form.addEventListener("input", function () { subject(); summary(); stripSync(); }); summary(); stripSync(); fitRows();
   form.addEventListener("submit", function (e) {
+    /* staying here: the tours pages then show drive times and pickup from this resort */
+    try { var ms = location.pathname.match(/^\/resorts\/([a-z0-9-]+)\/?$/); if (ms) localStorage.setItem("gv_hotel", ms[1]); } catch (er) {}
     var miss = [];
     $$("[data-req]", form).forEach(function (el) {
       var v = (el.value || "").trim(), ok = !!v;

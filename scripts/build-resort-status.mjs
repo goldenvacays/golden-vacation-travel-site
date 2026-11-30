@@ -62,7 +62,7 @@ const CSS = `
 
 /* the quote box for an open resort with no booking page yet: the same Netlify form as the booking pages (staycation) */
 function quoteBox(r, ref) {
-  return `<form class="qbox" name="staycation" method="POST" action="/resorts/sent/" data-netlify="true" netlify-honeypot="bot-field">
+  return `<form class="qbox" name="staycation" onsubmit="try{localStorage.setItem('gv_hotel','${slugify(r.name)}')}catch(e){}" method="POST" action="/resorts/sent/" data-netlify="true" netlify-honeypot="bot-field">
 <input type="hidden" name="form-name" value="staycation"><input type="hidden" name="resort" value="${esc(r.name)}"><input type="hidden" name="subject" value="Resort quote · ${esc(r.name)} · ${ref}">
 <p class="hp" aria-hidden="true"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
 <h2>Get your price</h2><p class="qs">Golden Vacation &amp; Travel replies on WhatsApp within working hours, in J$ or US$.</p>
