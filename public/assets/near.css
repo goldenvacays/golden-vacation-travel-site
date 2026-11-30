@@ -483,3 +483,24 @@ a.nr-hotel:hover { color: #fff; background: rgba(255,255,255,.15); }
   .eh-cta h2 { font-size: 44px; }
   .eh-cta-btns { align-items: flex-end; }
 }
+
+/* phones: photo-first cards (Nov 2026) — a big photo with the badge and the drive time on it, the whole card taps through */
+@media (max-width: 899px) {
+  .ecard { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 0 0 22px; border-top: 0; }
+  .ecard-ph { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 18px; margin-bottom: 6px; }
+  .ecard-ph .tag { left: 12px; top: 12px; font-size: 11px; padding: 6px 10px; }
+  .ecard-ph .ecard-drive { left: auto !important; top: auto; right: 12px; bottom: 12px; background: rgba(14,15,14,.8); color: #fff; border: 0; }
+  .ecard h3 { font-size: 19px; line-height: 1.15; }
+  .ecard h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 18px; }
+  .ecard h3 a:focus-visible { outline: none; }
+  .ecard h3 a:focus-visible::after { outline: 3px solid var(--gold); outline-offset: 4px; }
+  .ecard-sell { font-size: 13.5px; }
+  .ecard-foot { flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 8px; }
+  .ecard-p { flex-direction: row; align-items: baseline; gap: 6px; }
+  .ecard-p b { font-size: 17px; }
+  .ecard-f { display: inline; font-size: 13px; color: var(--ink-2); }
+  .ecard-f:not(:empty)::before { content: "· "; }
+  .ecard-foot .btn { display: none; }
+  .eh-grid { padding-bottom: 8px; }
+  #eh-groups, #eh-near { padding-bottom: 72px; } /* room for the Map button */
+}
