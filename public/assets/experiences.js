@@ -760,7 +760,7 @@
     /* ---- build your day (venue.buildDay): tiles pick activities, we pick the package; the panel below does the rest ---- */
     var BDT = V.buildDay, bdBox = $("#bd", root);
     if (BDT && bdBox) {
-      var bdSel = {}, SIG = ["ATV", "Zipline", "Horseback", "JamCulture safari"], CAT_ONE = ["ATV", "Zipline", "Horseback"];
+      var bdSel = {}, SIG = BDT.filter(function (t) { return !t.alone && !t.addon; }).map(function (t) { return t.key; }), CAT_ONE = ["ATV", "Zipline", "Horseback"];
       var tileOf = function (k) { return BDT.filter(function (t) { return t.key === k; })[0]; };
       var priceOf = function (p) { if (!p) return null; var r = rateOf(p); return r === "resident" ? (p.resident ? { n: p.resident.jmd, f: jmd } : null) : (p.visitor ? { n: p.visitor.usd, f: usd } : null); };
       var bdPlan = function () {
