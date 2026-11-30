@@ -1460,7 +1460,48 @@
           "Back to your hotel",
           "Same shuttle, straight back."
         ]
-      ]
+      ],
+      "buildDay": {
+        "title": "Build your day",
+        "sub": "Tap what you want to do. We put you on the best deal for it.",
+        "tiles": [
+          {
+            "key": "ATV",
+            "label": "ATV",
+            "time": "45 to 60 min",
+            "product": "atv",
+            "color": "#C2561A",
+            "tint": "#FCEBDD",
+            "photo": "jamwest-braco-buggy.jpg"
+          },
+          {
+            "key": "Zipline",
+            "label": "Zipline",
+            "time": "About 60 min",
+            "product": "zipline",
+            "color": "#23845A",
+            "tint": "#DFF2E8",
+            "photo": "jamwest-braco-zipline.jpg"
+          },
+          {
+            "key": "Horseback",
+            "label": "Horseback",
+            "time": "About 60 min",
+            "product": "horseback",
+            "color": "#8E6528",
+            "tint": "#F6ECDD",
+            "photo": "jamwest-braco-horseback.jpg"
+          },
+          {
+            "key": "JamCulture tour",
+            "label": "JamCulture tour",
+            "time": "90 min",
+            "product": "safari",
+            "color": "#17777A",
+            "tint": "#DDF0F0"
+          }
+        ]
+      }
     },
     {
       "slug": "mystic-mountain",
