@@ -779,17 +779,26 @@
         return { msg: "Three tours at most in one booking", note: "Drop one: the Super Deal is the ATV plus two." };
       };
       var bdRender = function (apply) {
-        var plan = bdPlan(), p = plan.id ? products[plan.id] : null, pr = priceOf(p);
+        var plan = bdPlan(), p = plan.id ? products[plan.id] : null, pr = priceOf(p), res = rateOf(p) === "resident";
         $$("[data-bd]", bdBox).forEach(function (b) { b.setAttribute("aria-pressed", bdSel[b.getAttribute("data-bd")] ? "true" : "false"); });
         $("#bd-name", bdBox).textContent = p ? plan.name : plan.msg;
-        $("#bd-note", bdBox).textContent = p ? (plan.picks.length ? plan.picks.join(" + ") + (plan.id === "super-deal" ? " + ATV" : plan.id === "tour-catamaran" ? " + catamaran" : "") : (p.hours || "")) : (plan.note || "");
-        $("#bd-price", bdBox).textContent = pr ? pr.f(pr.n) + (rateOf(p) === "resident" ? " per guest" : " per adult") : "";
-        var save = "";
-        if (pr && plan.singles) {
-          var sum = plan.singles.reduce(function (t, id) { var q = priceOf(products[id]); return t + (q ? q.n : 0); }, 0) + (plan.id === "tour-catamaran" ? 0 : 0);
-          if (plan.id !== "tour-catamaran" && sum > pr.n) save = "You save " + pr.f(sum - pr.n) + " each";
+        var picks = plan.picks && plan.picks.length ? plan.picks.join(" + ") + (plan.id === "super-deal" ? " + ATV" : plan.id === "tour-catamaran" ? " + catamaran" : "") : "";
+        $("#bd-note", bdBox).textContent = p ? [picks, p.hours].filter(Boolean).join(" · ") : (plan.note || "");
+        var tw = $("#bd-times", bdBox); tw.hidden = !(p && p.times && p.times.length); if (!tw.hidden) $("#bd-times-t", bdBox).textContent = p.times.join(" · ");
+        var pw = $("#bd-prices", bdBox); pw.hidden = !p;
+        if (p) {
+          $("#bd-pv", bdBox).textContent = p.visitor ? usd(p.visitor.usd) : "";
+          $(".bd-pv", bdBox).hidden = !p.visitor;
+          $("#bd-pr", bdBox).textContent = p.resident ? jmd(p.resident.jmd) : "";
+          $("#bd-pr-w", bdBox).hidden = !p.resident;
+          pw.classList.toggle("is-res", res);
         }
-        $("#bd-save", bdBox).textContent = save;
+        var save = "";
+        if (pr && plan.singles && plan.id !== "tour-catamaran") {
+          var sum = plan.singles.reduce(function (t, id) { var q = priceOf(products[id]); return t + (q ? q.n : 0); }, 0);
+          if (sum > pr.n) save = "Save " + pr.f(sum - pr.n);
+        }
+        var sv = $("#bd-save", bdBox); sv.textContent = save; sv.hidden = !save;
         $("#bd-go", bdBox).hidden = !p;
         if (apply && p) {
           if (state.product !== plan.id) selectProduct(plan.id);
@@ -802,7 +811,7 @@
           bdRender(true); track("exp_build_day", { venue: V.slug, pick: k, on: !!bdSel[k] });
         });
       });
-      $("#bd-go", bdBox).addEventListener("click", function () { var t = $("#panel", root); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      $("#bd-go", bdBox).addEventListener("click", function () { var t = $("#panel", root); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { try { if (!state.date) openDate(0); } catch (e) {} }, 450); });
       $$("input[name=rate]", root).forEach(function (r) { r.addEventListener("change", function () { bdRender(false); }); });
       /* start on the Super Deal, the one most people book */
       bdSel.ATV = true; bdSel.Zipline = true; bdSel.Horseback = true;
