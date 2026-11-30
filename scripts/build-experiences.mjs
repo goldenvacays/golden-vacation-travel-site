@@ -706,8 +706,29 @@ function panel(v) {
   </aside>`;
 }
 
+/* JamWest-style pages (venue.buildDay, English only): a row of four facts under the title, a "build your day" picker
+   that puts the guest on the right package in the booking panel, and the day in five steps. The picker only selects;
+   the panel, the live calendar and the checkout stay exactly as they are. */
+function buildDayParts(v) {
+  const B = LANG === "en" && v.buildDay; if (!B) return null;
+  const fp = fromPrice(v);
+  const stats = `<div class="vstats">${B.stats.map(([a, b]) => `<div><b>${esc(a.replace("{from}", fp && fp.usd != null ? usd(fp.usd) : ""))}</b><small>${esc(b)}</small></div>`).join("")}</div>`;
+  const tile = (t) => `<button type="button" class="bd-tile${t.addon ? " bd-addon" : ""}" data-bd="${esc(t.key)}" data-product="${esc(t.product)}" aria-pressed="false" style="--c:${t.color};--t:${t.tint}">
+      <span class="bd-ph${t.photo ? "" : " bd-nop"}">${t.photo ? pic(small(t.photo), t.label) : ""}<span class="bd-tick">${icon("check", 14, 3)}</span></span>
+      <span class="bd-t"><b>${esc(t.label)}</b><small>${esc(t.addon ? `Add-on · ${t.time}` : t.time)}</small></span>
+    </button>`;
+  const picker = `<div class="bd" id="bd">
+      <div class="sec-head"><div><h2 class="hh">${esc(B.title)}</h2><p class="sec-sub">${esc(B.sub)}</p></div></div>
+      <div class="bd-grid">${B.tiles.map(tile).join("")}</div>
+      <div class="bd-res" id="bd-res" aria-live="polite"><div class="bd-res-t"><b id="bd-name">Tap what you want to do</b><small id="bd-note"></small></div><div class="bd-res-p"><b id="bd-price"></b><small id="bd-save"></small></div><button type="button" class="btn btn-gold btn-sm" id="bd-go" hidden>Choose a date${icon("arrow", 16)}</button></div>
+    </div>`;
+  const day = `<div class="vday"><div class="sec-head"><div><h2 class="hh">How the day works</h2></div></div><ol class="vday-l">${B.day.map(([ic, t, d], i) => `<li><span class="vday-i">${icon(ic, 22, 2)}</span><span class="vday-t"><small>Step ${i + 1}</small><b>${esc(t)}</b><span>${esc(d)}</span></span></li>`).join("")}</ol></div>`;
+  return { stats, picker, day, tiles: B.tiles.map((t) => ({ key: t.key, product: t.product, alone: !!t.alone, addon: !!t.addon, label: t.label })) };
+}
+
 function venuePage(v) {
   const hero = v.photos[0];
+  const BD = buildDayParts(v);
   const gallery = v.photos.slice(1, 5).map((p, i) => `<button type="button" class="gph lb-open" data-i="${i + 1}" aria-label="${Lf("Open photo {n} of {total}", { n: i + 2, total: v.photos.length })}">${pic(small(p.file), p.alt)}</button>`).join(""); // every photo opens the viewer at its own place; the hero is photo 1
   /* no count: "2 photos" tells a guest how few there are, which is worse than saying nothing */
   const photosBtn = v.photos.length > 1 ? `<button type="button" class="tag tag-white photos-btn lb-open" data-i="0">${icon("photo", 14, 2.2)}${L("See photos")}</button>` : "";
@@ -744,6 +765,7 @@ function venuePage(v) {
     hotels: HOTELS.map((h) => [portName(h), h.slug, h.region, h.lat, h.lng, h.port ? 1 : 0, h.small ? 0 : 1]), regions, shipDay: SHIP_CFG,
     venue: { slug: v.slug, name: v.name, panel: v.panel, booking: v.booking, calendar: v.calendar || null, area: areaName(v.area), adultsOnly: !!v.adultsOnly, blackout: v.blackout || [], closedWeekdays: v.closedWeekdays || [], ...(v.childDays ? { childDays: v.childDays, childDaysText: v.childDaysText || "" } : {}), rates: v.rates || null, pickups: v.pickups || null, pickupNote: v.pickupNote || "", pickupAreas: v.pickupAreas || "", pickupNotListed: v.pickupNotListed || "", lat: v.lat, lng: v.lng, drive: v.drive || {}, sd: v.shipDay === false ? 0 : 1,
       photos: v.photos.map((p) => [img(p.file), p.alt]), // the photo viewer: full-size file and caption, hero first
+      buildDay: BD ? BD.tiles : null,
       products: v.products.filter(live).map((p) => ({ id: p.id, name: p.name, hours: p.hours, times: p.times || [], audience: p.audience, visitor: p.visitor || null, resident: p.resident || null, perParty: p.perParty || 0, choose: p.choose || null, legs: p.legs || null, request: !!p.request, until: p.until || null, sd: shipDayOf(p, v) })) },
   };
   // Bing wants titles under 70 characters and descriptions of 160 or less: fit() takes the first that fits,
@@ -765,6 +787,7 @@ ${nav(langPill(v.slug))}
     ${kicker(`${areaName(v.area)} · ${v.parish}`)}
     <h1 class="hh">${esc(v.name)}</h1>
     <p class="lead">${esc(noDash(v.blurb))}</p>
+    ${BD ? BD.stats : ""}
     <div class="facts">${facts}</div>
     ${gallery ? `<div class="gallery">${gallery}</div>` : ""}
   </div>
@@ -772,13 +795,15 @@ ${nav(langPill(v.slug))}
 
 <section class="vbody wrap">
   <div class="vmain">
+    ${BD ? BD.picker : ""}
     <div class="opts-sec" id="options">
-      <div class="sec-head"><div><h2 class="hh">${onlyOne ? L("What you get") : Lf("Choose your {noun}", { noun: esc(v.optionNoun) })}</h2>${v.rates ? `<p class="sec-sub">Two rates, both printed. Visitor rate: ${esc(noDash(v.rates.visitor.note))} Resident rate: ${esc(noDash(v.rates.resident.note))}</p>` : ""}</div></div>
+      <div class="sec-head"><div><h2 class="hh">${BD ? "Or pick a package" : onlyOne ? L("What you get") : Lf("Choose your {noun}", { noun: esc(v.optionNoun) })}</h2>${v.rates ? `<p class="sec-sub">Two rates, both printed. Visitor rate: ${esc(noDash(v.rates.visitor.note))} Resident rate: ${esc(noDash(v.rates.resident.note))}</p>` : ""}</div></div>
       <div class="ops" id="ops">
 ${options}
       </div>
     </div>
     ${enquiries}
+    ${BD ? BD.day : ""}
     <div class="info-grid">
       ${listBlock(L("What's included"), v.included, "check", "inc")}
       ${listBlock(L("Not included"), v.notIncluded, "x", "exc")}
