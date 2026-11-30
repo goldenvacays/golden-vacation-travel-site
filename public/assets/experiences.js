@@ -167,6 +167,21 @@
 
   /* ================= hub: one question first, the days out by area, nearest first once a hotel is picked ================= */
   function initHub(root) {
+    /* map view: pins per area, a sheet of that area's tours; opens full screen, "List" or Escape closes it */
+    var mv = $("#mv", root), mvOpen = $("#mv-open", root);
+    if (mv && mvOpen) {
+      var mvLast = null;
+      var mvShow = function (on) { mv.hidden = !on; document.documentElement.classList.toggle("mv-lock", on); if (on) { mvLast = document.activeElement; var c = $("#mv-close", mv); if (c) c.focus(); var m = $(".mv-map", mv), pin = $(".mv-pin.on", mv); if (m && pin) m.scrollLeft = Math.max(0, pin.offsetLeft - m.clientWidth / 3); track("exp_map_open", {}); } else if (mvLast) { mvLast.focus(); } };
+      mvOpen.addEventListener("click", function () { mvShow(true); });
+      $("#mv-close", mv).addEventListener("click", function () { mvShow(false); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !mv.hidden) mvShow(false); });
+      $$(".mv-pin", mv).forEach(function (b) { b.addEventListener("click", function () {
+        var a = b.getAttribute("data-area");
+        $$(".mv-pin", mv).forEach(function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+        $$(".mv-list", mv).forEach(function (l) { l.hidden = l.getAttribute("data-area") !== a; });
+        track("exp_map_area", { area: a });
+      }); });
+    }
     var groupsBox = $("#eh-groups", root); if (!groupsBox) return;
     var X = window.GV_EXP || {}, HOTELS = hotelsOf(X), VEN = {}, SD = X.shipDay || null, AP = X.areaPages || {};
     (X.venues || []).forEach(function (v) { VEN[v.slug] = v; });
