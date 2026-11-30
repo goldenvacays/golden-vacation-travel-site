@@ -745,8 +745,12 @@ function buildDayParts(v) {
     </button>`;
   const picker = B ? `<div class="bd" id="bd">
       <div class="sec-head"><div><h2 class="hh">${esc(B.title)}</h2><p class="sec-sub">${esc(B.sub)}</p></div></div>
-      <div class="bd-grid">${B.tiles.map(tile).join("")}</div>
-      <div class="bd-res" id="bd-res" aria-live="polite"><div class="bd-res-t"><b id="bd-name">Tap what you want to do</b><small id="bd-note"></small></div><div class="bd-res-p"><b id="bd-price"></b><small id="bd-save"></small></div><button type="button" class="btn btn-gold btn-sm" id="bd-go" hidden>Choose a date${icon("arrow", 16)}</button></div>
+      <div class="bd-grid">${[...B.tiles.filter((t) => t.photo), ...B.tiles.filter((t) => !t.photo)].map(tile).join("")}</div>
+      <div class="bd-res" id="bd-res" aria-live="polite">
+        <div class="bd-res-t"><span class="bd-res-h"><b id="bd-name">Tap what you want to do</b><span class="bd-save" id="bd-save" hidden></span></span><small id="bd-note"></small><small class="bd-times" id="bd-times" hidden>${icon("clock", 14, 2)}<span id="bd-times-t"></span></small></div>
+        <div class="bd-res-p" id="bd-prices" hidden><span class="bd-pv"><b id="bd-pv"></b><small>visitor</small></span><span class="bd-pr" id="bd-pr-w"><b id="bd-pr"></b><small>resident</small></span></div>
+        <button type="button" class="btn btn-gold btn-sm" id="bd-go" hidden>Pick a date${icon("arrow", 16)}</button>
+      </div>
     </div>` : "";
   const day = v.day ? `<div class="vday"><div class="sec-head"><div><h2 class="hh">How the day works</h2></div></div><ol class="vday-l${v.day.length === 4 ? " four" : ""}">${v.day.map(([ic, t, d], i) => `<li><span class="vday-i">${icon(ic, 22, 2)}</span><span class="vday-t"><small>Step ${i + 1}</small><b>${esc(t)}</b><span>${esc(d)}</span></span></li>`).join("")}</ol></div>` : "";
   return { stats, picker, day, tiles: B ? B.tiles.map((t) => ({ key: t.key, product: t.product, alone: !!t.alone, addon: !!t.addon, label: t.label })) : null };
@@ -822,12 +826,12 @@ ${nav(langPill(v.slug))}
 <section class="vbody wrap">
   <div class="vmain">
     ${BD ? BD.picker : ""}
-    <div class="opts-sec" id="options">
-      <div class="sec-head"><div><h2 class="hh">${BD && BD.tiles ? "Or pick a package" : onlyOne ? L("What you get") : Lf("Choose your {noun}", { noun: esc(v.optionNoun) })}</h2>${v.rates ? `<p class="sec-sub">Two rates, both printed. Visitor rate: ${esc(noDash(v.rates.visitor.note))} Resident rate: ${esc(noDash(v.rates.resident.note))}</p>` : ""}</div></div>
+    ${BD && BD.tiles ? `<details class="bd-all" id="bd-all"><summary><span>See all ${v.products.filter(live).length} packages</span>${icon("chev", 18, 2.4)}</summary>` : ""}<div class="opts-sec" id="options">
+      <div class="sec-head"><div><h2 class="hh">${BD && BD.tiles ? "All packages" : onlyOne ? L("What you get") : Lf("Choose your {noun}", { noun: esc(v.optionNoun) })}</h2>${v.rates ? `<p class="sec-sub">Two rates, both printed. Visitor rate: ${esc(noDash(v.rates.visitor.note))} Resident rate: ${esc(noDash(v.rates.resident.note))}</p>` : ""}</div></div>
       <div class="ops" id="ops">
 ${options}
       </div>
-    </div>
+    </div>${BD && BD.tiles ? "</details>" : ""}
     ${enquiries}
     ${BD ? BD.day : ""}
     <div class="info-grid">
