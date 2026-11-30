@@ -490,6 +490,30 @@ function hubCard(v, more = false) {
       <div class="ecard-foot">${price}<span class="ecard-f">${v.facts && v.facts.length ? esc(noDash(v.facts[0])) : ""}</span>${btn(v.booking === "instant" ? "Book now" : "See the options", href, "gold", "sm", "arrow")}</div>
     </article>`;
 }
+/* the hub's map view: one pin per area with its lowest price, tap it and the tours there show in a sheet below */
+function mapView(days) {
+  const byArea = new Map();
+  for (const v of days) {
+    if (v.lat == null || v.lng == null) continue;
+    const e = byArea.get(v.area) || { area: v.area, vs: [] };
+    e.vs.push(v); byArea.set(v.area, e);
+  }
+  const lon = (lng, lat) => { const ring = JM.ring, lons = ring.map((q) => q[0]), lats = ring.map((q) => q[1]); const minLon = Math.min(...lons), maxLat = Math.max(...lats), minLat = Math.min(...lats); const kx = Math.cos((((minLat + Math.max(...lats)) / 2) * Math.PI) / 180); const sc = ISLAND.W / ((Math.max(...lons) - minLon) * kx); return [((lng - minLon) * kx * sc) / ISLAND.W * 100, ((maxLat - lat) * sc) / ISLAND.H * 100]; };
+  const areas = [...byArea.values()].map((e) => {
+    const lat = e.vs.reduce((t, v) => t + v.lat, 0) / e.vs.length, lng = e.vs.reduce((t, v) => t + v.lng, 0) / e.vs.length;
+    const prices = e.vs.map((v) => fromPrice(v)).filter((f) => f && f.usd != null).map((f) => f.usd);
+    return { ...e, xy: lon(lng, lat), from: prices.length ? Math.min(...prices) : null };
+  }).sort((a, b) => a.xy[0] - b.xy[0]);
+  const pins = areas.map((a, i) => `<button type="button" class="mv-pin${i === 0 ? " on" : ""}" data-area="${a.area}" style="left:${a.xy[0].toFixed(2)}%;top:${a.xy[1].toFixed(2)}%" aria-pressed="${i === 0}"><b>${esc(String(AREAS[a.area]).replace(/\s*\(.*\)$/, ""))}</b><span>${a.from != null ? `from ${usd(a.from)}` : ""}${a.vs.length > 1 ? ` · ${a.vs.length}` : ""}</span></button>`).join("");
+  const sheets = areas.map((a, i) => `<div class="mv-list" data-area="${a.area}"${i === 0 ? "" : " hidden"}><div class="mv-h"><b>${esc(AREAS[a.area])}</b><small>${a.vs.length} ${a.vs.length === 1 ? "day out" : "days out"}</small></div><div class="mv-cards">${a.vs.map((v) => { const fp = fromPrice(v); return `<a class="mv-card" href="${venueHref(v.slug)}"><span class="mv-ph">${pic(small(v.photos[0].file), v.photos[0].alt)}</span><span class="mv-t"><b>${esc(v.name)}</b><small>${esc(noDash((v.facts || [])[0] || ""))}</small><span>${fp && fp.usd != null ? `from <b>${usd(fp.usd)}</b>` : fp && fp.jmd ? `from <b>${jmd(fp.jmd)}</b>` : ""}</span></span></a>`; }).join("")}</div></div>`).join("");
+  return `<div class="mv" id="mv" hidden role="dialog" aria-modal="true" aria-label="Tours on the map">
+  <div class="mv-top"><b class="hh">Tours on the map</b><button type="button" class="btn btn-black btn-sm" id="mv-close">List${icon("arrow", 16)}</button></div>
+  <div class="mv-map"><div class="mv-canvas"><svg viewBox="0 0 ${ISLAND.W} ${ISLAND.H}" aria-hidden="true"><path d="${ISLAND.d}"/></svg>${pins}</div></div>
+  <div class="mv-sheet">${sheets}</div>
+</div>
+<button type="button" class="mv-open" id="mv-open">${icon("pin", 16)}Map</button>`;
+}
+
 function hubPage() {
   const hb = X.hub;
   const heroImg = "jamwest-zipline-rider.jpg";
@@ -558,6 +582,7 @@ ${nav()}
   <div id="eh-groups">
   ${groups}
   </div>
+  ${mapView(days)}
   <div id="eh-near" hidden>
     <section class="eh-band" data-band="30"><div class="eh-group-h"><h3 class="hh">30 min or less</h3><span class="eh-group-s">Easy for a morning or an afternoon.</span></div><div class="eh-grid eh-grid-2"></div></section>
     <section class="eh-band" data-band="60"><div class="eh-group-h"><h3 class="hh">Within the hour</h3><span class="eh-group-s">A short drive, then the whole day or evening there.</span></div><div class="eh-grid"></div></section>
