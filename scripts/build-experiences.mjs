@@ -483,7 +483,7 @@ function hubCard(v, more = false) {
       <h3 class="hh"><a href="${href}">${esc(v.name)}</a></h3>
       <p class="ecard-b">${esc(noDash(v.card))}</p>
       <ul class="ecard-sell">
-        ${ta ? `<li class="ecard-rate" data-ta="${ta}" hidden>${icon("star", 16, 2.2)}<span>Tripadvisor <b></b> <small></small></span></li>` : ""}
+        ${ta ? `<li class="ecard-rate" data-ta="${ta}" hidden>${icon("star", 16, 2.2)}<span>${v.slug === "jamwest-catamaran" ? "JamWest on Tripadvisor" : "Tripadvisor"} <b></b> <small></small></span></li>` : ""}
         <li class="ecard-pick ${pk}" data-def="${esc(pt)}" data-def-kind="${pk}"><span class="i-yes">${icon("check", 16, 2.6)}</span><span class="i-car">${icon("car", 16, 2.2)}</span><span class="t">${esc(pt)}</span></li>
         <li class="ecard-book">${icon(bi, 16, 2.2)}<span>${bt}</span></li>
       </ul>
