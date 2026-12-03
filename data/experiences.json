@@ -3599,19 +3599,20 @@
       "parish": "Hanover",
       "categories": [
         "passes",
+        "night",
         "family"
       ],
       "tags": [
         "Family friendly",
-        "All-inclusive"
+        "Children half price"
       ],
       "facts": [
-        "Day pass",
+        "Day or evening",
         "Family friendly",
-        "All-inclusive"
+        "Children half price"
       ],
-      "blurb": "An all-inclusive day at Princess Grand Jamaica, at Green Island between Negril and Lucea. Family friendly.",
-      "card": "All-inclusive day pass at Green Island, between Negril and Lucea. Family friendly.",
+      "blurb": "An all-inclusive day or evening at Princess Grand Jamaica, at Green Island between Negril and Lucea. Family friendly, children are half price, and the evening runs to 2am.",
+      "card": "All-inclusive day or evening at Green Island, between Negril and Lucea. Family friendly, children half price.",
       "photos": [
         {
           "file": "pgj-resort-aerial.jpg",
@@ -3642,8 +3643,7 @@
       ],
       "before": [
         "Full refund if you cancel 72 hours or more before.",
-        "Bringing children? We confirm their price when we reply.",
-        "The hours of the pass are confirmed when we reply.",
+        "Children 2 to 12 pay the child rate, US$84. 13 and over pay the adult rate. Under 2, we confirm when we reply.",
         "Passes are limited each day by how full the resort is. We confirm before taking payment."
       ],
       "gettingThere": [
@@ -3653,19 +3653,32 @@
         {
           "id": "day-pass",
           "name": "Day pass",
-          "badge": "",
-          "hours": "Hours confirmed on booking",
+          "badge": "Children half price",
+          "hours": "11:00am to 6:00pm",
           "desc": "An all-inclusive day at the resort: food, drinks, the pools and the beach.",
           "audience": "everyone",
           "visitor": {
-            "usd": 168
+            "usd": 168,
+            "usdChild": 84
+          }
+        },
+        {
+          "id": "evening-pass",
+          "name": "Evening pass",
+          "badge": "Until 2am",
+          "hours": "6:00pm to 2:00am",
+          "desc": "The evening version, same price as the day, and it runs to 2am.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 168,
+            "usdChild": 84
           }
         }
       ],
       "often": [
         {
-          "slug": "royalton-negril",
-          "why": "Another family friendly day pass, in Negril"
+          "slug": "princess-senses-the-mangrove",
+          "why": "The adults-only one next door"
         }
       ],
       "lat": 18.41,
@@ -3680,16 +3693,16 @@
       },
       "stats": [
         [
-          "Day pass",
-          "All-inclusive"
+          "Day",
+          "or evening"
         ],
         [
           "{from}",
           "From"
         ],
         [
-          "Family",
-          "friendly"
+          "Half price",
+          "Children"
         ],
         [
           "72 h",
@@ -3715,7 +3728,146 @@
         [
           "arrow",
           "Head home",
-          "At the end of your pass."
+          "At the end of your day or evening."
+        ]
+      ]
+    },
+    {
+      "slug": "princess-senses-the-mangrove",
+      "name": "Princess Senses The Mangrove",
+      "short": "Princess Senses",
+      "area": "lucea",
+      "parish": "Hanover",
+      "categories": [
+        "passes",
+        "night"
+      ],
+      "tags": [
+        "Adults only",
+        "Evening pass to 2am"
+      ],
+      "facts": [
+        "Day or evening",
+        "Adults only, 18 years and older",
+        "All-inclusive"
+      ],
+      "blurb": "Adults only. An all-inclusive day or evening at Princess Senses The Mangrove, at Green Island between Negril and Lucea. The evening runs to 2am.",
+      "card": "Adults-only all-inclusive at Green Island, day or evening. The evening runs to 2am.",
+      "photos": [
+        {
+          "file": "psm-beach.jpg",
+          "alt": "The beach at Princess Senses The Mangrove"
+        },
+        {
+          "file": "psm-lobby.jpg",
+          "alt": "The lobby at Princess Senses The Mangrove"
+        }
+      ],
+      "panel": "pass",
+      "booking": "request",
+      "doors": [
+        "stay",
+        "port",
+        "locals"
+      ],
+      "optionNoun": "pass",
+      "adultsOnly": true,
+      "included": [
+        "All-inclusive food and drinks for the length of your pass",
+        "Pools and the beach",
+        "Tax and service included"
+      ],
+      "notIncluded": [
+        "Transport (ask us to add a transfer)",
+        "Spa treatments",
+        "Overnight stay"
+      ],
+      "before": [
+        "Full refund if you cancel 72 hours or more before.",
+        "Adults only, 18 years and older. That goes for everyone in your party.",
+        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+      ],
+      "gettingThere": [
+        "Green Island, Hanover, between Negril and Lucea, about 50 minutes from Montego Bay."
+      ],
+      "products": [
+        {
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "Adults only",
+          "hours": "11:00am to 6:00pm",
+          "desc": "An all-inclusive day at the resort, adults only: food, drinks, the pools and the beach.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 180
+          }
+        },
+        {
+          "id": "evening-pass",
+          "name": "Evening pass",
+          "badge": "Until 2am",
+          "hours": "6:00pm to 2:00am",
+          "desc": "The evening version, same price as the day, and it runs to 2am. Adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 180
+          }
+        }
+      ],
+      "often": [
+        {
+          "slug": "princess-grand-jamaica",
+          "why": "The family friendly one next door, with a child rate"
+        }
+      ],
+      "lat": 18.412,
+      "lng": -78.263,
+      "drive": {
+        "lucea": 20,
+        "negril": 30,
+        "mobay": 50,
+        "falmouth": 90,
+        "ocho": 160,
+        "south": 85
+      },
+      "stats": [
+        [
+          "Day",
+          "or evening"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "18 years",
+          "and older"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Green Island, between Negril and Lucea. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your day or evening."
         ]
       ]
     },

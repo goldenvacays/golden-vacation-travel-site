@@ -78,6 +78,10 @@
     "skip": true,
     "note": "No Tripadvisor block yet: each lookup is billed, and the listing has to be pinned by hand first."
   },
+  "princess-senses-the-mangrove": {
+    "skip": true,
+    "note": "No Tripadvisor block yet: each lookup is billed, and the listing has to be pinned by hand first."
+  },
   "club-mobay": {
     "search": "Club Mobay",
     "category": "attractions",
