@@ -154,6 +154,10 @@
         "Negril"
       ],
       [
+        "lucea",
+        "Lucea and Green Island"
+      ],
+      [
         "kingston",
         "Kingston"
       ]
@@ -3574,6 +3578,134 @@
           "pin",
           "Make your way there",
           "White River, just east of Ocho Rios. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your pass."
+        ]
+      ]
+    },
+    {
+      "slug": "princess-grand-jamaica",
+      "name": "Princess Grand Jamaica",
+      "short": "Princess Grand",
+      "area": "lucea",
+      "parish": "Hanover",
+      "categories": [
+        "passes",
+        "family"
+      ],
+      "tags": [
+        "Family friendly",
+        "All-inclusive"
+      ],
+      "facts": [
+        "Day pass",
+        "Family friendly",
+        "All-inclusive"
+      ],
+      "blurb": "An all-inclusive day at Princess Grand Jamaica, at Green Island between Negril and Lucea. Family friendly.",
+      "card": "All-inclusive day pass at Green Island, between Negril and Lucea. Family friendly.",
+      "photos": [
+        {
+          "file": "pgj-resort-aerial.jpg",
+          "alt": "Princess Grand Jamaica and its pools from above"
+        },
+        {
+          "file": "pgj-water-park.jpg",
+          "alt": "The water park at Princess Grand Jamaica"
+        }
+      ],
+      "panel": "pass",
+      "booking": "request",
+      "doors": [
+        "stay",
+        "port",
+        "locals"
+      ],
+      "optionNoun": "pass",
+      "included": [
+        "All-inclusive food and drinks for the length of your pass",
+        "Pools and the beach",
+        "Tax and service included"
+      ],
+      "notIncluded": [
+        "Transport (ask us to add a transfer)",
+        "Spa treatments",
+        "Overnight stay"
+      ],
+      "before": [
+        "Full refund if you cancel 72 hours or more before.",
+        "Bringing children? We confirm their price when we reply.",
+        "The hours of the pass are confirmed when we reply.",
+        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+      ],
+      "gettingThere": [
+        "Green Island, Hanover, between Negril and Lucea, about 50 minutes from Montego Bay."
+      ],
+      "products": [
+        {
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "",
+          "hours": "Hours confirmed on booking",
+          "desc": "An all-inclusive day at the resort: food, drinks, the pools and the beach.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 168
+          }
+        }
+      ],
+      "often": [
+        {
+          "slug": "royalton-negril",
+          "why": "Another family friendly day pass, in Negril"
+        }
+      ],
+      "lat": 18.41,
+      "lng": -78.264,
+      "drive": {
+        "lucea": 20,
+        "negril": 30,
+        "mobay": 50,
+        "falmouth": 90,
+        "ocho": 160,
+        "south": 85
+      },
+      "stats": [
+        [
+          "Day pass",
+          "All-inclusive"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Family",
+          "friendly"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Green Island, between Negril and Lucea. Ask us for a ride if you need one."
         ],
         [
           "check",
