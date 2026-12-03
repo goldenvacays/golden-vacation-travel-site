@@ -2800,6 +2800,794 @@
       ]
     },
     {
+      "slug": "royalton-blue-waters",
+      "name": "Royalton Blue Waters",
+      "short": "Royalton Blue Waters",
+      "area": "trelawny",
+      "parish": "Trelawny",
+      "categories": [
+        "passes",
+        "family"
+      ],
+      "tags": [
+        "Family friendly",
+        "Children half price"
+      ],
+      "facts": [
+        "10:00am to 6:00pm",
+        "Family friendly",
+        "Children half price"
+      ],
+      "blurb": "An all-inclusive day at Royalton Blue Waters, on the coast near Falmouth. Family friendly, 10:00am to 6:00pm, and children are half price.",
+      "card": "All-inclusive day pass near Falmouth. Family friendly, children half price.",
+      "photos": [
+        {
+          "file": "rbw-water-park.jpg",
+          "alt": "The water park at Royalton Blue Waters"
+        }
+      ],
+      "panel": "pass",
+      "booking": "request",
+      "doors": [
+        "stay",
+        "port",
+        "locals"
+      ],
+      "optionNoun": "pass",
+      "included": [
+        "All-inclusive food and drinks for the length of your pass",
+        "Pools and the beach",
+        "Tax and service included"
+      ],
+      "notIncluded": [
+        "Transport (ask us to add a transfer)",
+        "Spa treatments",
+        "Overnight stay"
+      ],
+      "before": [
+        "Full refund if you cancel 72 hours or more before.",
+        "Children pay the child rate, US$72. We confirm the child age range when we reply.",
+        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+      ],
+      "gettingThere": [
+        "On the coast just east of Falmouth, Trelawny, about 40 minutes from Montego Bay and about 10 minutes from Falmouth port."
+      ],
+      "products": [
+        {
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "Children half price",
+          "hours": "10:00am to 6:00pm",
+          "desc": "An all-inclusive day at the resort: food, drinks, the pools and the beach.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144,
+            "usdChild": 72
+          }
+        }
+      ],
+      "often": [
+        {
+          "slug": "ocean-coral-spring",
+          "why": "Another family friendly pass close by, day or evening"
+        }
+      ],
+      "lat": 18.483,
+      "lng": -77.612,
+      "drive": {
+        "falmouth": 10,
+        "mobay": 40,
+        "ocho": 60,
+        "lucea": 80,
+        "negril": 125,
+        "south": 145
+      },
+      "stats": [
+        [
+          "8 hours",
+          "10am to 6pm"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Half price",
+          "Children"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Just east of Falmouth, Trelawny. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your pass."
+        ]
+      ]
+    },
+    {
+      "slug": "royalton-negril",
+      "name": "Royalton Negril",
+      "short": "Royalton Negril",
+      "area": "negril",
+      "parish": "Hanover",
+      "categories": [
+        "passes",
+        "family"
+      ],
+      "tags": [
+        "Family friendly",
+        "Children half price"
+      ],
+      "facts": [
+        "10:00am to 6:00pm",
+        "Family friendly",
+        "Children half price"
+      ],
+      "blurb": "An all-inclusive day at Royalton Negril, on the beach in Negril. Family friendly, 10:00am to 6:00pm, and children are half price.",
+      "card": "All-inclusive day pass on the beach in Negril. Family friendly, children half price.",
+      "photos": [
+        {
+          "file": "rneg-beach-dusk.jpg",
+          "alt": "The beach at Royalton Negril at dusk"
+        }
+      ],
+      "panel": "pass",
+      "booking": "request",
+      "doors": [
+        "stay",
+        "port",
+        "locals"
+      ],
+      "optionNoun": "pass",
+      "included": [
+        "All-inclusive food and drinks for the length of your pass",
+        "Pools and the beach",
+        "Tax and service included"
+      ],
+      "notIncluded": [
+        "Transport (ask us to add a transfer)",
+        "Spa treatments",
+        "Overnight stay"
+      ],
+      "before": [
+        "Full refund if you cancel 72 hours or more before.",
+        "Children pay the child rate, US$72. We confirm the child age range when we reply.",
+        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+      ],
+      "gettingThere": [
+        "Norman Manley Boulevard, Negril, about 1 hour 30 from Montego Bay."
+      ],
+      "products": [
+        {
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "Children half price",
+          "hours": "10:00am to 6:00pm",
+          "desc": "An all-inclusive day at the resort: food, drinks, the pools and the beach.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144,
+            "usdChild": 72
+          }
+        }
+      ],
+      "often": [
+        {
+          "slug": "jamwest-catamaran",
+          "why": "The sunset sail from Negril"
+        }
+      ],
+      "lat": 18.341,
+      "lng": -78.34,
+      "drive": {
+        "negril": 15,
+        "lucea": 35,
+        "mobay": 85,
+        "falmouth": 115,
+        "ocho": 185,
+        "south": 80
+      },
+      "stats": [
+        [
+          "8 hours",
+          "10am to 6pm"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "Half price",
+          "Children"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Norman Manley Boulevard, Negril. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your pass."
+        ]
+      ]
+    },
+    {
+      "slug": "couples-negril",
+      "name": "Couples Negril",
+      "short": "Couples Negril",
+      "area": "negril",
+      "parish": "Hanover",
+      "categories": [
+        "passes",
+        "night"
+      ],
+      "tags": [
+        "Adults only",
+        "Evening or full day"
+      ],
+      "facts": [
+        "Evening or full day",
+        "Adults only, 18 years and older",
+        "All-inclusive"
+      ],
+      "blurb": "Adults only. An all-inclusive evening or a full day at Couples Negril, on Bloody Bay.",
+      "card": "Adults-only all-inclusive on Bloody Bay, Negril, for the evening or the full day.",
+      "photos": [
+        {
+          "file": "cneg-pool-beach-aerial.jpg",
+          "alt": "The pool and the beach at Couples Negril from above"
+        }
+      ],
+      "panel": "pass",
+      "booking": "request",
+      "doors": [
+        "stay",
+        "port",
+        "locals"
+      ],
+      "optionNoun": "pass",
+      "adultsOnly": true,
+      "included": [
+        "All-inclusive food and drinks for the length of your pass",
+        "Pools and the beach",
+        "Tax and service included"
+      ],
+      "notIncluded": [
+        "Transport (ask us to add a transfer)",
+        "Spa treatments",
+        "Overnight stay"
+      ],
+      "before": [
+        "Full refund if you cancel 72 hours or more before.",
+        "Adults only, 18 years and older. That goes for everyone in your party.",
+        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+      ],
+      "gettingThere": [
+        "Bloody Bay, Negril, about 1 hour 30 from Montego Bay."
+      ],
+      "products": [
+        {
+          "id": "evening-pass",
+          "name": "Evening pass",
+          "badge": "Adults only",
+          "hours": "6:00pm to 11:30pm",
+          "desc": "An all-inclusive evening at the resort, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144
+          }
+        },
+        {
+          "id": "full-day-pass",
+          "name": "Full day pass",
+          "badge": "Day and evening",
+          "hours": "10:00am to 11:30pm",
+          "desc": "The day and the evening in one pass, all-inclusive, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 288
+          }
+        }
+      ],
+      "often": [
+        {
+          "slug": "couples-swept-away",
+          "why": "The other Couples in Negril, on Seven Mile Beach"
+        }
+      ],
+      "lat": 18.343,
+      "lng": -78.335,
+      "drive": {
+        "negril": 15,
+        "lucea": 35,
+        "mobay": 85,
+        "falmouth": 115,
+        "ocho": 185,
+        "south": 80
+      },
+      "stats": [
+        [
+          "Evening",
+          "or full day"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "18 years",
+          "and older"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Bloody Bay, Negril. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your pass."
+        ]
+      ]
+    },
+    {
+      "slug": "couples-swept-away",
+      "name": "Couples Swept Away",
+      "short": "Couples Swept Away",
+      "area": "negril",
+      "parish": "Westmoreland",
+      "categories": [
+        "passes",
+        "night"
+      ],
+      "tags": [
+        "Adults only",
+        "Evening or full day"
+      ],
+      "facts": [
+        "Evening or full day",
+        "Adults only, 18 years and older",
+        "All-inclusive"
+      ],
+      "blurb": "Adults only. An all-inclusive evening or a full day at Couples Swept Away, on Seven Mile Beach.",
+      "card": "Adults-only all-inclusive on Seven Mile Beach, Negril, for the evening or the full day.",
+      "photos": [
+        {
+          "file": "csa-garden-pool-dusk.jpg",
+          "alt": "A garden pool at Couples Swept Away at dusk"
+        }
+      ],
+      "panel": "pass",
+      "booking": "request",
+      "doors": [
+        "stay",
+        "port",
+        "locals"
+      ],
+      "optionNoun": "pass",
+      "adultsOnly": true,
+      "included": [
+        "All-inclusive food and drinks for the length of your pass",
+        "Pools and the beach",
+        "Tax and service included"
+      ],
+      "notIncluded": [
+        "Transport (ask us to add a transfer)",
+        "Spa treatments",
+        "Overnight stay"
+      ],
+      "before": [
+        "Full refund if you cancel 72 hours or more before.",
+        "Adults only, 18 years and older. That goes for everyone in your party.",
+        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+      ],
+      "gettingThere": [
+        "Seven Mile Beach, Negril, about 1 hour 30 from Montego Bay."
+      ],
+      "products": [
+        {
+          "id": "evening-pass",
+          "name": "Evening pass",
+          "badge": "Adults only",
+          "hours": "6:00pm to 11:30pm",
+          "desc": "An all-inclusive evening at the resort, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144
+          }
+        },
+        {
+          "id": "full-day-pass",
+          "name": "Full day pass",
+          "badge": "Day and evening",
+          "hours": "10:00am to 11:30pm",
+          "desc": "The day and the evening in one pass, all-inclusive, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 288
+          }
+        }
+      ],
+      "often": [
+        {
+          "slug": "couples-negril",
+          "why": "The other Couples in Negril, on Bloody Bay"
+        }
+      ],
+      "lat": 18.31,
+      "lng": -78.338,
+      "drive": {
+        "negril": 10,
+        "lucea": 40,
+        "mobay": 90,
+        "falmouth": 120,
+        "ocho": 190,
+        "south": 75
+      },
+      "stats": [
+        [
+          "Evening",
+          "or full day"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "18 years",
+          "and older"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Seven Mile Beach, Negril. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your pass."
+        ]
+      ]
+    },
+    {
+      "slug": "couples-tower-isle",
+      "name": "Couples Tower Isle",
+      "short": "Couples Tower Isle",
+      "area": "ocho",
+      "parish": "St Mary",
+      "categories": [
+        "passes",
+        "night"
+      ],
+      "tags": [
+        "Adults only",
+        "Evening or full day"
+      ],
+      "facts": [
+        "Evening or full day",
+        "Adults only, 18 years and older",
+        "All-inclusive"
+      ],
+      "blurb": "Adults only. An all-inclusive evening or a full day at Couples Tower Isle, east of Ocho Rios.",
+      "card": "Adults-only all-inclusive east of Ocho Rios, for the evening or the full day.",
+      "photos": [
+        {
+          "file": "cti-island-aerial.jpg",
+          "alt": "The island off Couples Tower Isle from above"
+        }
+      ],
+      "panel": "pass",
+      "booking": "request",
+      "doors": [
+        "stay",
+        "port",
+        "locals"
+      ],
+      "optionNoun": "pass",
+      "adultsOnly": true,
+      "included": [
+        "All-inclusive food and drinks for the length of your pass",
+        "Pools and the beach",
+        "Tax and service included"
+      ],
+      "notIncluded": [
+        "Transport (ask us to add a transfer)",
+        "Spa treatments",
+        "Overnight stay"
+      ],
+      "before": [
+        "Full refund if you cancel 72 hours or more before.",
+        "Adults only, 18 years and older. That goes for everyone in your party.",
+        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+      ],
+      "gettingThere": [
+        "Tower Isle, St Mary, about 20 minutes east of Ocho Rios."
+      ],
+      "products": [
+        {
+          "id": "evening-pass",
+          "name": "Evening pass",
+          "badge": "Adults only",
+          "hours": "6:00pm to 11:30pm",
+          "desc": "An all-inclusive evening at the resort, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144
+          }
+        },
+        {
+          "id": "full-day-pass",
+          "name": "Full day pass",
+          "badge": "Day and evening",
+          "hours": "10:00am to 11:30pm",
+          "desc": "The day and the evening in one pass, all-inclusive, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 288
+          }
+        }
+      ],
+      "often": [
+        {
+          "slug": "couples-sans-souci",
+          "why": "The other Couples near Ocho Rios"
+        }
+      ],
+      "lat": 18.42,
+      "lng": -77.04,
+      "drive": {
+        "ocho": 20,
+        "falmouth": 75,
+        "mobay": 120,
+        "lucea": 165,
+        "negril": 205,
+        "south": 225
+      },
+      "stats": [
+        [
+          "Evening",
+          "or full day"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "18 years",
+          "and older"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "Tower Isle, east of Ocho Rios. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your pass."
+        ]
+      ]
+    },
+    {
+      "slug": "couples-sans-souci",
+      "name": "Couples Sans Souci",
+      "short": "Couples Sans Souci",
+      "area": "ocho",
+      "parish": "St Mary",
+      "categories": [
+        "passes",
+        "night"
+      ],
+      "tags": [
+        "Adults only",
+        "Evening or full day"
+      ],
+      "facts": [
+        "Evening or full day",
+        "Adults only, 18 years and older",
+        "All-inclusive"
+      ],
+      "blurb": "Adults only. An all-inclusive evening or a full day at Couples Sans Souci, just east of Ocho Rios.",
+      "card": "Adults-only all-inclusive just east of Ocho Rios, for the evening or the full day.",
+      "photos": [
+        {
+          "file": "css-pool-sea-aerial.jpg",
+          "alt": "A pool beside the sea at Couples Sans Souci from above"
+        }
+      ],
+      "panel": "pass",
+      "booking": "request",
+      "doors": [
+        "stay",
+        "port",
+        "locals"
+      ],
+      "optionNoun": "pass",
+      "adultsOnly": true,
+      "included": [
+        "All-inclusive food and drinks for the length of your pass",
+        "Pools and the beach",
+        "Tax and service included"
+      ],
+      "notIncluded": [
+        "Transport (ask us to add a transfer)",
+        "Spa treatments",
+        "Overnight stay"
+      ],
+      "before": [
+        "Full refund if you cancel 72 hours or more before.",
+        "Adults only, 18 years and older. That goes for everyone in your party.",
+        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+      ],
+      "gettingThere": [
+        "White River, just east of Ocho Rios, about 15 minutes from the town and the cruise port."
+      ],
+      "products": [
+        {
+          "id": "evening-pass",
+          "name": "Evening pass",
+          "badge": "Adults only",
+          "hours": "6:00pm to 11:30pm",
+          "desc": "An all-inclusive evening at the resort, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144
+          }
+        },
+        {
+          "id": "full-day-pass",
+          "name": "Full day pass",
+          "badge": "Day and evening",
+          "hours": "10:00am to 11:30pm",
+          "desc": "The day and the evening in one pass, all-inclusive, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 288
+          }
+        }
+      ],
+      "often": [
+        {
+          "slug": "couples-tower-isle",
+          "why": "The other Couples near Ocho Rios"
+        }
+      ],
+      "lat": 18.417,
+      "lng": -77.067,
+      "drive": {
+        "ocho": 15,
+        "falmouth": 70,
+        "mobay": 115,
+        "lucea": 160,
+        "negril": 200,
+        "south": 220
+      },
+      "stats": [
+        [
+          "Evening",
+          "or full day"
+        ],
+        [
+          "{from}",
+          "From"
+        ],
+        [
+          "18 years",
+          "and older"
+        ],
+        [
+          "72 h",
+          "Full refund"
+        ]
+      ],
+      "day": [
+        [
+          "chat",
+          "Ask for your date",
+          "We confirm it with the resort, then send a card link."
+        ],
+        [
+          "pin",
+          "Make your way there",
+          "White River, just east of Ocho Rios. Ask us for a ride if you need one."
+        ],
+        [
+          "check",
+          "Pools, beach, food and drinks",
+          "All-inclusive for the length of your pass."
+        ],
+        [
+          "arrow",
+          "Head home",
+          "At the end of your pass."
+        ]
+      ]
+    },
+    {
       "slug": "club-mobay",
       "name": "Club MoBay",
       "short": "Club MoBay",

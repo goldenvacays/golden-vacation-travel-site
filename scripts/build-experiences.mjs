@@ -463,9 +463,9 @@ function venueCard(v) {
 const TA_MAP = JSON.parse(fs.readFileSync(path.join(ROOT, "data/tripadvisor-map.json"), "utf8"));
 const taKey = (v) => { const t = TA_MAP[v.slug]; return t && !t.skip ? String(t.locationId || v.slug) : ""; };
 const HUB_GROUPS = [
-  ["negril", "Negril", "JamWest's home park, its water park and the sunset catamaran.", "negril"],
-  ["ocho", "Ocho Rios", "Mystic Mountain and Poko Loko, minutes from the cruise pier.", "ocho"],
-  ["trelawny", "Falmouth and Trelawny", "The two Ocean resorts and JamWest's park at Braco.", "falmouth"],
+  ["negril", "Negril", "JamWest's home park, its water park and the sunset catamaran, plus passes at Royalton Negril and the two Couples resorts.", "negril"],
+  ["ocho", "Ocho Rios", "Mystic Mountain and Poko Loko, minutes from the cruise pier, plus passes at the two Couples resorts.", "ocho"],
+  ["trelawny", "Falmouth and Trelawny", "The two Ocean resorts, Royalton Blue Waters and JamWest's park at Braco.", "falmouth"],
   ["mobay", "Montego Bay and Rose Hall", "Day passes at the three Rose Hall resorts, fifteen minutes from Montego Bay.", "mobay"],
 ];
 const HUB_TABS = [["all", "All", "grid"], ["passes", "Day passes", "ticket"], ["tours", "Tours and adventure", "bolt"], ["water", "On the water", "wave"], ["night", "Evenings", "moon"], ["family", "Family days", "users"]];

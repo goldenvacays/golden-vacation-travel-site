@@ -50,6 +50,30 @@
     "category": "hotels",
     "locationId": 1167103
   },
+  "royalton-blue-waters": {
+    "skip": true,
+    "note": "No Tripadvisor block yet: each lookup is billed, and the listing has to be pinned by hand first."
+  },
+  "royalton-negril": {
+    "skip": true,
+    "note": "No Tripadvisor block yet: each lookup is billed, and the listing has to be pinned by hand first."
+  },
+  "couples-negril": {
+    "skip": true,
+    "note": "No Tripadvisor block yet: each lookup is billed, and the listing has to be pinned by hand first."
+  },
+  "couples-swept-away": {
+    "skip": true,
+    "note": "No Tripadvisor block yet: each lookup is billed, and the listing has to be pinned by hand first."
+  },
+  "couples-tower-isle": {
+    "skip": true,
+    "note": "No Tripadvisor block yet: each lookup is billed, and the listing has to be pinned by hand first."
+  },
+  "couples-sans-souci": {
+    "skip": true,
+    "note": "No Tripadvisor block yet: each lookup is billed, and the listing has to be pinned by hand first."
+  },
   "club-mobay": {
     "search": "Club Mobay",
     "category": "attractions",
