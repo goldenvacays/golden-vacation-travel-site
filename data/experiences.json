@@ -160,8 +160,8 @@
     ],
     "questions": [
       [
-        "Is anything booked when I press the WhatsApp button?",
-        "No. WhatsApp opens with your request already typed. One of our travel professionals checks the tour, confirms the price and sends a secure card link. Nothing is charged until you say yes."
+        "Is anything booked when I send a request?",
+        "No. Your request comes to us by email and you get a copy with your reference. One of our travel professionals checks the tour, confirms the price and sends a secure card link. Nothing is charged until you say yes."
       ],
       [
         "Which ones are confirmed on the spot?",
@@ -278,7 +278,7 @@
         },
         "resident": {
           "label": "Resident rate",
-          "note": "Jamaican ID for every guest, shown at the gate. Gate entry only, you make your own way there. Booked by WhatsApp, we confirm and send a card link.",
+          "note": "Jamaican ID for every guest, shown at the gate. Gate entry only, you make your own way there. Booked by request. We confirm and send a card link.",
           "who": "Jamaican ID required"
         }
       },
@@ -1188,7 +1188,7 @@
         },
         "resident": {
           "label": "Resident rate",
-          "note": "Jamaican ID for every guest, shown at the gate. Gate entry only, you make your own way there. Booked by WhatsApp, we confirm and send a card link.",
+          "note": "Jamaican ID for every guest, shown at the gate. Gate entry only, you make your own way there. Booked by request. We confirm and send a card link.",
           "who": "Jamaican ID required"
         }
       },
