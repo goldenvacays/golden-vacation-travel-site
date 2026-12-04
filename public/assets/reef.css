@@ -1,0 +1,811 @@
+/* Golden Experiences, the "Reef" look (Dec 2026): teal water, lime, one big word a page.
+   The older stylesheets (getaways.css, home.css, experiences.css, near.css) load before this file inside the cascade
+   layer "legacy", so every rule here wins over them without a specificity fight. Parts this file does not restyle
+   (the calendar, the photo viewer, the hotel list) keep their old layout and take the colours from the tokens below. */
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:500;font-display:swap;src:url(/assets/fonts/fraunces-500.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:swap;src:url(/assets/fonts/fraunces-600.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/dm-sans-400.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:500;font-display:swap;src:url(/assets/fonts/dm-sans-500.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:600;font-display:swap;src:url(/assets/fonts/dm-sans-600.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/dm-sans-700.woff2) format("woff2")}
+@font-face{font-family:"Unbounded";font-style:normal;font-weight:900;font-display:swap;src:url(/assets/fonts/unbounded-900.woff2) format("woff2")}
+
+/* ---------- tokens ---------- */
+body.reef{
+  --deep:#0E3B43;--inkd:#0B2F35;--mid:#1C6A72;--pale:#E4F2EF;--card:#F4FAF8;--acc:#D7F068;--ondeep:#CFE5E1;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;
+  --water:url(/assets/img/exp/reef-water.jpg);
+  /* the old sheets read these: swapping them turns every untouched part teal and lime */
+  --ink:#0B2F35;--gold:#D7F068;--gold-txt:#1C6A72;--alt:#E4F2EF;--line:#C5DDD9;--muted:#47666B;--ph:#CFE5E1;--ph-d:#0E3B43;
+  --ink-2:rgba(11,47,53,.8);--ink-3:rgba(11,47,53,.62);--res:#1C6A72;--radius:26px;--pad:20px;
+  --font:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  margin:0;background:var(--deep);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;font-feature-settings:normal;-webkit-font-smoothing:antialiased}
+.reef .hh,.reef .h{font-family:var(--serif);font-weight:600;font-stretch:normal;letter-spacing:-.025em;line-height:1.08}
+.reef a:hover{color:inherit}
+.reef :focus-visible{outline:3px solid var(--mid);outline-offset:3px;border-radius:6px}
+.rf-page{padding:10px 10px 0;overflow-x:clip}
+.rf-w{width:100%;max-width:1240px;margin-left:auto;margin-right:auto}
+
+/* ---------- the pale water panel that opens every page, with the menu bar inside it ---------- */
+.rf-top{position:relative;border-radius:30px;overflow:hidden;padding:108px 0 28px;
+  background-color:var(--pale);background-image:linear-gradient(rgba(228,242,239,.86),rgba(228,242,239,.93)),var(--water);background-repeat:no-repeat;background-size:auto,cover;background-position:0 0,50% 60%}
+.rf-page{position:relative}
+.reef .rf-nav{position:absolute;z-index:6;left:10px;right:10px;top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;height:auto;padding:16px 16px 0 20px;background:none}
+.reef .rf-mark{font-family:var(--serif);font-size:20px;font-weight:600;font-stretch:normal;letter-spacing:-.02em;line-height:1.2;color:var(--ink);white-space:nowrap}
+.rf-links{display:none}
+.rf-nav-r{display:flex;flex:none;align-items:center;gap:6px}
+.reef .rf-nav .curr{display:inline-flex;gap:0;padding:3px;border:1.5px solid var(--line);border-radius:999px;background:rgba(255,255,255,.6);box-shadow:none}
+.reef .rf-nav .curr button{height:35px;min-width:0;padding:0 10px;border-radius:999px;font-size:13px;font-weight:700;color:var(--ink)}
+.reef .rf-nav .curr button.on{background:var(--deep);color:#fff}
+.rf-wa{display:none}
+.reef .rf-nav .lang{display:none}
+.rf-menu .lang{display:inline-flex;align-self:flex-start;margin:12px 0 4px;padding:3px;border:1.5px solid rgba(255,255,255,.3);border-radius:999px;background:none;box-shadow:none}
+.rf-menu .lang a{min-height:35px;padding:0 14px;border:0;border-radius:999px;font-size:13px;font-weight:700;color:#fff}
+.rf-menu .lang a.on{background:var(--acc);color:var(--ink)}
+.rf-menu-btn{display:flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--deep);color:#fff;cursor:pointer}
+.rf-menu{position:absolute;z-index:7;left:20px;right:20px;top:84px;display:flex;flex-direction:column;padding:8px 20px 16px;border-radius:24px;background:var(--inkd);box-shadow:0 24px 40px -18px rgba(0,0,0,.6)}
+.rf-menu[hidden]{display:none}
+.rf-menu a{display:flex;align-items:center;gap:9px;min-height:48px;border-bottom:1px solid rgba(255,255,255,.16);color:#fff;font-size:16.5px;font-weight:600}
+.rf-menu a[aria-current="page"]{color:var(--acc)}
+.rf-menu a:last-child{border-bottom:0;color:var(--acc)}
+.rf-crumbs{display:flex;align-items:center;gap:9px;margin-top:-44px;padding:0 14px;font-size:14px;font-weight:600}
+.rf-crumbs a{display:inline-flex;align-items:center;gap:3px;height:44px;padding-right:12px;color:var(--mid)}
+.rf-c-home,.rf-c-rest{display:none}
+
+/* ---------- the top of a tour or day pass page ---------- */
+.rf-hg{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "photo" "facts"}
+.rf-title{grid-area:title;position:relative;margin-top:10px;padding:0 20px;--fs:min(calc((100vw - 50px) / var(--em)),150px)}
+.rf-ring{position:absolute;right:-96px;top:-34px;width:250px;height:250px;border:1.5px solid var(--acc);border-radius:50%;pointer-events:none}
+.rf-word{position:relative;margin:0;width:fit-content;font-family:"Unbounded",var(--font);font-weight:900;font-size:var(--fs);line-height:.92;letter-spacing:-.03em;white-space:nowrap;color:var(--mid);
+  background-image:linear-gradient(rgba(14,59,67,.36),rgba(14,59,67,.36)),var(--water);background-repeat:no-repeat;background-size:auto,250% auto;background-position:0 0,42% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:rf-water 26s ease-in-out infinite alternate}
+@keyframes rf-water{from{background-position:0 0,30% 100%}to{background-position:0 0,64% 92%}}
+@media (prefers-reduced-motion:reduce){.rf-word{animation:none}}
+.rf-sticker{position:relative;z-index:1;float:right;margin:-14px -4px 4px 12px;padding:6px 10px 7px;border-radius:10px;background:var(--acc);box-shadow:0 8px 14px -8px rgba(14,59,67,.6);font-size:12px;line-height:1.25;white-space:nowrap;transform:rotate(4deg)}
+.rf-sticker b{display:block;font-weight:700}
+.rf-sticker>span{display:block;font-weight:500}
+.rf-name{position:relative;margin:6px 0 0;font-family:var(--serif);font-size:44px;line-height:1;font-weight:600;letter-spacing:-.035em;text-wrap:balance}
+.rf-area{clear:both;display:flex;align-items:center;gap:6px;margin:0;padding-top:12px;font-size:14px;font-weight:600;color:var(--mid)}
+.rf-lead{display:none}
+.rf-photos{grid-area:photo;position:relative;margin:18px 10px 0;min-width:0}
+.reef .rf-photo{position:relative;display:block;margin:0;padding:0;aspect-ratio:auto;border-radius:0;overflow:visible;background:none}
+.rf-frame{position:relative;border-radius:116px 26px 26px 26px;overflow:hidden;background:var(--ph)}
+.rf-frame::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(rgba(11,47,53,0),rgba(11,47,53,.45));pointer-events:none}
+.reef .hero-track{position:static;display:flex;gap:0;height:300px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:0}
+.reef .hero-track::-webkit-scrollbar{display:none}
+.reef .hero-slide{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:start}
+.reef .hero-slide img{display:block;width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+.reef .hero-dots{position:absolute;z-index:1;left:auto;right:18px;top:auto;bottom:16px;display:flex;gap:5px;padding:0;background:none;transform:none}
+.reef .hero-dots button{width:7px;height:7px;min-width:0;padding:0;border:0;border-radius:999px;background:#fff;opacity:.6;transition:width .2s}
+.reef .hero-dots button[aria-selected="true"]{width:18px;opacity:1}
+.reef .hero-arrow{display:none}
+.rf-pill{position:absolute;right:12px;top:12px;display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap}
+.rf-drive{position:absolute;z-index:1;left:14px;bottom:-11px;display:inline-flex;align-items:center;gap:6px;max-width:calc(100% - 28px);height:30px;padding:0 13px 0 10px;border-radius:999px;background:var(--acc);color:var(--ink);font-size:13.5px;font-weight:700;white-space:nowrap;transform:rotate(-3deg)}
+.rf-drive[hidden]{display:none}
+.rf-drive span{overflow:hidden;text-overflow:ellipsis}
+.rf-drive span::first-letter{text-transform:uppercase}
+.rf-side{display:none}
+.rf-facts{grid-area:facts;display:flex;flex-direction:column;gap:9px;margin:0;padding:32px 20px 0;list-style:none}
+.rf-facts li{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.4;font-weight:500}
+.rf-facts svg{flex:none;margin-top:1.5px;color:var(--mid)}
+
+/* ---------- headings on the dark page ---------- */
+.rf-h2{margin:0;font-family:var(--serif);font-size:34px;line-height:1.05;font-weight:600;letter-spacing:-.025em;color:#fff}
+.rf-h3{margin:0;font-family:var(--serif);font-size:27px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:#fff}
+.rf-sub{margin:10px 10px 0;font-size:14.5px;line-height:1.45;color:var(--ondeep)}
+.rf-body{display:grid;grid-template-columns:minmax(0,1fr)}
+.rf-main{display:contents}
+.rf-body>.panel{order:2}
+.rf-day-col{order:3}
+
+/* ---------- the options ---------- */
+.rf-opts{padding:32px 0 0}
+.rf-opts>.rf-h2{margin:0 10px}
+.reef .ops{display:flex;flex-direction:column;gap:20px;margin-top:24px;border:0;background:none}
+.reef .op-group{display:block;margin:10px 10px 0;padding:0;border:0;background:none}
+.reef .op-group:first-child{margin-top:-2px}
+.reef .op-group b{display:block;font-family:var(--serif);font-size:25px;line-height:1.1;font-weight:600;letter-spacing:-.02em;color:#fff}
+.reef .op-group small{display:block;margin-top:5px;font-size:14.5px;line-height:1.45;font-weight:400;color:var(--ondeep)}
+.reef .op{all:unset;box-sizing:border-box;position:relative;display:grid;grid-template-columns:26px minmax(0,1fr) auto;column-gap:11px;align-items:start;padding:20px 16px 16px;border-radius:46px 22px 22px 22px;background:var(--card);color:var(--ink);cursor:pointer}
+.reef .op :where(span,small,b,li){text-transform:none;letter-spacing:normal}
+.reef .op:has(input:checked){background:#fff;box-shadow:0 0 0 3px var(--acc)}
+.reef .op:has(input:focus-visible){outline:3px solid #fff;outline-offset:4px}
+.reef .op[hidden]{display:none}
+.reef .op input{all:unset;box-sizing:border-box;grid-column:1;grid-row:1;width:26px;height:26px;margin-top:1px;border:2px solid var(--mid);border-radius:50%;cursor:pointer}
+.reef .op input:checked{border-color:var(--deep);background:var(--deep) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D7F068' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.500L19 7.500'/></svg>") center/15px no-repeat}
+.reef .op-only input{visibility:hidden;width:0;border:0}
+.reef .op-only{grid-template-columns:0 minmax(0,1fr) auto;column-gap:0}
+.reef .op-body,.reef .op-head{display:contents}
+.reef .op-name{grid-column:2;grid-row:1;min-width:0;font-family:var(--serif);font-size:22px;line-height:1.15;font-weight:600;letter-spacing:-.01em}
+.reef .op-badge{position:absolute;right:16px;top:-11px;display:inline-flex;align-items:center;height:25px;padding:0 11px;border-radius:999px;background:var(--acc);color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap;transform:rotate(3deg)}
+.reef .op-badge-ship{right:auto;left:46px;background:var(--inkd);color:#fff;transform:rotate(-2deg)}
+.reef .op-prices{grid-column:3;grid-row:1;display:block;text-align:right}
+.reef .op-prices b{display:block;font-size:21px;line-height:1.2;font-weight:700}
+.reef .op-prices small{display:block;font-size:12.5px;line-height:1.3;font-weight:500;color:var(--muted)}
+.reef .op-desc{grid-column:1/-1;display:block;margin-top:10px;font-size:14.5px;line-height:1.45;color:var(--muted)}
+.reef .op-meta{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13.5px;font-weight:600}
+.reef .op-hours{display:flex;align-items:center;gap:7px;min-width:0}
+.reef .op-hours svg{flex:none;color:var(--mid)}
+.reef .op-alt{flex:none;font-weight:500;color:var(--muted)}
+.reef .op-times{grid-column:1/-1;display:flex;align-items:center;gap:7px;margin-top:6px;font-size:13px;font-weight:500;color:var(--muted)}
+.reef .op-more{grid-column:1/-1;display:block}
+.reef .op-choose{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.reef .op:has(input:checked) .op-choose{display:block}
+.reef .op-choose-l{display:block;font-size:12.5px;line-height:1.3;font-weight:700;color:var(--muted)}
+.reef .op-choose .fixed{display:inline-flex;align-items:center;gap:6px;margin:0 8px 8px 0;font-size:13.5px;font-weight:600}
+.reef .op-choose .fixed small{font-weight:500;color:var(--muted)}
+.reef .op-choose-c{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.reef .op-notes{display:block;margin:10px 0 0;padding:0;list-style:none}
+.reef .op-notes li{position:relative;margin-top:5px;padding-left:14px;font-size:13.5px;line-height:1.4;font-weight:500}
+.reef .op-notes li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:var(--mid)}
+.reef .op.op-noship{opacity:.55}
+.reef .op[data-expired]{display:none}
+
+/* chips: add-ons, times, ports, pickup */
+.reef .chip{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 15px;border:1.5px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.reef .chip[aria-pressed="true"],.reef .chip.on{border-color:var(--deep);background:var(--deep);color:#fff}
+.reef .chip:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+.reef .chip[disabled],.reef .chip.chip-late{opacity:.45;text-decoration:line-through;cursor:not-allowed}
+.reef .chip-row{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------- the booking box: the one lime panel ---------- */
+.reef .panel{all:unset;box-sizing:border-box;display:block;margin-top:36px;padding:28px 14px 18px;border-radius:30px;background:var(--acc);color:var(--ink);scroll-margin-top:14px}
+.reef .panel-head{display:block;margin:0;padding:0;border:0;background:none}
+.rf-box-h{margin:0 6px;font-family:var(--serif);font-size:34px;line-height:1.05;font-weight:600;letter-spacing:-.025em}
+.rf-box-sub{margin:8px 6px 0;font-size:15.5px;line-height:1.45}
+.reef .panel form{display:block;margin-top:18px}
+.reef .bstep{display:flex;flex-direction:column;gap:8px}
+.reef .bstep[hidden]{display:none}
+.reef .pf{position:relative;display:flex;flex-direction:column;gap:8px;margin:0;padding:0;border:0}
+.reef .pf[hidden]{display:none}
+.reef .pf.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.reef .pf-l{text-transform:none;letter-spacing:0}
+.reef .pf>.pf-l,.reef .hotel-q>.pf-l{display:block;margin:8px 6px 0;font-size:12.5px;line-height:1.3;font-weight:700;color:var(--ink)}
+.reef .pf-f{position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:58px;margin:0;padding:9px 14px;border-radius:18px;background:#fff}
+.reef .pf-f .pf-l{display:block;margin:0;font-size:12.5px;line-height:1.3;font-weight:700;color:var(--muted)}
+.reef .pf-f .pf-f{min-height:0;padding:0;background:none}
+.reef .hotel-q.pf-f{gap:1px;min-height:58px;padding:9px 14px 9px 47px;background:#fff}
+.reef .hotel-q>.pf-l{margin:0;color:var(--muted)}
+.reef .hotel-q .hotel-f{min-height:0;padding:0;background:none;box-shadow:none}
+.reef .hotel-q .hotel-f svg{position:absolute;left:-33px;top:50%;width:21px;height:21px;margin-top:-22px}
+.reef .hotel-q .hotel-f{position:relative}
+.reef .pf-in{display:flex;align-items:center;gap:10px;height:auto;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.reef .pf-in svg{flex:none;color:var(--mid)}
+.reef .pf-f:has(>.pf-l):has(>.pf-in>svg){padding-left:47px}
+.reef .pf-f:has(>.pf-l)>.pf-in>svg{position:absolute;left:14px;top:50%;width:21px;height:21px;margin-top:-10.5px}
+.reef .pf-in input,.reef .pf-in textarea,.reef .pf-in .date-btn{flex:1 1 auto;min-width:0;width:100%;padding:0;border:0;outline:0;background:transparent;font:inherit;font-size:16px;line-height:1.3;font-weight:600;color:var(--ink);text-align:left}
+.reef .pf-in .date-btn{height:auto;min-height:0;border-radius:0;cursor:pointer}
+.reef .pf-in input::placeholder,.reef .pf-in textarea::placeholder{color:var(--muted);font-weight:500;opacity:1}
+.reef .pf-f:focus-within{box-shadow:0 0 0 2px var(--deep)}
+.reef .pf-area{align-items:flex-start}
+.reef .pf-hint,.reef .pf-sub,.reef .pf-alt,.reef .pf-fine{margin:0 6px;font-size:13px;line-height:1.45;color:var(--ink)}
+.reef .pf-hint a,.reef .pf-alt a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.reef .pf-hint.bad{font-weight:600;color:#8C1D12}
+.reef .pf-hint.ok{font-weight:600}
+.reef .pf-sub,.reef .pf-fine{text-align:center}
+.reef .pf-fine{opacity:.8}
+.reef .link-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 15px;border:1.5px solid rgba(11,47,53,.45);border-radius:999px;background:none;color:var(--ink);font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+.reef .link-btn[hidden]{display:none}
+.reef .step-back svg{transform:rotate(180deg)}
+.reef .panel .chip{border-color:rgba(11,47,53,.45)}
+.rf-pkg{flex-direction:row!important;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:9px 14px!important;border-radius:18px;background:#fff}
+.rf-pkg-t{min-width:0}
+.rf-pkg-t .pf-l{display:block;font-size:12.5px;line-height:1.3;font-weight:700;color:var(--muted)}
+.rf-pkg-t b{display:block;font-size:16px;line-height:1.3;font-weight:600}
+.rf-pkg-t small{display:block;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.rf-pkg-t small:empty{display:none}
+.rf-pkg-a{flex:none;display:inline-flex;align-items:center;height:44px;margin-right:-4px;padding:0 4px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.reef .pf-guests{gap:8px}
+.reef .pf-guests>.pf-l{display:none}
+.reef .stepper{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;margin:0;padding:9px 14px;border:0;border-radius:18px;background:#fff}
+.reef .stepper[hidden]{display:none}
+.reef .stepper>span:first-child b{display:block;font-size:16px;line-height:1.3;font-weight:600}
+.reef .stepper>span:first-child small{display:block;font-size:12.5px;line-height:1.3;font-weight:500;color:var(--muted)}
+.reef .stepper small:empty{display:none}
+.reef .step-c{display:flex;align-items:center;gap:6px}
+.reef .step-c button{display:flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font-size:22px;line-height:1;font-weight:500;cursor:pointer}
+.reef .step-c button[disabled]{color:#9DB4B1;cursor:default}
+.reef .step-c output{min-width:30px;text-align:center;font-size:18px;font-weight:700}
+.reef .rate-opts,.reef .pw-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.reef .rate-opt,.reef .pw{all:unset;box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.55);cursor:pointer}
+.reef .rate-opt:has(input:checked),.reef .pw:has(input:checked){background:#fff;box-shadow:0 0 0 2px var(--deep)}
+.reef .rate-opt input,.reef .pw input{all:unset;box-sizing:border-box;flex:none;width:20px;height:20px;margin-top:1px;border:2px solid var(--mid);border-radius:50%}
+.reef .rate-opt input:checked,.reef .pw input:checked{border:6px solid var(--deep)}
+.reef .rate-opt b,.reef .pw b{display:block;font-size:15px;line-height:1.3;font-weight:700}
+.reef .rate-opt small,.reef .pw small{display:block;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.reef .rate-note{margin:0 6px;font-size:13px;line-height:1.45}
+.reef .pickup-alts{margin-top:2px}
+.rf-receipt{display:flex;flex-direction:column;gap:7px;margin:10px 0 0;padding:0 6px}
+.rf-rows{display:flex;flex-direction:column;gap:7px}
+.rf-rows:empty{display:none}
+.rf-rows div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14.5px;font-weight:500}
+.rf-rows div b{white-space:nowrap;font-weight:600}
+.rf-rows:not(:empty)+.rf-total{margin-top:5px;padding-top:10px;border-top:1px solid rgba(11,47,53,.28)}
+.rf-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:17px;font-weight:700}
+.rf-total b{font-size:24px;white-space:nowrap}
+.rf-total-n{margin:0;font-size:13px;line-height:1.4;text-align:right}
+.reef .panel .btn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:56px;margin-top:8px;border-radius:18px;background:var(--deep);color:var(--acc);font-size:16.5px;font-weight:700;text-align:center;cursor:pointer}
+.reef .panel .btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.reef .panel .btn[disabled]{opacity:.6;cursor:default}
+.reef .sum{display:block;padding:14px;border:0;border-radius:18px;background:rgba(255,255,255,.6);font-size:14.5px}
+.reef .sum b{display:block;font-size:16px;line-height:1.3;font-weight:700}
+.reef .sum span{display:block;margin-top:2px;font-size:14px;line-height:1.4}
+.reef .pf-contact{gap:8px}
+.reef .hotel-list{position:absolute;z-index:8;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;border:0;border-radius:18px;background:#fff;box-shadow:0 22px 40px -18px rgba(11,47,53,.55);max-height:320px;overflow:auto}
+.reef .hotel-list[hidden]{display:none}
+.reef .hotel-q{position:relative}
+
+/* ---------- how the day works ---------- */
+.rf-day{padding:40px 10px 0}
+.rf-steps{display:flex;flex-direction:column;margin:22px 0 0;padding:0;list-style:none}
+.rf-steps li{position:relative;display:flex;gap:14px;padding-bottom:20px}
+.rf-steps li:last-child{padding-bottom:0}
+.rf-steps li:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:2px;border-left:2px dotted rgba(255,255,255,.5)}
+.rf-n{flex:none;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border:2px solid var(--deep);border-radius:50%;background:var(--acc);color:var(--ink);font-size:13px;font-weight:700;line-height:1}
+.rf-st{min-width:0}
+.rf-st b{display:block;margin-top:2px;font-size:16.5px;line-height:1.3;font-weight:700;color:#fff}
+.rf-st span{display:block;margin-top:3px;font-size:14.5px;line-height:1.45;color:var(--ondeep)}
+
+/* ---------- what's included ---------- */
+.rf-inc-w{margin-top:36px}
+.rf-inc{padding:28px 20px 24px;border-radius:70px 26px 26px 26px;background:var(--card);color:var(--ink)}
+.rf-inc h2{margin:0;font-family:var(--serif);font-size:21px;line-height:1.15;font-weight:600;letter-spacing:-.01em}
+.rf-inc>div:first-child h2{margin-left:16px;font-size:27px;line-height:1.1;letter-spacing:-.02em}
+.rf-inc>div+div{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.rf-ul{display:flex;flex-direction:column;gap:9px;margin:12px 0 0;padding:0;list-style:none}
+.rf-inc>div:first-child .rf-ul{margin-top:16px}
+.rf-ul li{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.4;font-weight:500}
+.rf-ul svg{flex:none;margin-top:2px;color:var(--mid)}
+.rf-inc-no svg{color:var(--muted)}
+.rf-ul i{flex:none;width:6px;height:6px;margin:8px 3px 0 6px;border-radius:50%;background:var(--mid)}
+
+/* ---------- getting there, often booked with, staying nearby / who it's for ---------- */
+.rf-more{display:grid;grid-template-columns:minmax(0,1fr);gap:38px;padding:38px 10px 0}
+.rf-more p{margin:5px 0 0;font-size:14.5px;line-height:1.45;color:var(--ondeep)}
+.rf-there .rf-ul{gap:11px;margin-top:14px}
+.rf-there .rf-ul li{font-weight:400;line-height:1.45;color:var(--ondeep)}
+.rf-there .rf-ul svg{color:var(--acc)}
+.rf-often,.rf-near,.rf-who{margin:0 -10px}
+.rf-often>.rf-h3,.rf-near>.rf-h3,.rf-near>p,.rf-who-t{margin-left:10px;margin-right:10px}
+.rf-lg{display:flex;align-items:center;gap:14px;min-width:0;margin-top:16px;padding:9px 16px 9px 9px;border-radius:58px 20px 20px 20px;background:#fff;color:var(--ink)}
+.rf-lg img{flex:none;width:104px;height:88px;border-radius:50px 13px 13px 13px;object-fit:cover}
+.rf-lg span{min-width:0}
+.rf-lg b{display:block;font-family:var(--serif);font-size:20px;line-height:1.15;font-weight:600}
+.rf-lg small{display:block;margin-top:3px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.rf-lg i{display:block;margin-top:5px;font-style:normal;font-size:15px;font-weight:700}
+.rf-fcs{display:flex;gap:8px;margin-top:16px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
+.rf-fcs::-webkit-scrollbar{display:none}
+.rf-fc{flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:1.5px solid rgba(255,255,255,.38);border-radius:999px;color:#fff;font-size:14px;font-weight:600;white-space:nowrap}
+.rf-fc small{font-size:13px;font-weight:500;color:var(--ondeep)}
+.reef a.rf-fc:hover,.reef a.rf-wt:hover{color:#fff;border-color:var(--acc)}
+.rf-near-a{display:inline-flex;align-items:center;height:44px;margin:6px 10px 0;color:var(--acc);font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.reef a.rf-near-a:hover{color:var(--acc)}
+.rf-wg{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:16px}
+.rf-wt{display:flex;align-items:center;gap:13px;min-width:0;padding:9px 14px 9px 9px;border:1.5px solid rgba(255,255,255,.38);border-radius:36px 18px 18px 18px;color:#fff}
+.rf-wi{flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:28px 12px 12px 12px;background:var(--acc);color:var(--ink)}
+.rf-wx{min-width:0}
+.rf-wx b{display:block;font-size:15.5px;line-height:1.25;font-weight:700}
+.rf-wx small{display:block;margin-top:2px;font-size:13.5px;line-height:1.35;color:var(--ondeep)}
+.rf-wt>svg{flex:none;margin-left:auto;color:var(--acc)}
+
+/* ---------- questions strip, buttons ---------- */
+.rf-ask{display:flex;flex-direction:column;gap:18px;margin-top:26px;padding:28px 10px 26px;border-top:1px solid rgba(255,255,255,.2)}
+.rf-ask b{display:block;font-family:var(--serif);font-size:25px;line-height:1.15;font-weight:600;color:#fff}
+.rf-ask p{margin:8px 0 0;font-size:15.5px;line-height:1.5;color:var(--ondeep)}
+.rf-btn-line{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;padding:0 22px;border:1.5px solid var(--acc);border-radius:999px;color:var(--acc);font-size:16px;font-weight:700;white-space:nowrap}
+.reef a.rf-btn-line:hover{background:var(--acc);color:var(--ink)}
+
+/* ---------- the bar that follows the page ---------- */
+.reef .sticky-bar{all:unset;box-sizing:border-box;position:fixed;z-index:20;left:10px;right:10px;bottom:10px;display:block;pointer-events:none}
+.reef .sticky-bar[hidden]{display:none}
+.rf-bar{pointer-events:auto;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;max-width:880px;margin:0 auto;padding:9px 9px 9px 20px;border:1px solid rgba(255,255,255,.16);border-radius:26px;background:var(--inkd);box-shadow:0 18px 34px -16px rgba(0,0,0,.7)}
+.rf-bar-p{display:block;min-width:0}
+.rf-bar-p b{display:block;font-size:20px;line-height:1.2;font-weight:700;color:#fff}
+.rf-bar-p small{display:block;font-size:12.5px;line-height:1.3;color:var(--ondeep)}
+.rf-bar-d{display:none}
+.rf-bar-btn{flex:none;display:inline-flex;align-items:center;height:48px;padding:0 26px;border:0;border-radius:17px;background:var(--acc);color:var(--ink);font:inherit;font-size:15.5px;font-weight:700;cursor:pointer}
+body.reef.has-bar{padding-bottom:0}
+
+/* ---------- parts kept from before, sitting on pale cards so their dark text reads ---------- */
+.reef .ta-sec{margin:36px 0 0;padding:28px 0;border-radius:30px;background:var(--card)}
+.reef .bd,.reef .enq,.reef .early{margin:24px 0 0;padding:22px 18px;border:0;border-radius:26px;background:var(--card);color:var(--ink)}
+.reef .bd-all{margin-top:24px;color:#fff}
+.reef .bd-all>summary{color:#fff}
+.reef .btn-black{background:var(--deep);color:#fff}
+.reef .btn-gold{background:var(--acc);color:var(--ink)}
+.reef .tag-gold{background:var(--acc);color:var(--ink)}
+.reef .kicker{color:var(--mid)}
+
+/* ---------- footer ---------- */
+.reef .foot{margin:40px -10px 0;padding:36px 20px 110px;background:var(--inkd);color:var(--ondeep);border:0}
+.reef .foot a{color:#fff}
+.reef .foot .wordmark{font-family:var(--serif);font-weight:600;font-stretch:normal;letter-spacing:-.02em;color:#fff}
+.reef .foot-col span{color:var(--acc)}
+.reef .foot-bot{border-color:rgba(255,255,255,.16);color:var(--ondeep)}
+
+/* ---------- wider screens ---------- */
+@media (min-width:720px){
+  .reef .rf-nav .lang{display:inline-flex}
+  .rf-menu .lang{display:none}
+  .rf-wa{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;background:var(--acc);color:var(--ink);font-size:14.5px;font-weight:700;white-space:nowrap}
+  .reef .ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}
+  .reef .op-group{grid-column:1/-1}
+  .rf-wg{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rf-ask{flex-direction:row;align-items:center;justify-content:space-between;gap:14px 32px}
+  .rf-btn-line{height:48px;font-size:15px}
+  .rf-bar-d{display:block;flex:1 1 auto;min-width:0;padding-left:26px;border-left:1px solid rgba(255,255,255,.2);font-size:14.5px;line-height:1.4;color:var(--ondeep)}
+  .rf-bar-d b{display:block;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rf-bar-d span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rf-bar{gap:12px 26px;padding:10px 10px 10px 28px;border-radius:28px}
+  .rf-bar-p{flex:none}
+  .rf-bar-p b{font-size:21px}
+  .rf-bar-btn{height:50px;padding:0 30px;border-radius:18px}
+  .reef .sticky-bar{bottom:18px}
+}
+@media (min-width:1100px){
+  .rf-page{padding:20px 20px 0}
+  .rf-w{padding-left:32px;padding-right:32px}
+  .rf-top{border-radius:40px;padding:104px 0 64px;background-position:0 0,50% 100%}
+  .reef .rf-nav{left:20px;right:20px;top:20px;padding:20px 0 0;max-width:1176px;margin:0 auto}
+  .reef .rf-mark{font-size:26px}
+  .rf-nav-r{gap:12px}
+  .rf-crumbs{margin-top:-10px;padding-top:0;padding-bottom:0}
+  .rf-crumbs a{height:auto;padding:0;gap:0}
+  .rf-crumbs svg{display:none!important}
+  .rf-c-all{display:none}
+  .rf-c-home{display:inline}
+  .rf-c-rest{display:flex;gap:9px;color:var(--muted)}
+  .rf-hg{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title photo" "lead photo" "facts photo";grid-template-rows:auto auto 1fr;column-gap:56px;margin-top:34px;align-items:start}
+  .rf-title{margin:0;padding:0;--fs:min(calc(36.8vw / var(--em)),calc(530px / var(--em)));align-self:end}
+  .rf-ring{right:auto;left:calc(var(--fs) * (var(--em) - .84));top:-48px}
+  .rf-word{line-height:.9;background-size:auto,235% auto}
+  .rf-sticker{position:absolute;float:none;left:calc(var(--fs) * var(--em) - 92px);top:calc(var(--fs) * .9 - 54px);margin:0;padding:8px 13px 9px;border-radius:12px;box-shadow:0 10px 18px -10px rgba(14,59,67,.6);font-size:13.5px}
+  .rf-name{margin-top:16px;font-size:clamp(44px,4.6vw,66px)}
+  .rf-name-long{font-size:clamp(40px,3.9vw,56px)}
+  .rf-area{gap:7px;padding-top:18px;font-size:15px}
+  .rf-lead{grid-area:lead;display:block;max-width:510px;margin:12px 0 0;font-size:18px;line-height:1.55;color:var(--muted)}
+  .rf-facts{display:grid;grid-template-columns:repeat(2,minmax(0,auto));justify-content:start;gap:11px 34px;padding:24px 0 0}
+  .rf-facts li{font-size:15.5px}
+  .rf-photos{margin:0;grid-row:1 / span 3;align-self:center}
+  .rf-photos.rf-has-side{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:14px}
+  .rf-frame{border-radius:176px 34px 34px 34px}
+  .reef .hero-track{height:492px}
+  .rf-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .rf-side .gph{all:unset;position:relative;display:block;flex:1 1 0;min-height:0;border-radius:82px 28px 28px 28px;overflow:hidden;cursor:zoom-in}
+  .rf-side .gph img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+  .rf-side .gph:focus-visible{outline:3px solid var(--mid);outline-offset:3px}
+  .rf-pill{right:14px;top:14px;height:30px;padding:0 14px;font-size:13px}
+  .rf-drive{left:18px;bottom:-13px;height:34px;padding:0 15px 0 12px;font-size:14.5px}
+  .reef .hero-arrow{display:flex;position:absolute;z-index:1;top:50%;align-items:center;justify-content:center;width:40px;height:40px;margin-top:-20px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);opacity:0;transition:opacity .15s;cursor:pointer}
+  .reef .hero-prev{left:14px;transform:rotate(180deg)}
+  .reef .hero-next{right:14px}
+  .rf-frame:hover .hero-arrow,.reef .hero-arrow:focus-visible{opacity:1}
+  .rf-h2{font-size:44px}
+  .rf-h3{font-size:30px}
+  .rf-body{grid-template-columns:minmax(0,1fr) 392px;gap:48px;align-items:start;margin-top:60px}
+  .rf-main{display:block;min-width:0}
+  .rf-opts{padding:0}
+  .rf-opts>.rf-h2{margin:0}
+  .rf-sub{margin:12px 0 0;max-width:620px;font-size:15.5px}
+  .reef .ops{margin-top:28px}
+  .reef .op-group{margin:12px 0 0}
+  .reef .op-group b{font-size:27px}
+  .reef .op-group small{max-width:620px;font-size:15.5px;line-height:1.5}
+  .reef .panel{position:sticky;top:20px;margin-top:0;padding:28px 16px 20px;box-shadow:0 30px 50px -34px rgba(0,0,0,.7);max-height:calc(100vh - 40px);overflow-y:auto;scrollbar-width:thin}
+  .rf-day{padding:0}
+  .rf-day-row{margin-top:76px}
+  .rf-day-col{margin-top:72px}
+  .rf-day-row .rf-steps{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:26px 18px;margin-top:30px}
+  .rf-day-row .rf-steps li{display:block;padding:0}
+  .rf-day-row .rf-steps li:not(:last-child)::before{left:38px;right:-12px;top:13px;bottom:auto;border-left:0;border-top:2px dotted rgba(255,255,255,.5)}
+  .rf-day-row .rf-st b{margin-top:14px;font-size:17px}
+  .rf-day-row .rf-st span{max-width:200px;margin-top:5px}
+  .rf-day-col .rf-steps{margin-top:28px}
+  .rf-day-col .rf-st b{font-size:17px}
+  .rf-day-col .rf-st span{font-size:15px}
+  .rf-inc-w{margin-top:72px}
+  .rf-inc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.32fr);gap:32px 48px;padding:40px 44px 38px 56px;border-radius:110px 34px 34px 34px}
+  .rf-inc h2,.rf-inc>div:first-child h2{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.02em}
+  .rf-inc>div+div{margin:0;padding:0;border:0}
+  .rf-ul,.rf-inc>div:first-child .rf-ul{gap:10px;margin-top:16px}
+  .rf-ul li{font-size:15.5px}
+  .rf-more{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 48px;align-items:start;padding-top:0;margin-top:68px}
+  .rf-more p{font-size:15.5px;line-height:1.5}
+  .rf-there .rf-ul{gap:12px;margin-top:16px}
+  .rf-often,.rf-near,.rf-who{margin:0}
+  .rf-often>.rf-h3,.rf-near>.rf-h3,.rf-near>p,.rf-who-t{margin-left:0;margin-right:0}
+  .rf-lg{margin-top:18px}
+  .rf-fcs{flex-wrap:wrap;padding:0;overflow:visible}
+  .rf-fc{height:40px;padding:0 14px;font-size:13.5px}
+  .rf-near-a{margin:16px 0 0;height:auto}
+  .rf-who{display:contents}
+  .rf-who-t p{margin-top:16px}
+  .rf-wg{grid-template-columns:minmax(0,1fr);margin-top:4px}
+  .rf-ask{margin-top:72px;padding:34px 32px 36px;border-top:0}
+  .rf-ask::before{content:"";position:absolute}
+  .reef .foot{margin:0 -20px;padding:48px 52px 120px}
+  .reef .ta-sec{margin-top:60px}
+}
+@media (min-width:1241px){
+  .rf-links{display:flex;align-items:center;gap:22px;margin:0 auto 0 26px}
+  .rf-links a{font-size:14.5px;font-weight:500;color:var(--ink);white-space:nowrap}
+  .rf-links a[aria-current="page"]{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+  .rf-menu-btn,.rf-menu{display:none}
+}
+
+/* =====================================================================
+   The hub: "See the island"
+   ===================================================================== */
+.rf-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rf-htop{padding:100px 0 14px}
+.rf-hin{position:relative}
+
+/* the headline in water letters, the zipline cable across it and the rider who slides in along the cable */
+.rf-hw{position:relative;padding-left:20px}
+.reef .rf-hword{font-size:22.56vw;line-height:.9}
+.rf-cable{position:absolute;left:0;right:0;top:-28px;height:2px;background:var(--deep);opacity:.6;transform:rotate(-2.48deg);transform-origin:right center;pointer-events:none}
+.rf-hring{right:-23vw;top:-26px;width:64vw;height:64vw}
+.rf-zm{position:absolute;left:0;top:0;width:0;height:0;animation:rf-zm 1.7s linear .45s 1 both}
+.rf-rider{position:absolute;left:48.2vw;top:calc(-27.9px + 1.01vw);width:30.26vw;max-width:none;height:auto;transform-origin:41.4% 2.7px;animation:rf-zr 2.6s ease-in-out .45s 1 both;pointer-events:none}
+.rf-ztag{position:absolute;left:67.2vw;top:-26px;padding-top:13px;color:var(--ink);font-size:11px;line-height:1.25;white-space:nowrap;transform:rotate(3deg);transform-origin:50% 0;animation:rf-zt 2.6s ease-in-out .45s 1 both}
+.rf-zline{position:absolute;left:50%;top:0;width:1.5px;height:13px;margin-left:-.75px;background:var(--deep);opacity:.6}
+.rf-zbox{display:block;padding:5px 7px 6px;border-radius:10px;background:var(--acc);box-shadow:0 8px 14px -8px rgba(14,59,67,.6)}
+.rf-zbox b{display:block;font-weight:700}
+.rf-zp{display:block;font-weight:500}
+@keyframes rf-zm{0%{transform:translate(200px,-8.6px);animation-timing-function:cubic-bezier(.2,.72,.3,1)}72%{transform:translate(-8px,.3px);animation-timing-function:ease-in-out}100%{transform:translate(0,0)}}
+@keyframes rf-zm2{0%{transform:translate(max(50vw - 112px,540px),calc(max(50vw - 112px,540px) * -.02571));animation-timing-function:cubic-bezier(.2,.72,.3,1)}72%{transform:translate(-14px,.4px);animation-timing-function:ease-in-out}100%{transform:translate(0,0)}}
+@keyframes rf-zr{0%{transform:rotate(-7deg)}45%{transform:rotate(-3.5deg)}60%{transform:rotate(4deg)}76%{transform:rotate(-2deg)}90%{transform:rotate(.8deg)}100%{transform:rotate(0)}}
+@keyframes rf-zt{0%{transform:rotate(-12deg)}47%{transform:rotate(-7deg)}63%{transform:rotate(8deg)}79%{transform:rotate(0)}91%{transform:rotate(4.5deg)}100%{transform:rotate(3deg)}}
+@keyframes rf-zt2{0%{transform:rotate(-14deg)}47%{transform:rotate(-8deg)}63%{transform:rotate(13deg)}79%{transform:rotate(-2deg)}91%{transform:rotate(6deg)}100%{transform:rotate(3deg)}}
+
+/* the small tour tickets under the headline (phones and tablets): they slide sideways, and nudge once to show it */
+.rf-tix{position:relative;display:flex;gap:10px;margin:18px 0 0;padding:0 20px 20px;overflow-x:auto;scrollbar-width:none}
+.rf-tix::-webkit-scrollbar{display:none}
+.rf-tk{flex:0 0 152px;display:block;min-width:0;padding:7px 7px 13px;border-radius:70px 20px 20px 20px;background:var(--acc);color:var(--ink);box-shadow:0 16px 26px -18px rgba(14,59,67,.7);animation:rf-nd 1.3s ease-in-out 2.5s 1 both}
+.rf-tk.alt{background:var(--deep);color:#fff}
+.reef a.rf-tk.alt:hover{color:#fff}
+.rf-tk-ph{position:relative;display:block}
+.rf-tk img{display:block;width:100%;height:104px;border-radius:63px 14px 14px 14px;object-fit:cover;background:var(--ph)}
+.rf-tk b{display:block;margin:10px 7px 0;font-size:14.5px;line-height:1.2;font-weight:700}
+.rf-tk-p{display:block;margin:3px 7px 0;font-size:13px;font-weight:500}
+.rf-tk.alt .rf-tk-p{color:var(--acc)}
+.rf-tk-d{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:#fff;color:var(--ink);font-size:11.5px;font-weight:700;white-space:nowrap}
+.rf-tk-d[hidden]{display:none}
+@keyframes rf-nd{0%,100%{transform:translateX(0)}45%{transform:translateX(-46px)}}
+
+/* the lead and the one question: where are you staying */
+.rf-h2c{display:flex;flex-direction:column}
+.rf-hl{min-width:0}
+.rf-hlead{margin:0;padding:0 20px 18px;font-size:15.5px;line-height:1.45;color:var(--muted)}
+.reef .rf-box{all:unset;box-sizing:border-box;position:relative;display:flex;flex-flow:row wrap;align-items:stretch;margin:0 12px;padding:8px;border-radius:24px;background:#fff;box-shadow:0 20px 40px -26px rgba(14,59,67,.6)}
+.rf-box-f{flex:1 1 100%;order:1;display:flex;align-items:center;gap:12px;min-width:0;padding:8px 8px 10px 12px;cursor:text}
+.rf-box-f>svg{color:var(--mid)}
+.rf-box-t{flex:1 1 auto;min-width:0}
+.rf-box-l{display:block;font-size:12.5px;line-height:1.4;font-weight:700;color:var(--muted)}
+.reef .rf-box input{display:block;width:100%;height:auto;min-height:0;margin:0;padding:0;border:0;outline:0;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-size:16px;line-height:1.4;font-weight:600;color:var(--ink);-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+.rf-box input::placeholder{color:var(--muted);font-weight:500;opacity:1}
+.rf-box input::-webkit-search-cancel-button{display:none}
+.rf-box-x{display:none}
+.reef .rf-box .hotel-list{position:static;order:2;flex:1 1 100%;max-height:264px;margin:0 0 8px;padding:6px 0 0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+.rf-box-go,.rf-box-ch{order:3;flex:1 1 100%;display:flex;align-items:center;justify-content:center;height:54px;padding:0 24px;border:0;border-radius:18px;background:var(--deep);color:var(--acc);font:inherit;font-size:15.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.rf-box-ch{display:none;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+.rf-hot .rf-box-go{display:none}
+.rf-hot .rf-box-ch{display:flex;flex:0 0 auto;height:46px;margin:auto 0;padding:0 16px;font-size:14.5px}
+.rf-hot .rf-box-f{flex:1 1 0;padding-bottom:8px}
+.rf-hot .rf-box .hotel-list{order:4}
+.rf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 12px 0}
+.rf-chip{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border:1.5px solid var(--line);border-radius:999px;background:rgba(255,255,255,.6);color:var(--ink);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.rf-chip[aria-pressed="true"]{border-color:var(--deep);background:var(--deep);color:#fff}
+
+/* the island: tags, pins and the lines between them, on one scale (--u) that follows the room there is */
+.rf-isle{container-type:inline-size;max-width:346px;margin:18px 12px 0}
+.rf-isle-in{position:relative;--u:1px;height:calc(242 * var(--u))}
+@supports (width:1cqw){.rf-isle-in{--u:calc(100cqw / 346)}}
+.rf-isle-cap{position:absolute;left:0;top:0;margin:0;font-size:calc(13 * var(--u));line-height:1.3;font-weight:600;color:var(--muted);white-space:nowrap}
+.rf-isle-land{position:absolute;left:calc(var(--x1) * var(--u));top:calc(var(--y1) * var(--u));width:calc(var(--w1) * var(--u));height:calc(var(--w1) * var(--k) * var(--u));overflow:visible}
+.rf-isle-land path{fill:#fff;stroke:var(--deep);stroke-width:1.3;stroke-linejoin:round}
+.rf-isle-ln{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.rf-isle-ln line{stroke:var(--deep);stroke-width:2}
+.rf-isle-d{display:none}
+.rf-pin{position:absolute;left:calc(var(--x1) * var(--u));top:calc(var(--y1) * var(--u));display:flex;align-items:center;justify-content:center;width:calc(22 * var(--u));height:calc(22 * var(--u));margin:calc(-11 * var(--u)) 0 0 calc(-11 * var(--u));border:2px solid var(--deep);border-radius:50%;background:var(--acc);color:var(--ink);font-size:calc(11.5 * var(--u));font-weight:700;line-height:1}
+.rf-pin.here{border-color:#fff;background:var(--deep);color:transparent;box-shadow:0 0 0 2px var(--deep)}
+.rf-it{position:absolute;left:calc(var(--x1) * var(--u));top:calc(var(--y1) * var(--u));display:block;padding:calc(6 * var(--u)) calc(7 * var(--u));border-radius:calc(10 * var(--u));background:var(--acc);color:var(--ink);font-size:calc(12 * var(--u));line-height:1.25;white-space:nowrap}
+.rf-it[hidden]{display:none}
+.reef a.rf-it:hover{background:#fff}
+.rf-it b{display:block;font-weight:700}
+.rf-it-p,.rf-it-d{display:block;font-size:calc(11 * var(--u));font-weight:500}
+.rf-it-d{display:none}
+.rf-isle.on .rf-it-p{display:none}
+.rf-isle.on .rf-it-d{display:block}
+.rf-here{position:absolute;left:calc(var(--x1) * var(--u));top:calc(var(--y1) * var(--u));display:flex;align-items:center;height:calc(24 * var(--u));padding:0 calc(8 * var(--u));border-radius:calc(8 * var(--u));background:var(--deep);color:#fff;font-size:calc(12 * var(--u));font-weight:700;white-space:nowrap;box-shadow:0 8px 14px -8px rgba(14,59,67,.6)}
+.rf-here[hidden]{display:none}
+
+/* the four ticks: inside the top panel on a laptop, lower down on a phone */
+.rf-ticks{margin:0;padding:0;list-style:none}
+.rf-ticks li{display:flex;align-items:flex-start;gap:8px;font-size:14.5px;line-height:1.35;font-weight:600}
+.rf-ticks svg{flex:none;margin-top:2px;color:var(--mid)}
+.rf-ticks-w{display:none}
+.rf-ticks-2{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:28px 10px 0}
+.rf-ticks-2 li{font-size:13px;color:#fff}
+.rf-ticks-2 svg{color:var(--acc)}
+
+/* the days out */
+.rf-cat{padding-top:30px}
+.rf-cat-head{display:flex;flex-direction:column;gap:14px;padding:0 10px}
+.rf-kick{margin:0 0 6px;font-size:14px;line-height:1.4;font-weight:600;color:var(--acc)}
+.rf-kick:not(:has(>:not([hidden]))){display:none}
+.rf-kick-def{display:none}
+.rf-kick-near[hidden]{display:none}
+.rf-cat-h{font-size:36px}
+.reef .rf-tabs{display:flex;flex-wrap:nowrap;gap:8px;margin:0 -20px;padding:0 20px 4px;overflow-x:auto;scrollbar-width:none;border:0;background:none}
+.rf-tabs::-webkit-scrollbar{display:none}
+.reef .rf-tabs button{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;height:44px;padding:0 16px;border:1.5px solid rgba(255,255,255,.38);border-radius:999px;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.reef .rf-tabs button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc);color:var(--ink)}
+.reef .rf-tabs button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.rf-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}
+.reef .eh-group[hidden],.reef #eh-groups[hidden],.reef #eh-near[hidden],.reef .eh-band[hidden]{display:none}
+
+/* a card */
+.reef .ecard{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;min-width:0;padding:9px 9px 16px;border-radius:92px 26px 26px 26px;background:var(--card);color:var(--ink)}
+.reef .eh-group:not(.open) .eh-more{display:none}
+.reef .eh-filtered .eh-group .eh-more,.reef #eh-near .eh-more{display:flex}
+.reef .ecard[hidden],.reef .eh-filtered .eh-group .eh-more[hidden],.reef #eh-near .eh-more[hidden]{display:none}
+.reef .ecard-ph{all:unset;position:relative;display:block;cursor:pointer}
+.reef .ecard-ph img{all:unset;box-sizing:border-box;display:block;overflow:hidden;width:100%;height:204px;border-radius:83px 18px 18px 18px;object-fit:cover;background:var(--ph)}
+.rf-card-top{position:absolute;left:14px;bottom:-11px;display:inline-flex;align-items:center;height:27px;padding:0 12px;border-radius:999px;background:var(--acc);color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap;transform:rotate(-3deg)}
+.rf-hot .rf-card-top{left:auto;right:10px;bottom:auto;top:10px;background:#fff;transform:none}
+.reef .rf-card-drive{all:unset;position:absolute;left:14px;bottom:-11px;display:inline-flex;align-items:center;height:28px;padding:0 13px 0 34px;border-radius:999px;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B2F35' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 17h14M6 17l1.5-5h9L18 17M4 17v2h2v-2M18 17v2h2v-2'/%3E%3Cpath d='M7.5 12L9 8h6l1.5 4'/%3E%3C/svg%3E") 11px 50%/17px no-repeat;color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap;transform:rotate(-3deg)}
+.reef .rf-card-drive[hidden],.reef .rf-card-drive2{display:none}
+.rf-card-b{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;padding:18px 8px 0}
+.rf-card-w{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;line-height:1.4;font-weight:600;color:var(--mid)}
+.reef .ecard h3{margin:6px 0 0;font-family:var(--serif);font-size:22px;line-height:1.14;font-weight:600;letter-spacing:-.01em}
+.reef .ecard h3 a{color:inherit}
+.reef .ecard-b{all:unset;display:block;margin-top:8px;font-size:14px;line-height:1.45;color:var(--muted)}
+.reef .ecard-sell{all:unset;display:flex;flex-direction:column;gap:5px;margin-top:12px;padding-bottom:16px;list-style:none}
+.reef .ecard-sell li{all:unset;display:flex;align-items:flex-start;gap:8px;font-size:13.5px;line-height:1.35;font-weight:500}
+.reef .ecard-sell svg{flex:none;margin-top:1px;color:var(--mid)}
+.reef .ecard-sell .ecard-pick{display:none}
+.rf-hot .ecard-sell .ecard-pick{display:flex}
+.rf-hot .ecard-sell .rf-f-pick{display:none}
+.reef .ecard-foot{all:unset;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.reef .ecard-p{all:unset;display:block}
+.reef .ecard-p small{display:block;font-size:12.5px;line-height:1.4;font-weight:500;color:var(--muted)}
+.reef .ecard-p b{display:block;font-size:22px;line-height:1.1;font-weight:700}
+.rf-card-go{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:999px;background:var(--deep);color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+.reef a.rf-card-go:hover{background:var(--inkd);color:#fff}
+.rf-all{display:flex;justify-content:center;margin-top:22px}
+.reef .rf-all-b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:100%;height:52px;padding:0 26px;border:1.5px solid var(--acc);border-radius:999px;color:var(--acc);font-size:15px;font-weight:700;cursor:pointer}
+.reef .rf-all-b:hover{background:var(--acc);color:var(--ink)}
+.reef .rf-all-b:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.reef .eh-filtered .rf-all{display:none}
+
+/* once a hotel is picked: nearest first, in bands */
+.rf-band-h{display:flex;flex-direction:column;gap:4px;margin-top:30px;padding:0 10px}
+.rf-band-h span{font-size:14px;line-height:1.45;color:var(--ondeep)}
+.reef .rf-far{all:unset;display:block;margin-top:26px;border:1.5px solid rgba(255,255,255,.3);border-radius:26px}
+.reef .rf-far>summary{all:unset;display:flex;flex-direction:column;gap:14px;padding:20px;cursor:pointer}
+.rf-far>summary::-webkit-details-marker{display:none}
+.rf-far>summary:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:26px}
+.rf-far-t b{display:block;font-family:var(--serif);font-size:24px;line-height:1.15;font-weight:600;color:#fff}
+.rf-far-t small{display:block;margin-top:6px;font-size:14px;line-height:1.45;color:var(--ondeep)}
+.rf-far-t small:empty{display:none}
+.reef .rf-far-b{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:0 22px;border:1.5px solid var(--acc);border-radius:999px;color:var(--acc);font-size:15px;font-weight:700;white-space:nowrap}
+.rf-far-hide,.rf-far[open] .rf-far-show{display:none}
+.rf-far[open] .rf-far-hide{display:inline}
+.rf-far .rf-grid{margin:0;padding:0 10px 12px}
+.rf-far:not([open]) .rf-grid{display:none}
+.rf-near-foot{display:flex;flex-direction:column;gap:8px;margin-top:18px;padding:0 10px}
+.rf-near-link{align-self:flex-start;color:var(--acc);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.reef a.rf-near-link:hover{color:#fff}
+.rf-near-foot p{margin:0;font-size:12.5px;line-height:1.45;color:var(--ondeep)}
+.rf-empty{margin-top:24px;padding:26px 20px;border:1.5px solid rgba(255,255,255,.3);border-radius:26px;color:#fff}
+.rf-empty[hidden]{display:none}
+.rf-empty b{display:block;font-family:var(--serif);font-size:24px;line-height:1.15;font-weight:600}
+.rf-empty p{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--ondeep)}
+.rf-empty-b{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.rf-btn-lime{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:54px;padding:0 22px;border:0;border-radius:999px;background:var(--acc);color:var(--ink);font:inherit;font-size:16px;font-weight:700;white-space:nowrap;cursor:pointer}
+.reef a.rf-btn-lime:hover{background:#fff;color:var(--ink)}
+
+/* a phone: the "within the hour" band is short rows, photo on the left */
+@media (max-width:719px){
+  .reef [data-band="60"] .ecard{flex-direction:row;align-items:stretch;gap:14px;padding:8px;border-radius:58px 20px 20px 20px}
+  .reef [data-band="60"] .ecard-ph{flex:0 0 96px;display:flex}
+  .reef [data-band="60"] .ecard-ph img{height:auto;min-height:104px;border-radius:50px 13px 13px 13px}
+  [data-band="60"] .rf-card-top,[data-band="60"] .ecard-ph .rf-card-drive,[data-band="60"] .rf-card-w,.reef [data-band="60"] .ecard-b,.reef [data-band="60"] .ecard-sell li:not(.ecard-pick),[data-band="60"] .rf-card-go{display:none}
+  .reef [data-band="60"] .rf-card-drive2{position:static;display:inline-flex;align-self:flex-start;height:24px;padding:0 10px 0 28px;background-position:8px 50%;background-size:15px;font-size:12px;transform:none}
+  .reef [data-band="60"] .rf-card-drive2[hidden]{display:none}
+  [data-band="60"] .rf-card-b{justify-content:center;padding:6px 8px 6px 0}
+  .reef [data-band="60"] .ecard h3{margin-top:8px;font-size:19px}
+  .reef [data-band="60"] .ecard h3 a::after{content:"";position:absolute;inset:0}
+  .reef [data-band="60"] .ecard-sell{margin-top:4px;padding-bottom:0}
+  .reef [data-band="60"] .ecard-pick{font-size:12.5px;color:var(--muted)}
+  [data-band="60"] .ecard-pick svg{display:none!important}
+  .reef [data-band="60"] .ecard-foot{margin-top:6px;padding-top:0;border-top:0}
+  .reef [data-band="60"] .ecard-p{display:flex;align-items:baseline;gap:5px}
+  .reef [data-band="60"] .ecard-p small{font-size:14px;font-weight:700;color:var(--ink)}
+  .reef [data-band="60"] .ecard-p b{font-size:14px;line-height:1.4}
+}
+
+/* flying home, the hotels, the questions */
+.rf-fly{margin-top:40px}
+.rf-fly-in{display:flex;flex-direction:column;gap:18px;padding:24px 14px 16px;border-radius:30px;background:var(--acc);color:var(--ink)}
+.rf-fly-t{padding:0 6px}
+.rf-fly h2{margin:0;font-family:var(--serif);font-size:34px;line-height:1.05;font-weight:600;letter-spacing:-.025em}
+.rf-fly p{margin:8px 0 0;font-size:15.5px;line-height:1.5}
+.rf-fly-c{display:flex;flex-direction:column;gap:10px}
+.rf-fly .rf-lg{margin-top:0}
+.rf-dir{margin-top:52px}
+.rf-dir-head{padding:0 10px}
+.rf-dir-head .rf-sub{margin:10px 0 0}
+.rf-dir-list{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:8px;margin-top:20px}
+.rf-fold{border:1.5px solid rgba(255,255,255,.22);border-radius:20px;color:#fff}
+.rf-fold summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 18px;list-style:none;cursor:pointer}
+.rf-fold summary::-webkit-details-marker{display:none}
+.rf-fold summary b{font-size:16px;font-weight:700}
+.rf-fold summary small{margin-left:10px;font-size:13.5px;color:var(--ondeep)}
+.rf-fold summary svg{color:var(--acc);transition:transform .2s}
+.rf-fold[open] summary svg{transform:rotate(180deg)}
+.rf-fold ul{margin:0;padding:0 18px 10px;list-style:none}
+.rf-fold li a{display:block;padding:7px 0;color:var(--ondeep);font-size:14.5px;line-height:1.4}
+.reef .rf-fold li a:hover{color:#fff;text-decoration:underline}
+.rf-fold-a{display:inline-flex;align-items:center;gap:6px;margin:0 18px 16px;color:var(--acc);font-size:14.5px;font-weight:700}
+.reef a.rf-fold-a:hover{color:#fff}
+.rf-qs{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:56px}
+.rf-qs-side{padding:0 10px}
+.rf-qs-side .rf-sub{margin:10px 0 0}
+.rf-qs-list{padding:6px 20px;border-radius:26px;background:var(--card)}
+.rf-qa{padding:18px 0;border-bottom:1px solid var(--line)}
+.rf-qa:last-child{border-bottom:0}
+.rf-qa h3{margin:0;font-family:var(--font);font-size:16px;line-height:1.35;font-weight:700;letter-spacing:0;color:var(--ink)}
+.rf-qa p{margin:6px 0 0;font-size:14.5px;line-height:1.55;color:var(--muted)}
+.rf-ops{display:flex;flex-direction:column;gap:10px;margin-top:40px;padding-left:10px;padding-right:10px;font-size:14.5px;line-height:1.5;color:var(--ondeep)}
+.rf-ops p{margin:0}
+.rf-ops b{color:#fff}
+.rf-ops a{display:inline-flex;align-items:center;gap:6px;color:var(--acc);font-weight:700;white-space:nowrap}
+.reef .rf-ops a:hover{color:#fff}
+
+@media (min-width:720px){
+  .rf-htop{padding:112px 0 30px}
+  .rf-hin{padding:0 32px}
+  .rf-hw{padding-left:0}
+  .reef .rf-hword{font-size:21vw}
+  .rf-cable{left:-3000px;right:-3000px;top:-27.5px;height:2.5px;transform:rotate(-1.473deg);transform-origin:calc(100% - 3000px - 27.9vw) center}
+  .rf-hring{right:-5.2vw;top:calc(-30px - 3.4vw);width:54vw;height:54vw}
+  .rf-zm{left:auto;right:0;animation-name:rf-zm2;animation-duration:1.9s}
+  .rf-rider{left:auto;right:8.3vw;top:-30px;width:27vw;transform-origin:41.4% 3px;animation-duration:2.8s}
+  .rf-ztag{left:auto;right:calc(20.34vw - 145px);top:calc(-29.5px - .194vw);padding-top:20px;font-size:13.5px;animation-name:rf-zt2;animation-duration:2.8s}
+  .rf-zline{height:20px}
+  .rf-zbox{padding:8px 13px 9px;border-radius:12px;box-shadow:0 10px 18px -10px rgba(14,59,67,.6)}
+  .rf-tix{margin:26px -32px 0;padding:0 32px 22px}
+  .rf-tk{flex-basis:176px}
+  .rf-tk img{height:118px}
+  .rf-hlead{padding:0 0 20px;font-size:17px}
+  .reef .rf-box{max-width:560px;margin:0;gap:8px}
+  .rf-box-f{flex:1 1 250px;padding:6px 6px 6px 16px}
+  .reef .rf-box input{font-size:15.5px}
+  .rf-box-go,.rf-box-ch,.rf-hot .rf-box-ch{order:2;flex:0 0 auto;height:58px;margin:0;padding:0 24px;font-size:15.5px}
+  .reef .rf-box .hotel-list,.rf-hot .rf-box .hotel-list{order:3;margin:0}
+  .rf-chips{margin:12px 0 0}
+  .rf-isle{max-width:470px;margin:26px 0 0}
+  .rf-isle-in{height:calc(258 * var(--u))}
+  @supports (width:1cqw){.rf-isle-in{--u:calc(100cqw / 470)}}
+  .rf-isle-cap{font-size:calc(14.5 * var(--u))}
+  .rf-isle-land{left:calc(var(--x2) * var(--u));top:calc(var(--y2) * var(--u));width:calc(var(--w2) * var(--u));height:calc(var(--w2) * var(--k) * var(--u))}
+  .rf-isle-land path{stroke-width:1.1}
+  .rf-isle-p{display:none}
+  .rf-isle-d{display:block}
+  .rf-pin{left:calc(var(--x2) * var(--u));top:calc(var(--y2) * var(--u));width:calc(24 * var(--u));height:calc(24 * var(--u));margin:calc(-12 * var(--u)) 0 0 calc(-12 * var(--u));font-size:calc(12.5 * var(--u))}
+  .rf-it{left:calc(var(--x2) * var(--u));top:calc(var(--y2) * var(--u));padding:calc(6 * var(--u)) calc(11 * var(--u)) calc(7 * var(--u));font-size:calc(13.5 * var(--u))}
+  .rf-it-p,.rf-it-d{font-size:calc(12.5 * var(--u))}
+  .rf-here{left:calc(var(--x2) * var(--u));top:calc(var(--y2) * var(--u));height:calc(27 * var(--u));padding:0 calc(10 * var(--u));font-size:calc(13 * var(--u))}
+  .rf-kick-def{display:inline}
+  .rf-hot .rf-kick-def{display:none}
+  .rf-cat{padding-top:44px}
+  .rf-cat-h{font-size:44px}
+  .rf-grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px;margin-top:26px}
+  .reef .ecard{padding:10px 10px 16px;border-radius:94px 26px 26px 26px}
+  .reef .ecard-ph img{height:194px;border-radius:84px 18px 18px 18px}
+  .rf-card-go{height:40px;padding:0 16px;font-size:13.5px}
+  .rf-all{margin-top:32px}
+  .reef .rf-all-b{width:auto;height:50px}
+  .rf-ticks-2{grid-template-columns:repeat(4,auto);justify-content:space-between;margin-top:36px}
+  .reef .rf-far>summary{flex-direction:row;align-items:center;justify-content:space-between;gap:20px;padding:22px 24px 22px 30px}
+  .rf-far .rf-grid{padding:0 14px 16px}
+  .rf-near-foot{flex-direction:row;align-items:baseline;justify-content:space-between;gap:20px}
+  .rf-fly-c{flex-direction:row;flex-wrap:wrap;gap:14px}
+  .rf-fly .rf-lg{flex:1 1 250px}
+  .rf-dir-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rf-btn-lime{height:48px;font-size:15px}
+}
+@media (min-width:1000px){
+  .rf-htop{padding:138px 0 0}
+  .rf-br1{display:none}
+  .reef .rf-hword{font-size:12.4vw}
+  .rf-cable{transform-origin:calc(100% - 3270.7px) center}
+  .rf-hring{right:40px;top:-63px;width:380px;height:380px}
+  .rf-rider{right:140px;width:180px}
+  .rf-ztag{right:0;top:-33px}
+  .rf-tix{display:none}
+  .rf-h2c{flex-direction:row;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:32px 40px;margin-top:46px;padding-bottom:38px}
+  .rf-hl{flex:1 1 380px}
+  .rf-hlead{max-width:540px;padding:0;font-size:18px;line-height:1.55}
+  .reef .rf-box{margin-top:24px}
+  .rf-isle{flex:0 1 470px;margin:0}
+  .rf-ticks-w{display:block;padding:0 32px}
+  .rf-ticks-w .rf-ticks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 28px;padding:20px 0 24px;border-top:1px solid var(--line)}
+  .rf-ticks-2{display:none}
+  .rf-cat{padding-top:64px}
+  .rf-cat-head{flex-direction:row;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px;padding:0}
+  .rf-kick{margin-bottom:8px;font-size:14.5px}
+  .rf-cat-h{font-size:48px}
+  .reef .rf-tabs{flex-wrap:wrap;margin:0;padding:0;overflow:visible}
+  .reef .rf-tabs button{height:42px;padding:0 18px;font-size:14.5px}
+  .rf-grid{margin-top:30px}
+  .rf-band-h{flex-direction:row;align-items:baseline;gap:14px;margin-top:38px;padding:0}
+  [data-band="30"] .rf-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:22px}
+  .reef [data-band="30"] .ecard{flex-direction:row;padding:8px}
+  .reef [data-band="30"] .ecard-ph{position:static;flex:0 0 39%;display:flex}
+  .reef [data-band="30"] .ecard-ph img{height:auto;min-height:236px;border-radius:86px 18px 18px 18px}
+  [data-band="30"] .rf-card-b{padding:14px 12px 8px 20px}
+  .rf-hot [data-band="30"] .rf-card-top{right:18px;top:18px;height:24px;padding:0 10px;border:1px solid var(--line);font-size:11.5px}
+  [data-band="30"] .ecard-ph .rf-card-drive{left:22px;bottom:22px;height:32px;font-size:14px}
+  .reef [data-band="30"] .ecard h3{font-size:25px}
+  [data-band="60"] .rf-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:22px}
+  .rf-near-foot{padding:0 6px}
+  .rf-fly{margin-top:60px}
+  .rf-fly-in{flex-direction:row;flex-wrap:wrap;align-items:center;gap:28px 48px;padding:40px 44px;border-radius:40px}
+  .rf-fly-t{flex:1 1 300px;padding:0}
+  .rf-fly h2{font-size:42px}
+  .rf-fly p{max-width:360px;font-size:17px}
+  .rf-fly-c{flex:1.6 1 520px;gap:16px}
+  .rf-fly .rf-lg{padding:10px 20px 10px 10px;border-radius:62px 22px 22px 22px}
+  .rf-fly .rf-lg img{width:112px;height:96px;border-radius:54px 14px 14px 14px}
+  .rf-fly .rf-lg b{font-size:21px}
+  .rf-dir{margin-top:80px}
+  .rf-dir-head{padding:0}
+  .rf-dir-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:26px}
+  .rf-qs{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;margin-top:84px}
+  .rf-qs-side{padding:0}
+  .rf-qs-list{padding:10px 30px}
+  .rf-ops{flex-direction:row;align-items:center;justify-content:space-between;gap:24px;margin-top:56px}
+}
+@media (min-width:1241px){
+  .reef .rf-hword{font-size:clamp(64px,11.8vw,170px)}
+  .rf-cable{transform-origin:calc(100% - 3375.7px) center}
+  .rf-hring{right:96px;top:-70px;width:440px;height:440px}
+  .rf-rider{right:216px;width:220px}
+  .rf-ztag{right:32px;top:-35px}
+  .rf-h2c{gap:36px 64px;margin-top:38px}
+  .rf-hl{flex:1 1 480px}
+}
+@media (min-width:1100px){
+  .rf-ops{padding-left:32px;padding-right:32px}
+}
+/* no sliding or swinging for anyone who has asked their device for less motion */
+@media (prefers-reduced-motion:reduce){.reef .rf-zm,.reef .rf-rider,.reef .rf-ztag,.reef .rf-tk{animation:none}}
+/* narrow phones: the menu bar keeps all three of its parts inside the panel */
+@media (max-width:380px){
+  .reef .rf-nav{padding-left:14px;padding-right:10px}
+  .reef .rf-mark{font-size:17.5px}
+  .reef .rf-nav .curr button{padding:0 8px}
+}
+/* a small laptop: the hotel box is narrow, so its button takes the row it wraps to */
+@media (min-width:1000px) and (max-width:1240px){
+  .rf-box-f{flex-basis:200px}
+  .rf-box-go,.rf-box-ch,.rf-hot .rf-box-ch{flex:1 0 auto}
+}
+
+/* =====================================================================
+   Pages with no drawing of their own in the new look (things to do near a hotel, an area, partners, booked):
+   the menu bar sits on a strip of the same water, and the page itself is a pale sheet on the dark page,
+   so every older part keeps its layout and still reads.
+   ===================================================================== */
+.rf-strip{padding:0;height:76px}
+.rf-paper{display:block;margin-top:10px;border-radius:30px;overflow:clip;background:var(--card);color:var(--ink)}
+.reef .rf-paper.wrap{max-width:none}
+@media (min-width:1100px){
+  .rf-strip{height:86px}
+  .rf-paper{margin-top:14px;border-radius:40px}
+}
+/* small labels read as words, not capitals, on every page that wears the look */
+.reef .kicker,.reef .foot-col>span{text-transform:none;letter-spacing:0}

@@ -224,6 +224,7 @@
       "slug": "jamwest",
       "name": "JamWest Adventure Park",
       "short": "JamWest",
+      "word": "Roar",
       "area": "negril",
       "parish": "Westmoreland",
       "categories": [
@@ -240,7 +241,7 @@
         "Children from US$45"
       ],
       "blurb": "ATV trails through the mangroves, eight zipline towers, horseback into the sea and a half-mile push kart run, 28 minutes outside Negril.",
-      "card": "ATV, zipline, horseback, safari and push karts. Book the visitor rate on the spot.",
+      "card": "ATV, zipline, horseback, safari and push karts.",
       "photos": [
         {
           "file": "jamwest-quad-group.jpg",
@@ -807,6 +808,7 @@
       "slug": "jamwest-water-park",
       "name": "JamWest Water Park",
       "short": "Water Park",
+      "word": "Slide",
       "area": "negril",
       "parish": "Westmoreland",
       "categories": [
@@ -946,6 +948,7 @@
       "slug": "jamwest-catamaran",
       "name": "JamWest Catamaran",
       "short": "Catamaran",
+      "word": "Sail",
       "area": "negril",
       "parish": "Westmoreland",
       "categories": [
@@ -1142,6 +1145,7 @@
       "slug": "jamwest-braco",
       "name": "JamWest Braco",
       "short": "JamWest Braco",
+      "word": "Play",
       "area": "trelawny",
       "parish": "Trelawny",
       "categories": [
@@ -1511,6 +1515,7 @@
       "slug": "mystic-mountain",
       "name": "Mystic Mountain",
       "short": "Mystic Mountain",
+      "word": "Ride",
       "area": "ocho",
       "parish": "St Ann",
       "categories": [
@@ -1530,16 +1535,16 @@
       "card": "The Bobsled, the coaster, the zipline, and Dunn's River on the bigger passes.",
       "photos": [
         {
-          "file": "mystic-pool-sea.jpg",
-          "alt": "The infinity pool at Mystic Mountain above Ocho Rios"
-        },
-        {
           "file": "mystic-bobsled-track.jpg",
           "alt": "Looking up the bobsled track through the trees at Mystic Mountain"
         },
         {
           "file": "mystic-bobsled-riders.jpg",
           "alt": "Two riders on the Mystic Mountain bobsled"
+        },
+        {
+          "file": "mystic-pool-sea.jpg",
+          "alt": "The infinity pool at Mystic Mountain above Ocho Rios"
         }
       ],
       "panel": "tour",
@@ -1783,6 +1788,7 @@
       "slug": "poko-loko",
       "name": "Poko Loko Floating Bar",
       "short": "Poko Loko",
+      "word": "Float",
       "area": "ocho",
       "parish": "St Ann",
       "categories": [
@@ -1795,7 +1801,7 @@
       ],
       "facts": [
         "Three-hour sessions",
-        "Adults only, 18+",
+        "Adults only, 18 years and older",
         "Four sessions a day"
       ],
       "blurb": "Jamaica's first floating bar, off Mahogany Beach in Ocho Rios. Four sessions a day, from morning swim to midnight dancing.",
@@ -2044,12 +2050,12 @@
         "night"
       ],
       "tags": [
-        "Adults only, 18+",
+        "Adults only, 18 years and older",
         "Evening pass to 2am"
       ],
       "facts": [
         "Day or evening",
-        "Adults only, 18+",
+        "Adults only, 18 years and older",
         "All-inclusive"
       ],
       "blurb": "Adults only. The evening pass runs to 2am for the same price as the day, and nothing else on the island does that.",
@@ -2192,16 +2198,16 @@
         "family"
       ],
       "tags": [
-        "Families welcome",
+        "Family friendly",
         "Kids half price"
       ],
       "facts": [
         "Day or evening",
-        "Families welcome",
+        "Family friendly",
         "Children half price"
       ],
-      "blurb": "All-inclusive resort access on the Trelawny coast, day or evening. Families welcome, and the evening runs to 2am.",
-      "card": "All-inclusive day or evening, families welcome, children half price.",
+      "blurb": "All-inclusive resort access on the Trelawny coast, day or evening. Family friendly, and the evening runs to 2am.",
+      "card": "All-inclusive day or evening, family friendly, children half price.",
       "photos": [
         {
           "file": "ocs-pool-aerial.jpg",
@@ -2258,7 +2264,7 @@
           "name": "Evening pass",
           "badge": "Until 2am",
           "hours": "6:00pm to 2:00am",
-          "desc": "The evening version, same price as the day, and it runs to 2am. Families welcome.",
+          "desc": "The evening version, same price as the day, and it runs to 2am. Family friendly.",
           "audience": "everyone",
           "visitor": {
             "usd": 155,
@@ -2629,12 +2635,12 @@
         "night"
       ],
       "tags": [
-        "Adults only, 18+",
+        "Adults only, 18 years and older",
         "Night pass"
       ],
       "facts": [
         "Day, spa or night",
-        "Adults only, 18+",
+        "Adults only, 18 years and older",
         "15 min from Montego Bay"
       ],
       "blurb": "Adults only. Three adults-only pools, the beach, unlimited food and drink, tennis and volleyball.",
@@ -3890,6 +3896,7 @@
       "slug": "club-mobay",
       "name": "Club MoBay",
       "short": "Club MoBay",
+      "word": "Glide",
       "area": "mobay",
       "parish": "Sangster International, Montego Bay",
       "categories": [
@@ -4026,6 +4033,7 @@
       "slug": "club-kingston",
       "name": "Club Kingston",
       "short": "Club Kingston",
+      "word": "Glide",
       "area": "kingston",
       "parish": "Norman Manley International, Kingston",
       "categories": [

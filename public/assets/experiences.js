@@ -220,6 +220,9 @@
       if (farT) { var n = $$(".ecard", band.far).filter(function (c) { return !c.hidden; }).length; farT.textContent = hotel && hotel.port ? n + " more, a long day or not on a ship day" : n + " more further away"; }
       /* a guest at an all-inclusive: the day passes at other resorts wait in their own fold, open when they ask for day passes */
       if (passT && band.pass) { var np = $$(".ecard", band.pass).filter(function (c) { return !c.hidden; }).length; passT.textContent = np === 1 ? "1 day pass at another resort" : np + " day passes at other resorts"; if (passFold) passFold.open = state.cat === "passes"; }
+      /* the button on the "further away" box: it opens everything left, unless the day passes wait in their own box below */
+      var farS = $('[data-band="far"] .eh-far-st', near);
+      if (farS) { var vis = function (c) { return !c.hidden; }, nFar = $$(".ecard", band.far).filter(vis).length, nPass = band.pass ? $$(".ecard", band.pass).filter(vis).length : 0; farS.textContent = nPass ? "Show these " + nFar : "Show all " + shown + " days out"; }
       if (empty) empty.hidden = shown > 0;
       $$(".eh-tabs [data-cat]", root).forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-cat") === state.cat ? "true" : "false"); });
     }
@@ -230,13 +233,12 @@
       if (!hotel) {
         homes.forEach(function (h) { h.grid.appendChild(h.card); });
         $$(".eh-port", groupsBox).forEach(function (p) { p.parentNode.appendChild(p); });
-        cards.forEach(function (c) { var t = $(".ecard-drive", c); if (t) t.hidden = true; });
+        cards.forEach(function (c) { $$(".ecard-drive", c).forEach(function (t) { t.hidden = true; }); });
         groupsBox.hidden = false; near.hidden = true; if (mode) mode.hidden = true;
       } else {
         var rows = cards.map(function (c) {
           var ven = VEN[c.getAttribute("data-slug")] || {}, m = driveMin(hotel, ven, X.regions || {}), tier = hotel.port ? shipTier(SD, ven.sd, m) : "ok";
-          var t = $(".ecard-drive", c);
-          if (t) { t.hidden = m == null && tier === "ok"; t.textContent = tier === "no" ? "Not on a ship day" : tier === "ask" ? "Long day, ask us" : cap1(driveLabel(m)); }
+          $$(".ecard-drive", c).forEach(function (t) { t.hidden = m == null && tier === "ok"; t.textContent = tier === "no" ? "Not on a ship day" : tier === "ask" ? "Long day, ask us" : cap1(driveLabel(m)); });
           return { c: c, m: m == null ? 9999 : m, tier: tier };
         }).sort(function (a, b) { return (a.tier === "no") - (b.tier === "no") || a.m - b.m; });
         rows.forEach(function (r) { (allInc && r.c.getAttribute("data-rp") === "1" ? band.pass : r.tier === "ok" && r.m <= 30 ? band.b30 : r.tier === "ok" && r.m <= 60 ? band.b60 : band.far).appendChild(r.c); });
@@ -250,7 +252,46 @@
         if (modeT) modeT.textContent = hotel.port ? (SD ? "Days out from " + hotel.name + ". We plan to have you back at the pier by " + SD.backByText + "." : "Days out from " + hotel.name + ".") : "Sorted by drive time from " + hotel.name + ".";
         groupsBox.hidden = true; near.hidden = false; if (mode) mode.hidden = false;
       }
-      cards.forEach(setPick); filterCards();
+      cards.forEach(setPick); filterCards(); reefHub(hotel ? rows : null);
+    }
+    /* the new look's top panel and headings follow the hotel: the lead names the two nearest, the heading turns to "Nearest first.",
+       the tour tickets line up nearest first with their drive time, and the island swaps each price for the drive and marks "You're here" */
+    var rfLead = $("#rf-hlead", root), rfH2 = $("#eh-cat-h", root), rfIsle = $("#rf-isle", root), rfTix = $("#rf-tix", root), rfFarX = near ? $(".eh-far-x", near) : null;
+    var rfTk = rfTix ? $$(".rf-tk", rfTix) : [];
+    function reefHub(rows) {
+      document.body.classList.toggle("rf-hot", !!hotel);
+      var ok = (rows || []).filter(function (r) { return r.tier === "ok" && r.m < 9999 && !r.c._own && r.c.parentNode !== band.pass; }), nm = function (r) { var h = $("h3", r.c); return h ? h.textContent : ""; };
+      if (rfLead) rfLead.textContent = !hotel || !ok[0] ? rfLead.getAttribute("data-def") : nm(ok[0]) + " is " + driveLabel(ok[0].m) + " away" + (ok[1] ? ", and " + nm(ok[1]) + " " + driveLabel(ok[1].m) + "." : ".");
+      if (rfH2 && rfH2.getAttribute("data-def")) rfH2.textContent = rfH2.getAttribute(hotel ? "data-near" : "data-def");
+      if (rfTix) {
+        rfTk.map(function (t, i) {
+          var m = hotel ? driveMin(hotel, VEN[t.getAttribute("data-slug")] || {}, X.regions || {}) : null, p = $(".rf-tk-d", t);
+          if (p) { p.hidden = m == null; p.textContent = m == null ? "" : cap1(driveLabel(m)); }
+          return { t: t, i: i, m: m == null ? 9999 : m };
+        }).sort(function (a, b) { return hotel ? a.m - b.m || a.i - b.i : a.i - b.i; }).forEach(function (o, n) { rfTix.appendChild(o.t); o.t.classList.toggle("alt", n % 2 === 1); });
+        if (hotel) rfTix.scrollLeft = 0;
+      }
+      if (rfIsle) {
+        var capEl = $(".rf-isle-cap", rfIsle), hereA = null;
+        rfIsle.classList.toggle("on", !!hotel);
+        $$(".rf-it", rfIsle).forEach(function (t) {
+          var a = t.getAttribute("data-a"), d = $(".rf-it-d", t), best = null, here = !!hotel && t.getAttribute("data-r") === hotel.region;
+          (rows || []).forEach(function (r) { if (r.c.getAttribute("data-area") === a && r.m < 9999 && (best == null || r.m < best)) best = r.m; });
+          if (here) hereA = a;
+          t.hidden = here; if (d) d.textContent = hotel && best != null ? driveLabel(best) : "";
+        });
+        $$("[data-ha]", rfIsle).forEach(function (el) {
+          var on = el.getAttribute("data-ha") === hereA;
+          if (el.classList.contains("rf-pin")) el.classList.toggle("here", on); else if (el.classList.contains("rf-here")) el.hidden = !on; else el.style.display = on ? "none" : "";
+        });
+        if (capEl) capEl.textContent = hotel ? "By road from " + hotel.name + ". Numbers are days out." : capEl.getAttribute("data-def");
+      }
+      if (rfFarX) {
+        var seen = {}, parts = [];
+        (rows || []).forEach(function (r) { var n = r.c.getAttribute("data-an"); if (r.c.parentNode === band.far && r.m < 9999 && n && !seen[n]) { seen[n] = 1; parts.push([n, r.m]); } });
+        var far = parts[parts.length - 1];
+        rfFarX.textContent = !parts.length ? "" : parts[0][0] + " is " + driveLabel(parts[0][1]) + " away" + (parts.length > 1 ? ", and " + far[0] + " " + driveLabel(far[1]) + "." : ".");
+      }
     }
     function setHotel(hh, save, go) {
       hotel = hh; if (hIn) hIn.value = hh ? hh.name : ""; if (hClear) hClear.hidden = !hh;
@@ -308,7 +349,7 @@
     /* phones show two tours an area; "See all" opens the rest */
     $$(".eh-all", root).forEach(function (b) { b.addEventListener("click", function () {
       var g = b.closest(".eh-group"), open = !g.classList.contains("open"); g.classList.toggle("open", open);
-      b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Show fewer" : "See all " + b.getAttribute("data-n");
+      b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Show fewer" : (b.getAttribute("data-label") || "See all " + b.getAttribute("data-n"));
     }); });
     var clear = $("#clear-filters", root); if (clear) clear.addEventListener("click", function () { state = { cat: "all", local: false }; $$("[data-local]", root).forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); filterCards(); });
     /* Tripadvisor ratings, fetched live when a card comes into view, once per listing (Tripadvisor's terms: never stored) */
@@ -329,7 +370,11 @@
     if (qCat && $('.eh-tabs [data-cat="' + qCat + '"]', root)) state.cat = qCat;
     var pre = qs ? HOTELS.filter(function (hh) { return hh.slug === qs; })[0] : savedHotel(X);
     if (pre) setHotel(pre, !!qs, !!qs); else layout();
-    if (qArea && !pre) { var g = $('.eh-group[data-group="' + qArea + '"]', root); if (g) setTimeout(function () { g.scrollIntoView({ block: "start" }); }, 60); }
+    if (qArea && !pre) {
+      /* an older link to one area of the list: the list is one grid now, so the area's own page takes it */
+      var g = $('.eh-group[data-group="' + qArea + '"]', root), apSlug = AP[{ trelawny: "falmouth" }[qArea] || qArea];
+      if (g) setTimeout(function () { g.scrollIntoView({ block: "start" }); }, 60); else if (apSlug) { location.replace((X.base || "/experiences") + "/area/" + apSlug); return; }
+    }
     if (hsh === "locals") { var lb = $("[data-local]", root); if (lb) lb.click(); }
     else if (hsh === "port" && !pre) { var pb = $("[data-ports]", root); if (pb) setTimeout(function () { pb.click(); }, 60); }
     else if (hsh === "stay" && hIn && !pre) setTimeout(function () { try { hIn.focus({ preventScroll: true }); } catch (e) { hIn.focus(); } }, 60);
@@ -516,11 +561,14 @@
     function price() {
       var p = product(); if (!p) return { lead: usd(0), sub: "", total: 0, cur: "USD", note: "" };
       var r = rateOf(p), a = state.adults, c = state.children;
-      if (p.perParty) { return { lead: usd(p.visitor.usd), sub: L("total for two people"), total: p.visitor.usd, cur: "USD", note: L("Priced for two people, not per person.") }; }
+      if (p.perParty) { return { lead: usd(p.visitor.usd), sub: L("total for two people"), total: p.visitor.usd, cur: "USD", note: L("Priced for two people, not per person."), rows: [[L("Two people"), usd(p.visitor.usd)]] }; }
+      /* one line of the receipt: "2 adults, US$140 each" and what that comes to */
+      function rowOf(n, one, many, each, f) { return [Lf(n === 1 ? one : many, { n: n, each: f(each) }), f(n * each)]; }
       if (r === "resident" && p.resident) {
         var childKnown = p.resident.jmdChild != null;
         var tot = a * p.resident.jmd + (childKnown ? c * p.resident.jmdChild : 0);
-        return { lead: jmd(tot), sub: "total for " + a + " adult" + (a === 1 ? "" : "s") + (c ? " + " + c + " child" + (c === 1 ? "" : "ren") : ""), total: tot, cur: "JMD", note: !childKnown && c ? "Children on the resident rate are priced when we confirm." : "Resident rate, Jamaican ID at the gate." };
+        var rowsR = [rowOf(a, "{n} adult, {each}", "{n} adults, {each} each", p.resident.jmd, jmd)]; if (childKnown && c) rowsR.push(rowOf(c, "{n} child, {each}", "{n} children, {each} each", p.resident.jmdChild, jmd));
+        return { lead: jmd(tot), sub: "total for " + a + " adult" + (a === 1 ? "" : "s") + (c ? " + " + c + " child" + (c === 1 ? "" : "ren") : ""), total: tot, cur: "JMD", note: !childKnown && c ? "Children on the resident rate are priced when we confirm." : "Resident rate, Jamaican ID at the gate.", rows: rowsR };
       }
       if (p.visitor) {
         var pk = state.pickupMode === "other" || (state.pickupMode === "hotel" && state.pickupHotel) ? pickupOf() : null, add = pk ? (pk.add || 0) : 0, addC = pk ? (pk.addChild != null ? pk.addChild : add) : 0;
@@ -531,7 +579,10 @@
         var noteV = !childKnownV && c ? L("Children are priced when we confirm.") : (add ? Lf("Includes {amount} per person for pickup.", { amount: usd(add) }) : "");
         if (off) noteV = Lf("Early booking, {off}% off. You save {amount}.", { off: off, amount: usd(Math.round(cts(regV) - cts(totV)) / 100) }) + (noteV ? " " + noteV : "");
         else if (EARLY && !noteV) noteV = earlyHint();
-        return { lead: usd(totV), sub: L("total for ") + guestsLine(a, c, " + "), total: totV, cur: "USD", note: noteV, early: off ? { off: off, regular: regV } : null };
+        var rowsV = [rowOf(a, "{n} adult, {each}", "{n} adults, {each} each", off ? less(p.visitor.usd, off) : p.visitor.usd, usd)];
+        if (childKnownV && c) rowsV.push(rowOf(c, "{n} child, {each}", "{n} children, {each} each", off ? less(p.visitor.usdChild, off) : p.visitor.usdChild, usd));
+        if (add || (childKnownV && c && addC)) rowsV.push([add === addC || !c ? Lf("Pickup, {each} each", { each: usd(add) }) : L("Pickup"), usd(a * add + (childKnownV ? c * addC : 0))]);
+        return { lead: usd(totV), sub: L("total for ") + guestsLine(a, c, " + "), total: totV, cur: "USD", note: noteV, early: off ? { off: off, regular: regV } : null, rows: rowsV };
       }
       return { lead: L("Price on request"), sub: "", total: 0, cur: "USD", note: "" };
     }
@@ -633,6 +684,10 @@
       el.caption.textContent = pr.alt ? pr.alt + (pr.note ? " · " + pr.note : "") : (pr.note || "");
       if (el.stickyTotal) el.stickyTotal.textContent = pr.lead;
       if (el.stickySub) el.stickySub.textContent = pr.sub || L(p.perParty ? "for two" : "per person");
+      var rfRows = $("#rf-rows", root); if (rfRows) { rfRows.textContent = ""; (pr.rows && pr.total ? pr.rows : []).forEach(function (rw) { var d = document.createElement("div"), x = document.createElement("span"), y = document.createElement("b"); x.textContent = rw[0]; y.textContent = rw[1]; d.appendChild(x); d.appendChild(y); rfRows.appendChild(d); }); }
+      var picked = chosen().map(function (c) { return (p.choose && p.choose.labels && p.choose.labels[c]) || c; }).join(", "), pkgSub = picked || (state.time ? showTime(state.time) : "") || p.hours || "";
+      var pkN = $("#rf-pkg-name", root), pkS = $("#rf-pkg-sub", root); if (pkN) pkN.textContent = p.name; if (pkS) pkS.textContent = pkgSub;
+      var barD = $("#rf-bar-d", root); if (barD) { $("b", barD).textContent = p.name + (pkgSub ? ", " + pkgSub : ""); $("span", barD).textContent = (state.date ? longDate(state.date) + ", " : "") + guestsLine(state.adults, state.children, L(" and ")); }
       /* rate radio visibility per product */
       var rateWrap = $("#pf-rate", root);
       if (rateWrap) { rateWrap.hidden = p.audience !== "everyone"; if (el.rateNote && V.rates) el.rateNote.textContent = V.rates[r === "resident" ? "resident" : "visitor"].note; }
@@ -645,7 +700,8 @@
         else { el.childStep.removeAttribute("data-off"); $$("button", el.childStep).forEach(function (b) { b.disabled = false; }); el.childNote.hidden = !(childPrice == null && state.children > 0); el.childNote.textContent = childPrice == null ? L("We price children when we confirm.") : ""; }
         var offNow = r === "resident" && p.resident ? 0 : earlyOff(state.date); // the early booking saving, once a date is picked
         el.childUnit.textContent = childPrice != null ? (r === "resident" ? jmd(childPrice) : usd(less(childPrice, offNow))) + L(" each") : (adultsOnly ? "" : L("ask us"));
-        el.adultUnit.textContent = p.perParty ? "" : (r === "resident" && p.resident ? jmd(p.resident.jmd) : p.visitor ? usd(less(p.visitor.usd, offNow) + (pickupOf() && r === "visitor" ? (pickupOf().add || 0) : 0)) : "") + (p.visitor || p.resident ? L(" each") : "");
+        /* the price of the tour itself: pickup, where it costs extra, has its own line in the receipt below */
+        el.adultUnit.textContent = p.perParty ? "" : (r === "resident" && p.resident ? jmd(p.resident.jmd) : p.visitor ? usd(less(p.visitor.usd, offNow)) : "") + (p.visitor || p.resident ? L(" each") : "");
       }
       $$("[data-step]", root).forEach(function (b) { var k = b.getAttribute("data-step"), d = +b.getAttribute("data-d"); var v = state[k]; if (k === "adults") b.disabled = (d < 0 && v <= 1) || (d > 0 && v >= MAX_GUESTS); if (k === "children" && !adultsOnly) b.disabled = (d < 0 && v <= 0) || (d > 0 && v >= MAX_GUESTS); });
       var gn = $("#guests-note", root); if (gn) gn.hidden = !(state.adults + state.children >= MAX_GUESTS);
@@ -1295,6 +1351,13 @@
     root = root || document;
     if (root !== document) { if (root.getAttribute("data-inited")) return; root.setAttribute("data-inited", "1"); }
     var X = window.GV_EXP || {};
+    var mBtn = $(".rf-menu-btn"), mNav = $(".rf-menu");
+    if (mBtn && mNav) {
+      var mSet = function (on) { mNav.hidden = !on; mBtn.setAttribute("aria-expanded", on ? "true" : "false"); };
+      mBtn.addEventListener("click", function () { mSet(mNav.hidden); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !mNav.hidden) { mSet(false); mBtn.focus(); } });
+      document.addEventListener("click", function (e) { if (!mNav.hidden && !mNav.contains(e.target) && !mBtn.contains(e.target)) mSet(false); });
+    }
     if (X.page === "hub") initHub(root);
     else if (X.page === "venue") { initPhotos(root); initVenue(root); }
     else if (X.page === "booked") initBooked(root);

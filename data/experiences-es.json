@@ -31,6 +31,7 @@
   },
   "venues": {
     "mystic-mountain": {
+      "word": "Sube",
       "optionNoun": "paquete",
       "tags": [
         "Bobsled y montaña rusa Raggamuffin",
@@ -119,6 +120,7 @@
       "pickupShort": "Recogida en resorts de Ocho Rios, Falmouth y Montego Bay"
     },
     "jamwest": {
+      "word": "Ruge",
       "optionNoun": "tour",
       "tags": [
         "Recogida en el hotel incluida"
@@ -281,6 +283,7 @@
       "pickupShort": "Recogida incluida en hoteles de Negril y Montego Bay"
     },
     "jamwest-catamaran": {
+      "word": "Zarpa",
       "optionNoun": "paseo",
       "tags": [
         "Sale a las 2:30 p. m. todos los días"
@@ -347,13 +350,14 @@
       "pickupShort": "Recogida incluida en Negril, también desde Hanover y Montego Bay"
     },
     "poko-loko": {
+      "word": "Flota",
       "optionNoun": "sesión",
       "tags": [
         "Cuatro sesiones al día"
       ],
       "facts": [
         "Sesiones de tres horas",
-        "Solo adultos, 18+",
+        "Solo adultos, de 18 años en adelante",
         "Cuatro sesiones al día"
       ],
       "blurb": "El primer bar flotante de Jamaica, frente a Mahogany Beach en Ocho Rios. Cuatro sesiones al día, desde nadar en la mañana hasta bailar a medianoche.",
@@ -461,7 +465,7 @@
     "Visitor rate: booked and paid on the spot": "Se reserva y se paga al momento",
     "We confirm availability, then you pay": "Confirmamos la disponibilidad y luego pagas",
     "We reply, confirm, then send a card link": "Te respondemos, confirmamos y te enviamos un enlace de pago",
-    "Adults only, 18+": "Solo adultos, 18+",
+    "Adults only, 18+": "Solo adultos, de 18 años en adelante",
     "What you get": "Lo que reservas",
     "Choose your {noun}": "Elige tu {noun}",
     "What's included": "Qué incluye",
@@ -543,7 +547,20 @@
     "Request": "Solicitar",
     "Anything we should know?": "¿Algo que debamos saber?",
     "A ride, a birthday, a question. Optional.": "Transporte, un cumpleaños, una pregunta. Opcional.",
-    "Prefer WhatsApp?": "¿Prefieres WhatsApp?"
+    "Prefer WhatsApp?": "¿Prefieres WhatsApp?",
+    "per adult": "por adulto",
+    "per child": "por niño",
+    "From": "Desde",
+    "Most booked": "Lo más reservado",
+    "Questions about {name}?": "¿Preguntas sobre {name}?",
+    "One of our travel professionals replies on WhatsApp within working hours.": "Uno de nuestros profesionales de viajes te responde por WhatsApp en horario de oficina.",
+    "Ask on WhatsApp": "Pregunta por WhatsApp",
+    "All experiences": "Todas las excursiones",
+    "Your {noun}": "Tu {noun}",
+    "Change": "Cambiar",
+    "Total": "Total",
+    "Tax and service included.": "Impuestos y servicio incluidos.",
+    "Paid by card on a secure page and confirmed straight away.": "Pagas con tarjeta en una página segura y queda confirmado al momento."
   },
   "client": {
     "about ": "aprox. ",
@@ -714,6 +731,12 @@
     "That didn't send. Check your connection and try again, or send the same request by WhatsApp.": "No se envió. Revisa tu conexión e inténtalo de nuevo, o envía la misma solicitud por WhatsApp.",
     "<span class=\"kicker\">Request sent</span><h3 class=\"hh\"></h3><p>Your reference is <b class=\"r-ref\"></b>. A copy is on its way to <b class=\"r-mail\"></b>. One of our travel professionals replies within working hours to confirm it. Nothing has been charged.</p>": "<span class=\"kicker\">Solicitud enviada</span><h3 class=\"hh\"></h3><p>Tu número de referencia es <b class=\"r-ref\"></b>. Te enviamos una copia a <b class=\"r-mail\"></b>. Uno de nuestros asesores de viaje te responde en horario de oficina para confirmarla. No se ha cobrado nada.</p>",
     "We have your request.": "Recibimos tu solicitud.",
-    "Send it as a request": "Enviar como solicitud"
+    "Send it as a request": "Enviar como solicitud",
+    "{n} adult, {each}": "{n} adulto, {each}",
+    "{n} adults, {each} each": "{n} adultos, {each} cada uno",
+    "{n} child, {each}": "{n} niño, {each}",
+    "{n} children, {each} each": "{n} niños, {each} cada uno",
+    "Pickup, {each} each": "Recogida, {each} cada uno",
+    "Two people": "Dos personas"
   }
 }
