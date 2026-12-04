@@ -1319,7 +1319,7 @@ function passAudience(v) {
   const tiles = [
     tile(`${BASE}/?cat=passes#locals`, "home", "Living in Jamaica", "Day passes in J$"),
     port ? tile(`${BASE}/near/${port.pt.slug}`, "ship", `Off a ship at ${port.pt.name.replace(/ cruise port$/, "")}`, `${cap(driveLabel(port.min))} from the pier`) : "",
-    area ? tile(`${BASE}/area/${area.slug}`, "pin", "In a villa, B&B or room-only hotel", "Everything near you") : "",
+    area ? tile(`${BASE}/area/${area.slug}`, "pin", "Staying room-only or at a B&B", "Everything near you") : "",
   ].filter(Boolean);
   return `<div class="nr-stay">
       <div class="nr-stay-h"><div><h2 class="hh">Who it's for</h2><p>A day at ${esc(v.short)} without staying the night: the food, the drinks, the pools and the beach.</p></div></div>
