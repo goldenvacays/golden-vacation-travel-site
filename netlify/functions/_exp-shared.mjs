@@ -15,7 +15,8 @@ const STRIPE_BASE = "https://api.stripe.com/v1";
 
 export const json = (statusCode, body, extra = {}) => ({ statusCode, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extra }, body: JSON.stringify(body) });
 export const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-export const usd = (n) => `US$${fmt(n)}`;
+/* US dollars keep their cents when there are any (an early booking price such as US$87.20); whole amounts print as before */
+export const usd = (n) => { const c = Math.round(Number(n) * 100), w = Math.floor(Math.abs(c) / 100), f = Math.abs(c) % 100; return `${c < 0 ? "-" : ""}US$${String(w).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${f ? `.${String(f).padStart(2, "0")}` : ""}`; };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export function longDate(iso, lang = "en") { const [y, m, d] = String(iso).split("-").map(Number); if (!y || !m || !d) return String(iso || ""); const dt = new Date(Date.UTC(y, m - 1, d)); return lang === "es" ? `${DAYS_ES[dt.getUTCDay()]} ${d} ${MONTHS_ES[m - 1]} ${y}` : `${DAYS[dt.getUTCDay()]} ${d} ${MONTHS[m - 1]} ${y}`; }
 const DAYS_ES = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"], MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -35,8 +36,21 @@ export function findProduct(venue, id) { return venue ? venue.products.find((p) 
 export const isLive = (p, today = todayJamaica()) => !p.until || p.until >= today;
 export function pickupOf(venue, key) { if (!venue.pickups) return null; return venue.pickups.find((p) => p.key === key) || venue.pickups[0]; }
 
+/* early booking (venue.early.tiers, each { days, off }): the saving depends on how many days ahead of the tour date the guest books,
+   counted on the day of booking in Jamaica. The browser works out the same thing in experiences.js: keep the two in step. */
+export function earlyOff(venue, iso, today = todayJamaica()) {
+  const tiers = venue && venue.early && venue.early.tiers;
+  if (!tiers || !iso || !/^\d{4}-\d{2}-\d{2}$/.test(String(iso))) return 0;
+  const days = Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 864e5);
+  let off = 0;
+  for (const t of tiers) if (days >= t.days && t.off > off) off = t.off;
+  return off;
+}
+/* one person's price with the saving off, in cents, rounded to the cent: US$76.30 at 25% off is US$57.23 */
+export const lessCents = (usdPrice, off) => Math.round((Math.round(usdPrice * 100) * (100 - off)) / 100);
+
 /* server-side price: visitor rate only (that is the only rate paid on the site) */
-export function visitorTotal(venue, product, adults, children, pickupKey) {
+export function visitorTotal(venue, product, adults, children, pickupKey, date = "", today = todayJamaica()) {
   if (!product.visitor) return null;
   const a = Math.max(1, Math.min(16, Number(adults) || 0)); // parties above 16 go by email
   const c = Math.max(0, Math.min(16, Number(children) || 0));
@@ -47,8 +61,12 @@ export function visitorTotal(venue, product, adults, children, pickupKey) {
   const addC = pk ? (pk.addChild != null ? pk.addChild : add) : 0;
   if (c > 0 && product.visitor.usdChild == null) return { error: "Children on this one are priced by a person. Send it as a request." };
   if (c > 0 && venue.adultsOnly) return { error: "Adults only at this venue." };
-  const total = a * (product.visitor.usd + add) + (c > 0 ? c * (product.visitor.usdChild + addC) : 0); // no usdChild => 0 * NaN, so only price children when there are any
-  return { total, adults: a, children: c, pickup: pk ? pk.label : "" };
+  const regular = a * (product.visitor.usd + add) + (c > 0 ? c * (product.visitor.usdChild + addC) : 0); // no usdChild => 0 * NaN, so only price children when there are any
+  const off = earlyOff(venue, date, today);
+  if (!off) return { total: regular, adults: a, children: c, pickup: pk ? pk.label : "" };
+  /* the saving comes off the tour price for adults and children alike, never off a pickup charge */
+  const cents = a * (lessCents(product.visitor.usd, off) + Math.round(add * 100)) + (c > 0 ? c * (lessCents(product.visitor.usdChild, off) + Math.round(addC * 100)) : 0);
+  return { total: cents / 100, adults: a, children: c, pickup: pk ? pk.label : "", early: { off, regular, saved: Math.round(regular * 100 - cents) / 100 } };
 }
 
 /* date rules shared with the browser */

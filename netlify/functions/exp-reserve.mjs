@@ -29,7 +29,7 @@ export const handler = async (event) => {
     const ok = choices.length === product.choose.pick && choices.every((x) => product.choose.from.includes(x));
     if (!ok) return json(400, { error: `Pick ${product.choose.pick} for this one.` });
   }
-  const priced = visitorTotal(venue, product, b.adults, b.children, b.pickup);
+  const priced = visitorTotal(venue, product, b.adults, b.children, b.pickup, b.date);
   if (!priced || priced.error) return json(400, { error: (priced && priced.error) || "Couldn't price that." });
   const live = liveCalendar(venue), flight = isFlightPanel(venue);
   const hasTimes = !!(product.times && product.times.length);

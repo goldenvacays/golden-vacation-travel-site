@@ -46,7 +46,8 @@ const STAMP = crypto.createHash("md5").update(["public/assets/experiences.css", 
 /* ---------- helpers ---------- */
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-const usd = (n) => `US$${fmt(n)}`;
+/* US dollars keep their cents when there are any (a child price such as US$76.30); whole amounts print as before */
+const usd = (n) => { const c = Math.round(n * 100), w = Math.floor(Math.abs(c) / 100), f = Math.abs(c) % 100; return `${c < 0 ? "-" : ""}US$${String(w).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${f ? `.${String(f).padStart(2, "0")}` : ""}`; };
 const jmd = (n) => `J$${fmt(n)}`;
 const jmdOf = (n) => `≈ J$${fmt(Math.round((n * S.jmdRate) / 100) * 100)}`;
 const noDash = (s) => String(s).replace(/—/g, ",").replace(/–/g, "to");
@@ -655,6 +656,25 @@ function optionRow(v, p, i, only = false) {
   </label>`;
 }
 
+/* early booking: a tour whose price drops the further ahead it is booked (v.early.tiers, each { days, off }, nearest step first).
+   The booking box (experiences.js) and the card checkout (_exp-shared.mjs) both count the days themselves, so the page only explains it. */
+const earlyTiers = (v) => {
+  const t = v.early && v.early.tiers;
+  if (!t || !t.length) return null;
+  t.forEach((x, i) => { if (!(Number.isInteger(x.days) && x.days > 0 && Number.isInteger(x.off) && x.off > 0 && x.off < 100) || (i && (x.days <= t[i - 1].days || x.off <= t[i - 1].off))) throw new Error(`${v.slug}: early booking steps must rise, in days and in the saving`); });
+  return t;
+};
+function earlyBlock(v) {
+  const t = earlyTiers(v);
+  if (!t) return "";
+  return `
+      <div class="early" id="early">
+        <b class="early-h">${icon("clock", 16, 2.4)}Book ahead and save</b>
+        <ul class="early-g">${t.map((x, i) => `<li><b>${x.off}% off</b><small>${x.days} days ${i ? "or more" : "or more ahead"}</small></li>`).join("")}</ul>
+        <p class="early-n">Counted from the day you book to the day of your tour. The saving comes off as soon as you pick a date.</p>
+      </div>`;
+}
+
 function listBlock(title, items, iconName, cls) {
   if (!items || !items.length) return "";
   return `<div class="ib ${cls}"><b>${esc(title)}</b><ul>${items.map((t) => `<li>${icon(iconName, 16, 2.6)}<span>${esc(noDash(t))}</span></li>`).join("")}</ul></div>`;
@@ -803,7 +823,7 @@ function venuePage(v) {
   const cfg = {
     page: "venue", whatsapp: S.whatsapp, origin: S.origin, jmdRate: S.jmdRate, today: TODAY, ...esCfg,
     hotels: HOTELS.map((h) => [portName(h), h.slug, h.region, h.lat, h.lng, h.port ? 1 : 0, h.small ? 0 : 1]), regions, shipDay: SHIP_CFG,
-    venue: { slug: v.slug, name: v.name, panel: v.panel, booking: v.booking, calendar: v.calendar || null, area: areaName(v.area), adultsOnly: !!v.adultsOnly, blackout: v.blackout || [], closedWeekdays: v.closedWeekdays || [], ...(v.childDays ? { childDays: v.childDays, childDaysText: v.childDaysText || "" } : {}), rates: v.rates || null, pickups: v.pickups || null, pickupNote: v.pickupNote || "", pickupAreas: v.pickupAreas || "", pickupNotListed: v.pickupNotListed || "", lat: v.lat, lng: v.lng, drive: v.drive || {}, sd: v.shipDay === false ? 0 : 1,
+    venue: { slug: v.slug, name: v.name, panel: v.panel, booking: v.booking, calendar: v.calendar || null, area: areaName(v.area), adultsOnly: !!v.adultsOnly, blackout: v.blackout || [], closedWeekdays: v.closedWeekdays || [], ...(v.childDays ? { childDays: v.childDays, childDaysText: v.childDaysText || "" } : {}), ...(earlyTiers(v) ? { early: { tiers: v.early.tiers } } : {}), rates: v.rates || null, pickups: v.pickups || null, pickupNote: v.pickupNote || "", pickupAreas: v.pickupAreas || "", pickupNotListed: v.pickupNotListed || "", lat: v.lat, lng: v.lng, drive: v.drive || {}, sd: v.shipDay === false ? 0 : 1,
       photos: v.photos.map((p) => [img(p.file), p.alt]), // the photo viewer: full-size file and caption, hero first
       buildDay: BD && BD.tiles ? BD.tiles : null,
       products: v.products.filter(live).map((p) => ({ id: p.id, name: p.name, hours: p.hours, times: p.times || [], audience: p.audience, visitor: p.visitor || null, resident: p.resident || null, perParty: p.perParty || 0, choose: p.choose || null, legs: p.legs || null, request: !!p.request, until: p.until || null, sd: shipDayOf(p, v) })) },
@@ -837,7 +857,7 @@ ${nav(langPill(v.slug))}
   <div class="vmain">
     ${BD ? BD.picker : ""}
     ${BD && BD.tiles ? `<details class="bd-all" id="bd-all"><summary><span>See all ${v.products.filter(live).length} packages</span>${icon("chev", 18, 2.4)}</summary>` : ""}<div class="opts-sec" id="options">
-      <div class="sec-head"><div><h2 class="hh">${BD && BD.tiles ? "All packages" : onlyOne ? L("What you get") : Lf("Choose your {noun}", { noun: esc(v.optionNoun) })}</h2>${v.rates ? `<p class="sec-sub">Two rates, both printed. Visitor rate: ${esc(noDash(v.rates.visitor.note))} Resident rate: ${esc(noDash(v.rates.resident.note))}</p>` : ""}</div></div>
+      <div class="sec-head"><div><h2 class="hh">${BD && BD.tiles ? "All packages" : onlyOne ? L("What you get") : Lf("Choose your {noun}", { noun: esc(v.optionNoun) })}</h2>${v.rates ? `<p class="sec-sub">Two rates, both printed. Visitor rate: ${esc(noDash(v.rates.visitor.note))} Resident rate: ${esc(noDash(v.rates.resident.note))}</p>` : ""}</div></div>${es ? "" : earlyBlock(v)}
       <div class="ops" id="ops">
 ${options}
       </div>

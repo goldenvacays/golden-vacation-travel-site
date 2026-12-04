@@ -15,7 +15,8 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-  function usd(n) { return "US$" + fmt(n); }
+  /* US dollars keep their cents when there are any (an early booking price such as US$87.20); whole amounts print as before */
+  function usd(n) { var c = Math.round(n * 100), w = Math.floor(Math.abs(c) / 100), f = Math.abs(c) % 100; return (c < 0 ? "-" : "") + "US$" + String(w).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (f ? "." + (f < 10 ? "0" : "") + f : ""); }
   function jmd(n) { return "J$" + fmt(n); }
   function jmdOf(n) { return "≈ J$" + fmt(Math.round((n * RATE) / 100) * 100); }
   function track(name, params) {
@@ -498,6 +499,13 @@
     function instant() { var p = product(); return V.booking === "instant" && rateOf(p) === "visitor" && p && p.visitor && !p.request && !pickupByHand() && !shipBlock() && !shipAsk(); }
     /* JamWest tours in the next 7 days can be reserved now and paid on arrival */
     function daysAhead(d) { var t = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); return Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(t + "T00:00:00Z")) / 864e5); }
+    /* early booking (V.early.tiers, each { days, off }): the saving depends on how many days ahead of the tour date the guest books, counted today in Jamaica.
+       It comes off the tour price for adults and children alike, each person's price rounded to the cent. The card checkout works out the same thing in
+       netlify/functions/_exp-shared.mjs: keep the two in step. */
+    var EARLY = V.early && V.early.tiers && V.early.tiers.length ? V.early.tiers.slice().sort(function (x, y) { return x.days - y.days; }) : null;
+    function earlyOff(iso) { if (!EARLY || !iso || iso < today) return 0; var n = daysAhead(iso), off = 0; EARLY.forEach(function (t) { if (n >= t.days) off = t.off; }); return off; }
+    function less(n, off) { return off ? Math.round((Math.round(n * 100) * (100 - off)) / 100) / 100 : n; } // US$76.30 at 25% off is US$57.23
+    function earlyHint() { return EARLY ? Lf("Book {days} days or more ahead and save {from}% to {to}%. The saving shows under each date.", { days: EARLY[0].days, from: EARLY[0].off, to: EARLY[EARLY.length - 1].off }) : ""; }
     function arrivalOk() { var p = product(); if (!el.payWhen || !state.date || !p || rateOf(p) !== "visitor" || !instant()) return false; var n = daysAhead(state.date); return n >= 0 && n <= 7; }
     function payOnArrival() { if (!arrivalOk()) return false; var c = el.payWhen.querySelector("input[name=paywhen]:checked"); return !!(c && c.value === "arrival"); }
     function isRequest() { var p = product(); return V.booking === "request" || (p && p.request) || pickupByHand() || shipAsk() || shipBlock(); }
@@ -517,8 +525,13 @@
       if (p.visitor) {
         var pk = state.pickupMode === "other" || (state.pickupMode === "hotel" && state.pickupHotel) ? pickupOf() : null, add = pk ? (pk.add || 0) : 0, addC = pk ? (pk.addChild != null ? pk.addChild : add) : 0;
         var childKnownV = p.visitor.usdChild != null;
-        var totV = a * (p.visitor.usd + add) + (childKnownV ? c * (p.visitor.usdChild + addC) : 0);
-        return { lead: usd(totV), sub: L("total for ") + guestsLine(a, c, " + "), total: totV, cur: "USD", note: !childKnownV && c ? L("Children are priced when we confirm.") : (add ? Lf("Includes {amount} per person for pickup.", { amount: usd(add) }) : "") };
+        var regV = a * (p.visitor.usd + add) + (childKnownV ? c * (p.visitor.usdChild + addC) : 0);
+        var off = earlyOff(state.date), cts = function (n) { return Math.round(n * 100); };
+        var totV = off ? (a * (cts(less(p.visitor.usd, off)) + cts(add)) + (childKnownV ? c * (cts(less(p.visitor.usdChild, off)) + cts(addC)) : 0)) / 100 : regV;
+        var noteV = !childKnownV && c ? L("Children are priced when we confirm.") : (add ? Lf("Includes {amount} per person for pickup.", { amount: usd(add) }) : "");
+        if (off) noteV = Lf("Early booking, {off}% off. You save {amount}.", { off: off, amount: usd(Math.round(cts(regV) - cts(totV)) / 100) }) + (noteV ? " " + noteV : "");
+        else if (EARLY && !noteV) noteV = earlyHint();
+        return { lead: usd(totV), sub: L("total for ") + guestsLine(a, c, " + "), total: totV, cur: "USD", note: noteV, early: off ? { off: off, regular: regV } : null };
       }
       return { lead: L("Price on request"), sub: "", total: 0, cur: "USD", note: "" };
     }
@@ -630,8 +643,9 @@
         if (p.perParty) { $(".pf-guests", root).hidden = true; } else { $(".pf-guests", root).hidden = false; }
         if (adultsOnly) { el.childStep.setAttribute("data-off", ""); state.children = 0; el.children.value = 0; el.childNote.hidden = false; el.childNote.textContent = L("Adults only at this one."); $$("button", el.childStep).forEach(function (b) { b.disabled = true; }); }
         else { el.childStep.removeAttribute("data-off"); $$("button", el.childStep).forEach(function (b) { b.disabled = false; }); el.childNote.hidden = !(childPrice == null && state.children > 0); el.childNote.textContent = childPrice == null ? L("We price children when we confirm.") : ""; }
-        el.childUnit.textContent = childPrice != null ? (r === "resident" ? jmd(childPrice) : usd(childPrice)) + L(" each") : (adultsOnly ? "" : L("ask us"));
-        el.adultUnit.textContent = p.perParty ? "" : (r === "resident" && p.resident ? jmd(p.resident.jmd) : p.visitor ? usd(p.visitor.usd + (pickupOf() && r === "visitor" ? (pickupOf().add || 0) : 0)) : "") + (p.visitor || p.resident ? L(" each") : "");
+        var offNow = r === "resident" && p.resident ? 0 : earlyOff(state.date); // the early booking saving, once a date is picked
+        el.childUnit.textContent = childPrice != null ? (r === "resident" ? jmd(childPrice) : usd(less(childPrice, offNow))) + L(" each") : (adultsOnly ? "" : L("ask us"));
+        el.adultUnit.textContent = p.perParty ? "" : (r === "resident" && p.resident ? jmd(p.resident.jmd) : p.visitor ? usd(less(p.visitor.usd, offNow) + (pickupOf() && r === "visitor" ? (pickupOf().add || 0) : 0)) : "") + (p.visitor || p.resident ? L(" each") : "");
       }
       $$("[data-step]", root).forEach(function (b) { var k = b.getAttribute("data-step"), d = +b.getAttribute("data-d"); var v = state[k]; if (k === "adults") b.disabled = (d < 0 && v <= 1) || (d > 0 && v >= MAX_GUESTS); if (k === "children" && !adultsOnly) b.disabled = (d < 0 && v <= 0) || (d > 0 && v >= MAX_GUESTS); });
       var gn = $("#guests-note", root); if (gn) gn.hidden = !(state.adults + state.children >= MAX_GUESTS);
@@ -860,7 +874,8 @@
         for (var i = 0; i < first.getUTCDay(); i++) h += "<span></span>";
         for (var d = 1; d <= daysIn; d++) {
           var ds = iso(new Date(Date.UTC(y, m, d))), why = opts.problem(ds), off = !!why, isSel = sel && ds === input.value, isToday = ds === today;
-          h += '<button type="button" class="cal-d' + (isSel ? " sel" : "") + (isToday ? " today" : "") + '" data-d="' + ds + '"' + (off ? ' disabled aria-disabled="true" title="' + why.replace(/"/g, "&quot;") + '"' : "") + ">" + d + "</button>";
+          var tag = !off && opts.badge ? opts.badge(ds) : "";
+          h += '<button type="button" class="cal-d' + (isSel ? " sel" : "") + (isToday ? " today" : "") + (tag ? " has-tag" : "") + '" data-d="' + ds + '"' + (off ? ' disabled aria-disabled="true" title="' + why.replace(/"/g, "&quot;") + '"' : "") + ">" + d + (tag ? "<small>" + tag + "</small>" : "") + "</button>";
         }
         h += "</div>";
         var legend = opts.legend ? opts.legend() : "";
@@ -887,9 +902,11 @@
       label(); cals.push(api); return api;
     }
     function daysPl(n) { return LANG === "es" ? DAYS_PL_ES[n] : LONG_DAYS[n] + "s"; }
-    makeCal(el.date, { label: isFlight ? "Arrival date" : L("Date"), title: isFlight ? "Arrival date" : "", placeholder: L("Pick a date"), problem: function (ds) { return ds < today ? L("That date has passed.") : (isFlight ? "" : dateProblem(ds)); }, legend: function () {
+    makeCal(el.date, { label: isFlight ? "Arrival date" : L("Date"), title: isFlight ? "Arrival date" : "", placeholder: L("Pick a date"), problem: function (ds) { return ds < today ? L("That date has passed.") : (isFlight ? "" : dateProblem(ds)); },
+      badge: function (ds) { var p = product(), o = p && p.visitor && !p.perParty && rateOf(p) === "visitor" ? earlyOff(ds) : 0; return o ? "-" + o + "%" : ""; }, legend: function () {
       if (isFlight) return "";
       var bits = [];
+      if (EARLY) bits.push(Lf("Early booking: the saving is under each date, from {days} days ahead", { days: EARLY[0].days }));
       if (V.closedWeekdays && V.closedWeekdays.length) bits.push(Lf("Closed on {days}", { days: V.closedWeekdays.map(daysPl).join(L(" and ")) }));
       if (V.childDays && state.children > 0) bits.push(Lf("With children: {days} only", { days: V.childDays.map(daysPl).join(L(" and ")) }));
       var p = product(); if (p && p.until) bits.push(Lf("This offer ends {date}", { date: longDate(p.until) }));

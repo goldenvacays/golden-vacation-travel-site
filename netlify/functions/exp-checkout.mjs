@@ -26,7 +26,7 @@ export const handler = async (event) => {
     const ok = choices.length === product.choose.pick && choices.every((x) => product.choose.from.includes(x));
     if (!ok) return json(400, { error: `Pick ${product.choose.pick} for this one.` });
   }
-  const priced = visitorTotal(venue, product, b.adults, b.children, b.pickup);
+  const priced = visitorTotal(venue, product, b.adults, b.children, b.pickup, b.date);
   if (!priced || priced.error) return json(400, { error: (priced && priced.error) || "Couldn't price that." });
   const live = liveCalendar(venue), flight = isFlightPanel(venue);
   const hasTimes = !!(product.times && product.times.length);
@@ -74,7 +74,7 @@ export const handler = async (event) => {
   const whenDesc = flight
     ? [flightIn ? `arrives ${longDate(b.date)} on ${flightIn}` : "", flightOut ? `departs ${longDate(legs === "both" ? date2 : b.date)} on ${flightOut}` : ""].filter(Boolean).join(", ")
     : `${longDate(b.date)}${timeLabel ? ` at ${timeLabel}` : ""}`;
-  const desc = `${product.name}, ${whenDesc}, ${priced.adults} adult${priced.adults === 1 ? "" : "s"}${priced.children ? `, ${priced.children} child${priced.children === 1 ? "" : "ren"}` : ""}${choices.length ? ` (${(product.choose && product.choose.fixed ? `${product.choose.fixed} + ` : "") + choices.join(" + ")})` : ""}`;
+  const desc = `${product.name}, ${whenDesc}, ${priced.adults} adult${priced.adults === 1 ? "" : "s"}${priced.children ? `, ${priced.children} child${priced.children === 1 ? "" : "ren"}` : ""}${choices.length ? ` (${(product.choose && product.choose.fixed ? `${product.choose.fixed} + ` : "") + choices.join(" + ")})` : ""}${priced.early ? `. Early booking, ${priced.early.off}% off` : ""}`;
   /* booked on a Spanish page (/experiences/es/...): Stripe's page, the line item and the way back are in Spanish; the team's copies stay English */
   const es = b.lang === "es" && ES_NAMES[venue.slug] ? ES_NAMES[venue.slug] : null;
   const esName = es ? (es.products || {})[product.id] || product.name : "";
@@ -84,6 +84,7 @@ export const handler = async (event) => {
     date: b.date, time: timeLabel, date2, flight_in: flightIn, flight_out: flightOut, rezdy_code: code, rezdy_start: start,
     adults: String(priced.adults), children: String(priced.children), pickup: pk ? pk.key : "", pickup_label: pk ? pk.label : "", pickup_hotel: pickupHotel,
     choices: choices.join(" + "), ship: clean(b.ship, 120), port: portSlug, port_name: portSlug ? SHIP.ports[portSlug].name : "", aboard: aboard ? String(aboard) : "", first, last, email, phone, total_usd: String(priced.total), rezdy_status: "",
+    ...(priced.early ? { early_off: String(priced.early.off), regular_usd: String(priced.early.regular) } : {}),
     ...(es ? { lang: "es" } : {}),
   };
   try {

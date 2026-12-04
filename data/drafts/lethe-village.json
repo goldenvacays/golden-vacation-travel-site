@@ -1,6 +1,6 @@
 {
   "_draft": {
-    "status": "Saved, not on the site. The page builder does not read this folder. The tour goes into data/experiences.json when its photos arrive.",
+    "status": "Saved, not on the site. The page builder does not read this folder. The tour goes into data/experiences.json when its photos arrive. The early booking pricing it needs is already built into the booking box and the card checkout (venue.early.tiers) and tested against the figures below.",
     "saved": "2026-12-04",
     "readFrom": "The operator's own pages for the two tours on 3 Dec 2026, and its booking steps for both on 4 Dec 2026 (calendar, arrival times, guests and the price estimate). Nothing was added to a cart.",
     "decided": {
@@ -50,7 +50,7 @@
     "parish": "Hanover",
     "categories": ["tours", "water"],
     "tags": ["Hotel pickup included", "Book ahead and save"],
-    "facts": ["Bamboo rafting or river tubing", "Hotel pickup included", "Tuesday to Saturday"],
+    "facts": ["Bamboo rafting or river tubing", "Hotel pickup included", "Up to 40% off booking ahead"],
     "blurb": "Bamboo rafting and river tubing on the Great River at Lethe, an old banana plantation in the Hanover hills, with pickup from Montego Bay and Negril hotels included.",
     "card": "A bamboo raft or a tube down the Great River, then the gardens and a taste of country Jamaica.",
     "photos": [],
