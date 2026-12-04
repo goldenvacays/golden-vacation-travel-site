@@ -3621,6 +3621,22 @@
         {
           "file": "pgj-water-park.jpg",
           "alt": "The water park at Princess Grand Jamaica"
+        },
+        {
+          "file": "princess-dream-island.jpg",
+          "alt": "Dream Island, just off the beach at the two Princess resorts"
+        },
+        {
+          "file": "pgj-restaurant-pineapple.jpg",
+          "alt": "El Delirio restaurant at Princess Grand Jamaica"
+        },
+        {
+          "file": "pgj-restaurant-lanterns.jpg",
+          "alt": "Fusion 360 restaurant at Princess Grand Jamaica"
+        },
+        {
+          "file": "pgj-kids-club.jpg",
+          "alt": "The kids' club at Princess Grand Jamaica"
         }
       ],
       "panel": "pass",
@@ -3761,6 +3777,14 @@
         {
           "file": "psm-lobby.jpg",
           "alt": "The lobby at Princess Senses The Mangrove"
+        },
+        {
+          "file": "psm-restaurant-pearl.jpg",
+          "alt": "The Pearl restaurant at Princess Senses The Mangrove"
+        },
+        {
+          "file": "princess-dream-island.jpg",
+          "alt": "Dream Island, just off the beach at the two Princess resorts"
         }
       ],
       "panel": "pass",
