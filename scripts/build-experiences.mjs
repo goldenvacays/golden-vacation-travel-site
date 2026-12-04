@@ -984,7 +984,6 @@ ${nav(langPill(v.slug))}
       <h1 class="rf-name${v.name.length > 16 ? " rf-name-long" : ""}">${esc(v.name)}</h1>
       <p class="rf-area">${icon("pin", 16, 2)}${esc(whereText)}</p>
     </div>
-    <p class="rf-lead">${esc(noDash(v.blurb))}</p>
     <div class="rf-photos${side ? " rf-has-side" : ""}">
       <div class="rf-photo"><div class="rf-frame"><div class="hero-track" id="hero-track">${slides}</div>${dots}${arrows}</div>${tagPill}<span class="rf-drive" id="fact-hotel" hidden>${icon("car", 17, 2)}<span id="fact-hotel-t"></span></span></div>
       ${side ? `<div class="rf-side">${side}</div>` : ""}

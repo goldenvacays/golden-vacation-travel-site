@@ -65,7 +65,6 @@ body.reef{
 .rf-sticker>span{display:block;font-weight:500}
 .rf-name{position:relative;margin:6px 0 0;font-family:var(--serif);font-size:44px;line-height:1;font-weight:600;letter-spacing:-.035em;text-wrap:balance}
 .rf-area{clear:both;display:flex;align-items:center;gap:6px;margin:0;padding-top:12px;font-size:14px;font-weight:600;color:var(--mid)}
-.rf-lead{display:none}
 .rf-photos{grid-area:photo;position:relative;margin:18px 10px 0;min-width:0}
 .reef .rf-photo{position:relative;display:block;margin:0;padding:0;aspect-ratio:auto;border-radius:0;overflow:visible;background:none}
 .rf-frame{position:relative;border-radius:116px 26px 26px 26px;overflow:hidden;background:var(--ph)}
@@ -354,7 +353,7 @@ body.reef.has-bar{padding-bottom:0}
   .rf-c-all{display:none}
   .rf-c-home{display:inline}
   .rf-c-rest{display:flex;gap:9px;color:var(--muted)}
-  .rf-hg{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title photo" "lead photo" "facts photo";grid-template-rows:auto auto 1fr;column-gap:56px;margin-top:34px;align-items:start}
+  .rf-hg{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title photo" "facts photo";grid-template-rows:auto 1fr;column-gap:56px;margin-top:34px;align-items:start}
   .rf-title{margin:0;padding:0;--fs:min(calc(36.8vw / var(--em)),calc(530px / var(--em)));align-self:end}
   .rf-ring{right:auto;left:calc(var(--fs) * (var(--em) - .84));top:-48px}
   .rf-word{line-height:.9;background-size:auto,235% auto}
@@ -362,10 +361,9 @@ body.reef.has-bar{padding-bottom:0}
   .rf-name{margin-top:16px;font-size:clamp(44px,4.6vw,66px)}
   .rf-name-long{font-size:clamp(40px,3.9vw,56px)}
   .rf-area{gap:7px;padding-top:18px;font-size:15px}
-  .rf-lead{grid-area:lead;display:block;max-width:510px;margin:12px 0 0;font-size:18px;line-height:1.55;color:var(--muted)}
-  .rf-facts{display:grid;grid-template-columns:repeat(2,minmax(0,auto));justify-content:start;gap:11px 34px;padding:24px 0 0}
+  .rf-facts{display:grid;grid-template-columns:repeat(2,minmax(0,auto));justify-content:start;gap:11px 34px;padding:28px 0 0}
   .rf-facts li{font-size:15.5px}
-  .rf-photos{margin:0;grid-row:1 / span 3;align-self:center}
+  .rf-photos{margin:0;grid-row:1 / span 2;align-self:center}
   .rf-photos.rf-has-side{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:14px}
   .rf-frame{border-radius:176px 34px 34px 34px}
   .reef .hero-track{height:492px}
