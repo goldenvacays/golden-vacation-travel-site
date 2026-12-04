@@ -1028,7 +1028,7 @@ ${askHtml}
     <div class="ta-foot"><div class="ta-btns"><a class="btn btn-black btn-sm" id="ta-more" href="#" target="_blank" rel="noopener nofollow">${L("More on Tripadvisor")}${icon("arrow", 16)}</a><a class="btn btn-outline btn-sm" id="ta-write" href="#" target="_blank" rel="noopener nofollow" hidden>${L("Write a review")}</a></div><p>${L("Reviews are written by Tripadvisor travellers about the tour, not about us.")} <span id="ta-sample" hidden>${L("Sample data shown until the Tripadvisor key is in.")}</span></p></div>
   </div>
 </section>
-<div class="sticky-bar" id="sticky-bar"><div class="rf-bar"><div class="rf-bar-p"><b id="sticky-total">${usd(0)}</b><small id="sticky-sub">${L("per person")}</small></div><div class="rf-bar-d" id="rf-bar-d"><b></b><span></span></div><button type="button" class="rf-bar-btn" id="sticky-cta">${L("Continue")}</button></div></div>
+<div class="sticky-bar" id="sticky-bar"><div class="rf-bar"><div class="rf-bar-p"><b id="sticky-total"></b><small id="sticky-sub"></small></div><div class="rf-bar-d" id="rf-bar-d"><b></b><span></span></div><button type="button" class="rf-bar-btn" id="sticky-cta">${L("Continue")}</button></div></div>
 </main>
 ${footer()}
 </div>
