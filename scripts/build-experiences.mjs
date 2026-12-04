@@ -1485,9 +1485,33 @@ function passAudience(v) {
   ].filter(Boolean);
   return `<div class="rf-who"><div class="rf-who-t"><h2 class="rf-h3">Who it's for</h2><p>A day at ${esc(v.short)} without staying the night: the food, the drinks, the pools and the beach.</p></div><div class="rf-wg">${tiles.join("")}</div></div>`;
 }
+/* Day pass pages only (Hana, 4 Dec 2026): under "Who it's for", two ways to ask for the overnight rate at the same resort, one night or two.
+   No price is shown: the request goes to the team by email through the same form as a pass request, the guest gets a copy, and the team
+   replies with the rate. The script for it is the "stay" part of experiences.js. */
+function stayBlock(v) {
+  if (LANG !== "en" || !isResortPass(v)) return "";
+  const kids = !v.adultsOnly, at = esc(v.short || v.name);
+  const tile = (n, ic, title) => `<button type="button" class="rf-stay-b" data-nights="${n}" aria-pressed="false"><span class="rf-wi">${icon(ic, 22, 2)}</span><span class="rf-wx"><b>${title}</b><small>Ask for the rate</small></span>${icon("arrow", 18, 2.2)}</button>`;
+  const field = (id, label, attrs) => `<label class="rf-stay-fl"><span>${label}</span><input id="${id}" ${attrs}></label>`;
+  return `<div class="rf-stay" id="rf-stay">
+      <div class="rf-stay-t"><h2 class="rf-h3">Rather stay the night?</h2><p>Ask for the overnight rate at ${at}. One of our travel professionals replies within working hours.</p></div>
+      <div class="rf-wg rf-stay-o" role="group" aria-label="How many nights">${tile(1, "moon", "One night")}${tile(2, "bed", "Two nights")}</div>
+      <form class="rf-stay-f" id="rf-stay-f" hidden novalidate>
+        <div class="rf-stay-h"><b id="st-what">One night</b> at ${at}</div>
+        ${field("st-date", "Check-in date", 'type="date"')}
+        <div class="rf-stay-row">${field("st-adults", "Adults", 'type="number" min="1" max="12" value="2" inputmode="numeric"')}${kids ? field("st-children", "Children", 'type="number" min="0" max="8" value="0" inputmode="numeric"') : ""}</div>
+        ${field("st-name", "Your name", 'type="text" autocomplete="name"')}
+        ${field("st-email", "Email", 'type="email" autocomplete="email" inputmode="email"')}
+        ${field("st-phone", "WhatsApp or phone", 'type="tel" autocomplete="tel"')}
+        <div class="rf-stay-al" id="st-alert" role="alert" hidden></div>
+        <button type="submit" class="rf-btn-lime" id="st-send">Ask for the rate</button>
+        <div class="rf-stay-n">${kids ? "" : "Adults only, 18 years and older. "}We reply by email with the rate. Nothing is charged. <a href="#" id="st-wa">Prefer WhatsApp? Send it there instead.</a></div>
+      </form>
+    </div>`;
+}
 function stayingNearby(v) {
   if (isLounge(v)) return "";
-  if (isResortPass(v)) return passAudience(v);
+  if (isResortPass(v)) return passAudience(v) + stayBlock(v);
   const openish = (h) => /^(Open|New|Closing soon)$/.test(h.status);
   const all = RESORT_HOTELS.filter((h) => !samePlace(h, v)).map((h) => ({ h, min: driveMin(h, v) })).filter((r) => r.min != null).sort((a, b) => a.min - b.min || a.h.name.localeCompare(b.h.name));
   const pick = [...all.filter((r) => openish(r.h)), ...all.filter((r) => !openish(r.h))].slice(0, 6).sort((a, b) => a.min - b.min || a.h.name.localeCompare(b.h.name));

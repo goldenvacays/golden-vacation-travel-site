@@ -838,6 +838,82 @@
       });
     });
 
+    /* ---- day pass pages: ask for the overnight rate, one night or two. A request by email, like a pass request: the same form entry
+       (exp-enquiries, type "stay"), so the team gets its card and the guest a copy with a reference. No price is shown or sent. ---- */
+    var stay = $("#rf-stay", root);
+    if (stay) {
+      var stForm = $("#rf-stay-f", stay), stNights = 0, stBusy = false, stRef = "";
+      var stEl = { date: $("#st-date", stay), adults: $("#st-adults", stay), children: $("#st-children", stay), name: $("#st-name", stay), email: $("#st-email", stay), phone: $("#st-phone", stay), alert: $("#st-alert", stay), send: $("#st-send", stay), what: $("#st-what", stay) };
+      var stSay = function (msg, wa) {
+        stEl.alert.textContent = ""; stEl.alert.hidden = !msg; if (!msg) return;
+        stEl.alert.appendChild(document.createTextNode(msg + " "));
+        if (wa) { var a = document.createElement("a"); a.href = "#"; a.textContent = "Send by WhatsApp"; a.addEventListener("click", function (e) { e.preventDefault(); stWhatsApp(); }); stEl.alert.appendChild(a); }
+      };
+      var stNeed = function (field, msg) { if (!field.value.trim()) { field.focus(); throw new Error(msg); } };
+      /* the request as text: the same shape as a pass request, so the team's card and the guest's copy read it the same way */
+      var stRead = function (contact) {
+        stNeed(stEl.date, "Pick your check-in date first.");
+        if (stEl.date.value < todayISO()) { stEl.date.focus(); throw new Error("That date has passed. Pick another check-in date."); }
+        var a = parseInt(stEl.adults.value, 10), c = stEl.children ? parseInt(stEl.children.value, 10) || 0 : 0;
+        if (!(a >= 1)) { stEl.adults.focus(); throw new Error("How many adults are staying?"); }
+        if (contact) {
+          stNeed(stEl.name, "We need a name for the request."); stNeed(stEl.email, "We reply by email, so we need an address.");
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(stEl.email.value.trim())) { stEl.email.focus(); throw new Error("That email doesn't look right."); }
+          stNeed(stEl.phone, "A WhatsApp or phone number, in case we need to reach you quickly.");
+        }
+        if (!stRef) stRef = ref();
+        var nights = stNights === 2 ? "two nights" : "one night", when = "Date: " + longDate(stEl.date.value) + ", check-in, " + nights, guests = guestsLine(a, Math.max(0, c), ", "), nm = stEl.name.value.trim();
+        var lines = ["Golden Experiences request " + stRef, V.name, "Overnight stay, " + nights, when, "Guests: " + guests, "Total: rate on request"];
+        if (nm) lines.push("Name: " + nm);
+        lines.push("Sent from goldenvacays.com/experiences/" + V.slug);
+        return { text: lines.join("\n"), when: when, guests: guests, nights: nights };
+      };
+      var stBody = function (r, via) {
+        return new URLSearchParams({ "form-name": "exp-enquiries", ref: stRef, venue: V.name, product: "Overnight stay, " + r.nights, hours: "", rate: "", when: r.when, guests: r.guests, pickup: "", choice: "", cruise: "",
+          total: "Rate on request", hotel: "", page: location.pathname, name: stEl.name.value.trim(), email: stEl.email.value.trim(), phone: stEl.phone.value.trim(), ship: "", note: "", type: "stay", why: "", via: via, lang: LANG, message: r.text });
+      };
+      var stWhatsApp = function () {
+        try {
+          var r = stRead(false); stSay("");
+          track("exp_stay_request", { venue: V.slug, nights: stNights, code: stRef, via: "whatsapp" });
+          if (!PREVIEW) { try { fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: stBody(r, "whatsapp").toString(), keepalive: true }).catch(function () {}); } catch (e) {} }
+          if (!PREVIEW && window.GV_WA_EXIT) window.GV_WA_EXIT({ ref: stRef, where: "exp-stay", total: "", context: r.text });
+          window.open(waUrl(r.text), "_blank", "noopener");
+        } catch (e) { stSay(e.message); }
+      };
+      $$("[data-nights]", stay).forEach(function (b) {
+        b.addEventListener("click", function () {
+          stNights = +b.getAttribute("data-nights");
+          $$("[data-nights]", stay).forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+          stEl.what.textContent = stNights === 2 ? "Two nights" : "One night";
+          stEl.date.min = todayISO(); stForm.hidden = false; stSay("");
+          try { stEl.date.focus({ preventScroll: true }); } catch (e) { stEl.date.focus(); }
+          stForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          track("exp_stay_open", { venue: V.slug, nights: stNights });
+        });
+      });
+      $("#st-wa", stay).addEventListener("click", function (e) { e.preventDefault(); stWhatsApp(); });
+      stForm.addEventListener("input", function () { if (!stEl.alert.hidden) stSay(""); }); // a message about a field goes once they type again
+      stForm.addEventListener("submit", function (e) {
+        e.preventDefault(); if (stBusy) return;
+        var r; try { r = stRead(true); } catch (err) { stSay(err.message); return; }
+        stSay(""); track("exp_stay_request", { venue: V.slug, nights: stNights, code: stRef, via: "email" });
+        if (PREVIEW) { stSay("In the live site this sends the request to the team's inbox and emails the guest a copy with reference " + stRef + ". Nothing is charged."); return; }
+        stBusy = true; stEl.send.disabled = true; stEl.send.textContent = "Sending…";
+        fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: stBody(r, "email").toString() })
+          .then(function (res) {
+            if (!res.ok) throw new Error("not sent");
+            track("generate_lead", { lead_source: "experiences_stay", where: V.slug });
+            var box = document.createElement("div"), mail = stEl.email.value.trim(); box.className = "rf-stay-ok"; box.setAttribute("role", "status");
+            box.innerHTML = '<b>We have your request.</b><span>Your reference is <b class="r-ref"></b>. A copy is on its way to <b class="r-mail"></b>. One of our travel professionals replies within working hours with the rate. Nothing has been charged.</span>';
+            $(".r-ref", box).textContent = stRef; $(".r-mail", box).textContent = mail;
+            stForm.parentNode.replaceChild(box, stForm); $$("[data-nights]", stay).forEach(function (x) { x.disabled = true; });
+            box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          })
+          .catch(function () { stBusy = false; stEl.send.disabled = false; stEl.send.textContent = "Ask for the rate"; stSay("That didn't send. Check your connection and try again, or send the same request by WhatsApp.", true); });
+      });
+    }
+
     /* ---- build your day (venue.buildDay): tiles pick activities, we pick the package; the panel below does the rest ---- */
     var BDT = V.buildDay, bdBox = $("#bd", root);
     if (BDT && bdBox) {

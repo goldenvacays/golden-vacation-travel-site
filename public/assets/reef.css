@@ -814,3 +814,44 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
 .reef .bd-opt{border:1.5px solid var(--line)}
 .reef .bd-pick{background:#fff}
 .reef .bd-pick:hover{background:var(--acc);color:var(--ink)}
+/* day pass pages: "Rather stay the night?" under "Who it's for": two tiles, then a short form on a pale card */
+.rf-stay{margin:0 -10px}
+.rf-stay-t{margin:0 10px}
+.reef .rf-stay-b{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:13px;min-width:0;padding:9px 14px 9px 9px;border:1.5px solid rgba(255,255,255,.38);border-radius:36px 18px 18px 18px;color:#fff;cursor:pointer}
+.reef .rf-stay-b:hover{border-color:var(--acc)}
+.reef .rf-stay-b[aria-pressed="true"]{border-color:var(--acc);background:rgba(215,240,104,.14)}
+.reef .rf-stay-b:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.reef .rf-stay-b:disabled{opacity:.55;cursor:default}
+.rf-stay-b>svg{flex:none;margin-left:auto;color:var(--acc)}
+.rf-stay-f{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px;padding:20px 16px 16px;border-radius:26px;background:var(--card);color:var(--ink)}
+.rf-stay-f[hidden]{display:none}
+.rf-stay-h{padding:0 4px 2px;font-size:16px;line-height:1.4}
+.rf-stay-h b{font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:-.01em}
+.rf-stay-fl{display:block;padding:9px 14px 10px;border-radius:16px;background:#fff;cursor:text}
+.rf-stay-fl:focus-within{box-shadow:0 0 0 2px var(--deep)}
+.rf-stay-fl span{display:block;font-size:12.5px;line-height:1.4;font-weight:700;color:var(--muted)}
+.reef .rf-stay-fl input{display:block;box-sizing:border-box;width:100%;min-height:24px;height:auto;margin:1px 0 0;padding:0;border:0;outline:0;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-size:16px;line-height:1.4;font-weight:600;color:var(--ink)}
+.rf-stay-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+.rf-stay-al{padding:11px 14px;border-radius:14px;background:#FFF4E5;color:#7A5A0B;font-size:13.5px;line-height:1.45}
+.rf-stay-al[hidden]{display:none}
+.rf-stay-al a,.rf-stay-n a{color:inherit;font-weight:700;text-decoration:underline}
+.rf-stay-f .rf-btn-lime{width:100%;margin-top:2px;background:var(--deep);color:var(--acc)}
+.rf-stay-f .rf-btn-lime:hover{background:var(--inkd)}
+.rf-stay-f .rf-btn-lime:disabled{opacity:.6;cursor:default}
+.rf-stay-n{padding:0 4px;font-size:13px;line-height:1.5;color:var(--muted)}
+.rf-stay-ok{display:block;margin-top:12px;padding:20px 20px 22px;border-radius:26px;background:var(--acc);color:var(--ink);font-size:15px;line-height:1.5}
+.rf-stay-ok>b{display:block;margin-bottom:6px;font-family:var(--serif);font-size:24px;line-height:1.15;font-weight:600}
+@media (min-width:720px){
+  .rf-stay-o{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rf-stay-f,.rf-stay-ok{max-width:560px}
+}
+@media (min-width:1100px){
+  .rf-stay{display:contents}
+  .rf-stay-t{margin:0}
+  .rf-stay-t p{margin-top:16px}
+  .rf-stay-o{grid-column:2 / span 2;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;margin-top:4px}
+  .rf-stay-f,.rf-stay-ok{grid-column:2 / span 2;max-width:none;margin-top:-20px}
+  .rf-stay-f{grid-template-columns:repeat(2,minmax(0,1fr));padding:24px 22px 20px}
+  .rf-stay-h,.rf-stay-al,.rf-stay-f .rf-btn-lime,.rf-stay-n{grid-column:1 / -1}
+}
+

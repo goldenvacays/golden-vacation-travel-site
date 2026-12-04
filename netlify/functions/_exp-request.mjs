@@ -26,7 +26,7 @@ export function requestRows(f = {}) {
   const lines = String(f.message || "").split(/\n+/).map((s) => s.trim()).filter(Boolean);
   const whole = lines.length >= 4;
   const option = clip(whole ? lines[2] : [f.product, f.hours ? `(${f.hours})` : ""].filter(Boolean).join(" "), 160);
-  const label = { pass: es ? "Pase" : "Pass", flight: es ? "Sala" : "Lounge" }[f.type] || "Tour";
+  const label = { pass: es ? "Pase" : "Pass", flight: es ? "Sala" : "Lounge", stay: es ? "Estancia" : "Stay" }[f.type] || "Tour";
   const rows = option ? [[label, option]] : [];
   for (const l of whole ? lines.slice(3) : []) {
     if (/goldenvacays\.com\//i.test(l)) continue;
