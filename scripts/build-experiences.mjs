@@ -116,6 +116,7 @@ function esVenue(v) {
 const ICONS = {
   arrow: '<path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path>',
   pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path>',
   chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>',
   menu: '<path d="M3 12h18M3 6h18M3 18h18"></path>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path>',
@@ -695,12 +696,15 @@ function panel(v) {
      (picked on the hub, or arrived from a port page). Tours with a pickup picker take the port through that picker instead. */
   const cruisePick = isFlight || portPickups ? "" : `<div class="pf" id="pf-cruise-wrap" hidden><span class="pf-l">${L("Off a cruise ship?")}</span><div class="chip-row port-chips" id="pf-ports">${(X.ports || []).map((pt) => `<button type="button" class="chip chip-sm" data-port="${pt.slug}" aria-pressed="false">${esc(L(pt.name.replace(" cruise port", " port")))}</button>`).join("")}</div><p class="pf-hint">${L("Tell us your port and we only show what gets you back to the pier in time.")}</p></div>`;
   const aboard = v.panel === "flight" ? "" : `${cruisePick}<div class="pf" id="pf-aboard-wrap" hidden><span class="pf-l">${L("All-aboard time")}</span><div class="chip-row aboard-chips" id="pf-aboard">${[["", "Not sure"], ["960", "4:00pm"], ["1020", "5:00pm"], ["1080", "6:00pm"], ["1140", "7:00pm or later"]].map(([m, l]) => `<button type="button" class="chip chip-sm" data-aboard="${m}" aria-pressed="${m === "" ? "true" : "false"}">${L(l)}</button>`).join("")}</div><p class="pf-hint" id="ship-note"></p><button type="button" class="link-btn" id="ship-clear">${L("Not off a ship today? Clear this")}</button></div>`;
-  const contact = `<div class="pf pf-contact" id="pf-contact"${instant ? "" : " hidden"}><span class="pf-l">${L("Who's booking")}</span>
+  /* who's booking: asked on every path. A paid booking needs it for the confirmation, and a request goes to the team by email
+     with the guest's own copy, so it needs it too. The note box only shows on a request (the client decides). */
+  const contact = `<div class="pf pf-contact" id="pf-contact"><span class="pf-l">${L("Who's booking")}</span>
       <div class="pf two"><label class="pf-f"><span class="pf-in"><input type="text" id="pf-first" placeholder="${L("First name")}" autocomplete="given-name"></span></label><label class="pf-f"><span class="pf-in"><input type="text" id="pf-last" placeholder="${L("Last name")}" autocomplete="family-name"></span></label></div>
       <label class="pf-f"><span class="pf-in"><input type="email" id="pf-email" placeholder="${L("Email for the confirmation")}" autocomplete="email"></span></label>
       <label class="pf-f"><span class="pf-in"><input type="tel" id="pf-phone" placeholder="${L("WhatsApp or phone")}" autocomplete="tel"></span></label>
       <label class="pf-f" id="pf-ship-wrap"><span class="pf-in">${icon("ship", 18)}<input type="text" id="pf-ship" placeholder="${L("On a cruise? Ship name")}"></span></label>
-    </div>`;
+    </div>
+    <div class="pf pf-note" id="pf-note-wrap"${instant ? " hidden" : ""}><label class="pf-f"><span class="pf-l">${L("Anything we should know?")}</span><span class="pf-in pf-area"><textarea id="pf-note" rows="2" maxlength="600" placeholder="${L("A ride, a birthday, a question. Optional.")}"></textarea></span></label></div>`;
   /* two steps: first the booking itself with its total (the guest settles on that), then their details and the payment */
   return `<aside class="panel" id="panel" data-panel="${v.panel}" data-booking="${v.booking}">
     <div class="panel-head">${kicker(L(instant ? "Book on the spot" : v.booking === "request" ? "Request a date" : "Send an enquiry"))}<div class="panel-total"><b id="total-lead">${usd(0)}</b><small id="total-sub"></small></div><p class="panel-caption" id="total-caption"></p></div>
@@ -721,10 +725,9 @@ function panel(v) {
       <div class="sum" id="sum"></div>
       ${contact}
       ${/^jamwest/.test(v.slug) ? `<div class="pf pay-when" id="pay-when" hidden><span class="pf-l">${L("How you'd like to pay")}</span><div class="pw-opts" role="radiogroup" aria-label="${L("How you'd like to pay")}"><label class="pw"><input type="radio" name="paywhen" value="card" checked><span><b>${L("Card now")}</b><small>${L("On the secure card page")}</small></span></label><label class="pw"><input type="radio" name="paywhen" value="arrival"><span><b>${L("Pay on arrival")}</b><small>${L("Nothing charged now")}</small></span></label></div></div>` : ""}
-      <div class="pf pf-preview" id="pf-preview"${instant ? " hidden" : ""}><span class="pf-l">${L("This is what we'll get")}</span><pre id="msg-preview"></pre></div>
-      <button class="btn btn-black btn-lg btn-full" type="submit" id="cta">${instant ? icon("card", 18) : icon("chat", 18)}<span id="cta-label">${cta}</span></button>
+      <button class="btn btn-black btn-lg btn-full" type="submit" id="cta">${instant ? icon("card", 18) : icon("mail", 18)}<span id="cta-label">${cta}</span></button>
       <p class="pf-sub" id="cta-sub">${ctaSub}</p>
-      <p class="pf-alt" id="cta-alt"${instant ? "" : " hidden"}>${L("Rather talk to a person first?")} <a href="#" id="cta-wa">${L("Send this as a WhatsApp request instead")}</a>.</p>
+      <p class="pf-alt" id="cta-alt"><span id="cta-alt-q">${L(instant ? "Rather talk to a person first?" : "Prefer WhatsApp?")}</span> <a href="#" id="cta-wa">${L("Send this as a WhatsApp request instead")}</a>.</p>
       <p class="pf-fine">${L("Nothing is charged until you see the total. Tax and service included. A person reads every request.")}</p>
       </div>
     </form>
@@ -1323,7 +1326,7 @@ ${nav()}
     <div class="bk-btns">${btn("Message us on WhatsApp", wa("Hi Golden Vacation! I've just booked an experience on your website and I have a question. Ref "), "outline", "", "chat", ' id="bk-wa"')}${btn("Back to experiences", `${BASE}/`, "black")}</div>
   </div>
   <form name="exp-bookings" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="text" name="bot-field"><input type="text" name="ref"><input type="text" name="venue"><input type="text" name="product"><input type="text" name="when"><input type="text" name="guests"><input type="text" name="pickup"><input type="text" name="customer"><input type="email" name="email"><input type="text" name="phone"><input type="text" name="total"><input type="text" name="status"><input type="text" name="order"><input type="text" name="note"></form>
-  <form name="exp-enquiries" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="text" name="bot-field"><input type="text" name="ref"><input type="text" name="venue"><input type="text" name="product"><input type="text" name="rate"><input type="text" name="when"><input type="text" name="guests"><input type="text" name="pickup"><input type="text" name="total"><input type="text" name="hotel"><input type="text" name="page"><textarea name="message"></textarea></form>
+  <form name="exp-enquiries" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="text" name="bot-field"><input type="text" name="ref"><input type="text" name="venue"><input type="text" name="product"><input type="text" name="hours"><input type="text" name="rate"><input type="text" name="when"><input type="text" name="guests"><input type="text" name="pickup"><input type="text" name="total"><input type="text" name="hotel"><input type="text" name="page"><input type="text" name="name"><input type="email" name="email"><input type="text" name="phone"><input type="text" name="ship"><input type="text" name="choice"><input type="text" name="cruise"><input type="text" name="type"><input type="text" name="why"><input type="text" name="via"><input type="text" name="lang"><textarea name="note"></textarea><textarea name="message"></textarea></form>
   <form name="exp-alerts" data-netlify="true" hidden><input type="text" name="ref"><input type="text" name="venue"><input type="text" name="product"><input type="text" name="when"><input type="text" name="customer"><input type="text" name="total"><input type="text" name="error"></form>
 </main>
 ${footer()}
