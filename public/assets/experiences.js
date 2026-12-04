@@ -187,8 +187,8 @@
     (X.venues || []).forEach(function (v) { VEN[v.slug] = v; });
     var cards = $$(".ecard", groupsBox), homes = cards.map(function (c) { return { card: c, grid: c.parentNode }; });
     var near = $("#eh-near", root), empty = $("#vempty", root), mode = $("#hotel-note", root), modeT = $(".eh-mode-t", root);
-    var band = { b30: $('[data-band="30"] .eh-grid', near), b60: $('[data-band="60"] .eh-grid', near), far: $('[data-band="far"] .eh-grid', near) };
-    var farT = $(".eh-far-t", near), nearLink = $("#eh-near-link", root);
+    var band = { b30: $('[data-band="30"] .eh-grid', near), b60: $('[data-band="60"] .eh-grid', near), far: $('[data-band="far"] .eh-grid', near), pass: $('[data-band="pass"] .eh-grid', near) };
+    var farT = $('[data-band="far"] .eh-far-t', near), passT = $('[data-band="pass"] .eh-far-t', near), passFold = $('[data-band="pass"] details', near), nearLink = $("#eh-near-link", root);
     var hIn = $("#hotel-in", root), hList = $("#hotel-list", root), hClear = $("#hotel-clear", root);
     var state = { cat: "all", local: false }, hotel = null, cursor = -1;
     function cap1(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
@@ -210,16 +210,22 @@
     function filterCards() {
       var shown = 0;
       cards.forEach(function (c) {
-        var ok = (state.cat === "all" || (c.getAttribute("data-cats") || "").split(" ").indexOf(state.cat) >= 0) && (!state.local || (c.getAttribute("data-doors") || "").split(" ").indexOf("locals") >= 0);
+        var ok = !c._own && (state.cat === "all" || (c.getAttribute("data-cats") || "").split(" ").indexOf(state.cat) >= 0) && (!state.local || (c.getAttribute("data-doors") || "").split(" ").indexOf("locals") >= 0);
         c.hidden = !ok; if (ok) shown++;
       });
+      groupsBox.classList.toggle("eh-filtered", state.cat !== "all" || state.local); /* a tab or "I live in Jamaica" is on: on phones every match shows, none waits behind "See all" */
       $$(".eh-group", groupsBox).forEach(function (g) { g.hidden = !$$(".ecard", g).some(function (c) { return !c.hidden; }); });
       $$(".eh-band", near).forEach(function (b) { b.hidden = !$$(".ecard", b).some(function (c) { return !c.hidden; }); });
       if (farT) { var n = $$(".ecard", band.far).filter(function (c) { return !c.hidden; }).length; farT.textContent = hotel && hotel.port ? n + " more, a long day or not on a ship day" : n + " more further away"; }
+      /* a guest at an all-inclusive: the day passes at other resorts wait in their own fold, open when they ask for day passes */
+      if (passT && band.pass) { var np = $$(".ecard", band.pass).filter(function (c) { return !c.hidden; }).length; passT.textContent = np === 1 ? "1 day pass at another resort" : np + " day passes at other resorts"; if (passFold) passFold.open = state.cat === "passes"; }
       if (empty) empty.hidden = shown > 0;
       $$(".eh-tabs [data-cat]", root).forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-cat") === state.cat ? "true" : "false"); });
     }
     function layout() {
+      /* someone staying at an all-inclusive rarely buys a day pass at another one: for them the tours lead, those passes go last in a fold, and their own resort's pass isn't offered */
+      var allInc = !!hotel && hotel.resort && !hotel.port && !!band.pass;
+      cards.forEach(function (c) { c._own = allInc && c.getAttribute("data-at") === hotel.slug; });
       if (!hotel) {
         homes.forEach(function (h) { h.grid.appendChild(h.card); });
         $$(".eh-port", groupsBox).forEach(function (p) { p.parentNode.appendChild(p); });
@@ -232,7 +238,7 @@
           if (t) { t.hidden = m == null && tier === "ok"; t.textContent = tier === "no" ? "Not on a ship day" : tier === "ask" ? "Long day, ask us" : cap1(driveLabel(m)); }
           return { c: c, m: m == null ? 9999 : m, tier: tier };
         }).sort(function (a, b) { return (a.tier === "no") - (b.tier === "no") || a.m - b.m; });
-        rows.forEach(function (r) { (r.tier === "ok" && r.m <= 30 ? band.b30 : r.tier === "ok" && r.m <= 60 ? band.b60 : band.far).appendChild(r.c); });
+        rows.forEach(function (r) { (allInc && r.c.getAttribute("data-rp") === "1" ? band.pass : r.tier === "ok" && r.m <= 30 ? band.b30 : r.tier === "ok" && r.m <= 60 ? band.b60 : band.far).appendChild(r.c); });
         var t30 = $('[data-band="30"] h3', near), t60 = $('[data-band="60"] h3', near);
         if (t30) t30.textContent = hotel.port ? "30 min or less from the pier" : "30 min or less";
         if (t60) t60.textContent = hotel.port ? "Within the hour, still a ship day" : "Within the hour";

@@ -472,15 +472,20 @@ const HUB_GROUPS = [
 const HUB_TABS = [["all", "All", "grid"], ["passes", "Day passes", "ticket"], ["tours", "Tours and adventure", "bolt"], ["water", "On the water", "wave"], ["night", "Evenings", "moon"], ["family", "Family days", "users"]];
 const BOOK_LINE = { instant: ["bolt", "Book now, confirmed straight away"], request: ["clock", "We confirm the date first"], enquiry: ["chat", "We reply first, then you book"] };
 const isDayOut = (v) => v.panel !== "flight";
+/* a day pass at an all-inclusive resort (resortPass in the data), as against a park's own pass. Hana, Dec 2026: these sell to locals,
+   cruise passengers and guests at villas, B&Bs and room-only hotels. A guest at an all-inclusive rarely buys one, and nobody adds a
+   second pass to a pass. So: no pass under "Often booked with this" on a pass page, and tours lead for guests at an all-inclusive. */
+const isResortPass = (v) => !!v && v.panel === "pass" && v.resortPass === true;
 function pickDefault(v) {
   const pk = (v.pickups || []).filter((p) => p.key !== "own");
   if (!pk.length) return ["no", "No pickup, ask us for a ride"];
   return [pk.some((p) => !p.add && !p.request) ? "yes" : "add", v.pickupShort || "Pickup on request"];
 }
 function hubCard(v, more = false) {
+  const own = isResortPass(v) ? RESORT_HOTELS.find((h) => samePlace(h, v)) : null; // the resort this pass is at: its own guests aren't shown it
   const fp = fromPrice(v), href = `${BASE}/${v.slug}`, [bi, bt] = BOOK_LINE[v.booking] || BOOK_LINE.request, [pk, pt] = pickDefault(v), ta = taKey(v);
   const price = fp ? `<span class="ecard-p"><small>${fp.same ? "Per person" : "From"}</small><b>${fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)}</b></span>` : `<span class="ecard-p"><b>On request</b></span>`;
-  return `<article class="ecard${more ? " eh-more" : ""}" data-slug="${v.slug}" data-cats="${esc(v.categories.join(" "))}" data-area="${v.area}" data-doors="${esc((v.doors || []).join(" "))}" data-booking="${v.booking}">
+  return `<article class="ecard${more ? " eh-more" : ""}" data-slug="${v.slug}" data-cats="${esc(v.categories.join(" "))}" data-area="${v.area}" data-doors="${esc((v.doors || []).join(" "))}" data-booking="${v.booking}"${isResortPass(v) ? ` data-rp="1"${own ? ` data-at="${own.slug}"` : ""}` : ""}>
       <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="tag tag-gold ecard-top">Most booked</span>` : ""}<span class="tag drive-tag ecard-drive" hidden></span></a>
       <h3 class="hh"><a href="${href}">${esc(v.name)}</a></h3>
       <p class="ecard-b">${esc(noDash(v.card))}</p>
@@ -589,6 +594,7 @@ ${nav()}
     <section class="eh-band" data-band="30"><div class="eh-group-h"><h3 class="hh">30 min or less</h3><span class="eh-group-s">Easy for a morning or an afternoon.</span></div><div class="eh-grid eh-grid-2"></div></section>
     <section class="eh-band" data-band="60"><div class="eh-group-h"><h3 class="hh">Within the hour</h3><span class="eh-group-s">A short drive, then the whole day or evening there.</span></div><div class="eh-grid"></div></section>
     <section class="eh-band" data-band="far"><details class="eh-far"><summary><span class="eh-far-t"></span><span class="eh-far-s">Show${icon("chev", 18, 2.6)}</span></summary><div class="eh-grid"></div></details></section>
+    <section class="eh-band" data-band="pass"><details class="eh-far"><summary><span class="eh-far-t"></span><span class="eh-far-s">Show${icon("chev", 18, 2.6)}</span></summary><div class="eh-grid"></div></details></section>
     <a class="eh-near-link" id="eh-near-link" href="${BASE}/"><span class="eh-near-i">${icon("pin", 22)}</span><span class="eh-near-t"><b></b><small>The map, airport pickup prices and the resorts next door</small></span>${icon("arrow", 20, 2.4)}</a>
   </div>
   <div class="empty" id="vempty" hidden>
@@ -778,7 +784,7 @@ function venuePage(v) {
     return `${g.label ? `<div class="op-group"><b>${esc(g.label)}</b><small>${esc(noDash(g.sub))}</small></div>` : ""}${rows}`;
   }).join("\n");
   const enquiries = v.enquiries ? `<div class="enq"><div class="enq-t">${kicker(L("Price on request"))}<b class="hh">${esc(v.enquiries.title)}</b><p>${esc(v.enquiries.sub)}</p></div><ul class="enq-list">${v.enquiries.items.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(noDash(d))}</span></li>`).join("")}</ul>${btn(v.enquiries.cta, wa(LANG === "es" && v.enquiries.wa ? v.enquiries.wa : `Hi Golden Vacation! I'm interested in ${v.enquiries.title.toLowerCase()} at ${v.name}. Ref GV-EXP-ENQ`), "outline", "", "chat")}</div>` : "";
-  const often = (v.often || []).map((o) => { const t = venueBySlug[o.slug]; const fp = fromPrice(t); return `<a class="pair" href="${venueHref(t.slug)}"><span class="pair-img">${pic(small(t.photos[0].file), t.photos[0].alt)}</span><span class="pair-t"><b>${esc(t.name)}</b><small>${esc(o.why)}</small></span><span class="pair-p">${fp && fp.usd != null ? dual(fp.usd) : fp && fp.jmd ? jmd(fp.jmd) : ""}</span>${icon("arrow", 18, 2.4)}</a>`; }).join("");
+  const often = (v.often || []).filter((o) => !(isResortPass(v) && isResortPass(venueBySlug[o.slug]))).map((o) => { const t = venueBySlug[o.slug]; const fp = fromPrice(t); return `<a class="pair" href="${venueHref(t.slug)}"><span class="pair-img">${pic(small(t.photos[0].file), t.photos[0].alt)}</span><span class="pair-t"><b>${esc(t.name)}</b><small>${esc(o.why)}</small></span><span class="pair-p">${fp && fp.usd != null ? dual(fp.usd) : fp && fp.jmd ? jmd(fp.jmd) : ""}</span>${icon("arrow", 18, 2.4)}</a>`; }).join("");
   const facts = [
     [ICONS.pin ? "pin" : "pin", `${areaName(v.area)} · ${v.parish}`],
     ["bolt", L(v.booking === "instant" ? (v.rates ? "Visitor rate: booked and paid on the spot" : "Booked and paid on the spot") : v.booking === "request" ? "We confirm availability, then you pay" : "We reply, confirm, then send a card link")],
@@ -1073,7 +1079,7 @@ function bandHtml(b, h, who, ask) {
       <span class="nr-row-t"><b>${esc(v.name)}</b><small>${esc(noDash(v.card))}</small></span>
       <span class="nr-row-d">${icon("clock", 15)}${esc(r.note || cap(driveLabel(r.min)))}</span>
       <span class="nr-row-p"><span><small>${fp && !fp.same ? "From" : "Per person"}</small><b>${fp ? (fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)) : "On request"}</b></span>${icon("arrow", 18, 2.4)}</span>
-    </a>`; }).join("\n")}</div>`;
+    </a>`; }).join("\n")}${b.more ? `\n<a class="nr-row" href="${b.more.href}"><span class="nr-row-t"><b>${esc(b.more.text)}</b><small>${esc(b.more.sub)}</small></span><span class="nr-row-p">${icon("arrow", 18, 2.4)}</span></a>` : ""}</div>`;
   }
   return `<section class="nr-band" id="${b.id}" aria-labelledby="${b.id}-h">
   <div class="nr-rail"><span class="hh" aria-hidden="true">${esc(b.big)}</span><p>${esc(b.sub)}</p></div>
@@ -1140,12 +1146,18 @@ const clip = (parts, tail, max = 155) => { const p = [...parts]; let s = `${p.jo
 
 function nearPage(h0) {
   const r = RES_BY_NAME[h0.name], h = { ...h0, name: disp(h0.name) };
-  const rows = daysOut(h);
+  /* every near page that isn't a cruise port is an all-inclusive resort's: its guests get the tours first and the passes last */
+  const everything = daysOut(h), passRows = h.port ? [] : everything.filter((x) => isResortPass(x.v));
+  const rows = h.port ? everything : everything.filter((x) => !isResortPass(x.v));
   const area = AREA_BY_REGION[h.region];
   const who = h.name;
   const ask = wa(h.port ? `Hi Golden Vacation! We're in port at ${h.name} for the day and we need a ride. Ref GV-EXP-PORT` : `Hi Golden Vacation! We're staying at ${h.name} and we need a ride to a day out. Ref GV-EXP-NEAR`);
   const waPlan = wa(h.port ? `Hi Golden Vacation! We're in port at ${h.name} for the day and we'd like a day out. Ref GV-EXP-PORT` : `Hi Golden Vacation! We're staying at ${h.name} and we'd like to add a day out. Ref GV-EXP-NEAR`);
   const bands = bandsFor(h, rows, h.name);
+  /* the passes within the hour (the nearest three when there are fewer), and one row through to the rest on the hub */
+  const closePasses = passRows.filter((x) => x.min <= 60), shownPasses = closePasses.length >= 3 ? closePasses : passRows.slice(0, 3);
+  if (shownPasses.length) bands.push({ id: "day-passes", chip: "Day passes", big: "Day pass", sub: `at another resort, nearest first. For a change of scene, or to join friends who are staying there.`, kind: "rows", rows: shownPasses,
+    more: passRows.length > shownPasses.length ? { href: `${BASE}/?hotel=${h.slug}&cat=passes`, text: `All ${passRows.length} day passes`, sub: `Sorted by drive time from ${h.name}` } : null });
   const air = h.port ? [] : airportRows(h);
   const transfersHref = onTransfers(h) ? `/transfers/?hotel=${h.slug}` : "/transfers/";
   const hasPick = rows.some((x) => pickupOf(x.v, h));
@@ -1184,7 +1196,7 @@ function nearPage(h0) {
   const crumbsArea = area ? [{ "@type": "ListItem", position: 3, name: cap(area.name), item: `${S.origin}${BASE}/area/${area.slug}` }] : [];
   const jsonld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Golden Vacation & Travel", item: S.origin }, { "@type": "ListItem", position: 2, name: "Golden Experiences", item: `${S.origin}${BASE}/` }, ...crumbsArea, { "@type": "ListItem", position: 3 + crumbsArea.length, name: `${h.port ? "From" : "Near"} ${h.name}`, item: `${S.origin}${BASE}/near/${h.slug}` }] },
-    { "@context": "https://schema.org", "@type": "ItemList", name: `Things to do ${h.port ? "from" : "near"} ${h.name}`, itemListElement: (h.port ? fits : rows).map(({ v }, i) => ({ "@type": "ListItem", position: i + 1, name: v.name, url: `${S.origin}${BASE}/${v.slug}` })) },
+    { "@context": "https://schema.org", "@type": "ItemList", name: `Things to do ${h.port ? "from" : "near"} ${h.name}`, itemListElement: (h.port ? fits : rows.concat(passRows)).map(({ v }, i) => ({ "@type": "ListItem", position: i + 1, name: v.name, url: `${S.origin}${BASE}/${v.slug}` })) },
     faqLd(qs),
   ];
   const hero = (A || rows[0] || { v: X.venues[0] }).v.photos[0];
@@ -1299,8 +1311,24 @@ function hubDirectory() {
   <div class="eh-dir-list">${blocks}${ports}${smalls}</div>
 </section>`;
 }
+/* a resort day pass points at the three kinds of guest who book one, never at the all-inclusive resorts around it */
+function passAudience(v) {
+  const region = { trelawny: "falmouth" }[v.area] || v.area, area = AREA_BY_REGION[region];
+  const port = portsThatWork(v).filter((r) => r.min <= 60)[0];
+  const tile = (href, ic, title, sub) => `<a href="${href}"><span><b>${esc(title)}</b><small>${icon(ic, 14)}${esc(sub)}</small></span>${icon("arrow", 17, 2.4)}</a>`;
+  const tiles = [
+    tile(`${BASE}/?cat=passes#locals`, "home", "Living in Jamaica", "Day passes in J$"),
+    port ? tile(`${BASE}/near/${port.pt.slug}`, "ship", `Off a ship at ${port.pt.name.replace(/ cruise port$/, "")}`, `${cap(driveLabel(port.min))} from the pier`) : "",
+    area ? tile(`${BASE}/area/${area.slug}`, "pin", "In a villa, B&B or room-only hotel", "Everything near you") : "",
+  ].filter(Boolean);
+  return `<div class="nr-stay">
+      <div class="nr-stay-h"><div><h2 class="hh">Who it's for</h2><p>A day at ${esc(v.short)} without staying the night: the food, the drinks, the pools and the beach.</p></div></div>
+      <div class="nr-stay-g">${tiles.join("")}</div>
+    </div>`;
+}
 function stayingNearby(v) {
   if (isLounge(v)) return "";
+  if (isResortPass(v)) return passAudience(v);
   const openish = (h) => /^(Open|New|Closing soon)$/.test(h.status);
   const all = RESORT_HOTELS.filter((h) => !samePlace(h, v)).map((h) => ({ h, min: driveMin(h, v) })).filter((r) => r.min != null).sort((a, b) => a.min - b.min || a.h.name.localeCompare(b.h.name));
   const pick = [...all.filter((r) => openish(r.h)), ...all.filter((r) => !openish(r.h))].slice(0, 6).sort((a, b) => a.min - b.min || a.h.name.localeCompare(b.h.name));

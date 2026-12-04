@@ -2069,6 +2069,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -2126,12 +2127,6 @@
           "visitor": {
             "usd": 167
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "ocean-coral-spring",
-          "why": "The family one next door, with a child rate"
         }
       ],
       "lat": 18.472,
@@ -2222,6 +2217,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -2280,12 +2276,6 @@
             "usd": 155,
             "usdChild": 78
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "ocean-eden-bay",
-          "why": "The adults-only one next door"
         }
       ],
       "lat": 18.472,
@@ -2371,6 +2361,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "enquiry",
       "doors": [
         "stay",
@@ -2430,12 +2421,6 @@
             "usd": 254
           },
           "perParty": 2
-        }
-      ],
-      "often": [
-        {
-          "slug": "joia-rose-hall",
-          "why": "The adults-only one, with a night pass"
         }
       ],
       "lat": 18.52,
@@ -2521,6 +2506,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "enquiry",
       "doors": [
         "stay",
@@ -2579,12 +2565,6 @@
             "usd": 319
           },
           "perParty": 2
-        }
-      ],
-      "often": [
-        {
-          "slug": "iberostar-waves-rose-hall",
-          "why": "The lower-priced one next door"
         }
       ],
       "lat": 18.52,
@@ -2674,6 +2654,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "enquiry",
       "doors": [
         "stay",
@@ -2746,12 +2727,6 @@
         ],
         "cta": "Ask about a dinner"
       },
-      "often": [
-        {
-          "slug": "ocean-eden-bay",
-          "why": "The other adults-only evening, to 2am"
-        }
-      ],
       "lat": 18.52,
       "lng": -77.8,
       "drive": {
@@ -2826,11 +2801,40 @@
       "card": "All-inclusive day pass near Falmouth. Family friendly, children half price.",
       "photos": [
         {
+          "file": "rbw-aerial.jpg",
+          "alt": "Royalton Blue Waters, its pools and beach from above"
+        },
+        {
+          "file": "rbw-infinity-pool.jpg",
+          "alt": "The infinity pool at Royalton Blue Waters"
+        },
+        {
           "file": "rbw-water-park.jpg",
           "alt": "The water park at Royalton Blue Waters"
+        },
+        {
+          "file": "rbw-lazy-river.jpg",
+          "alt": "The lazy river at Royalton Blue Waters"
+        },
+        {
+          "file": "rbw-swim-up-bar.jpg",
+          "alt": "The swim-up bar at Royalton Blue Waters"
+        },
+        {
+          "file": "rbw-beach-terrace.jpg",
+          "alt": "A terrace by the beach at Royalton Blue Waters"
+        },
+        {
+          "file": "rbw-buffet.jpg",
+          "alt": "The buffet at Royalton Blue Waters"
+        },
+        {
+          "file": "rbw-lobby.jpg",
+          "alt": "The lobby at Royalton Blue Waters"
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -2868,12 +2872,6 @@
             "usd": 144,
             "usdChild": 72
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "ocean-coral-spring",
-          "why": "Another family friendly pass close by, day or evening"
         }
       ],
       "lat": 18.483,
@@ -2950,11 +2948,40 @@
       "card": "All-inclusive day pass on the beach in Negril. Family friendly, children half price.",
       "photos": [
         {
-          "file": "rneg-beach-dusk.jpg",
-          "alt": "The beach at Royalton Negril at dusk"
+          "file": "rneg-aerial.jpg",
+          "alt": "Royalton Negril, its beach and lagoon from above"
+        },
+        {
+          "file": "rneg-beach.jpg",
+          "alt": "The beach at Royalton Negril"
+        },
+        {
+          "file": "rneg-pool.jpg",
+          "alt": "Loungers by the pool at Royalton Negril"
+        },
+        {
+          "file": "rneg-splash-park.jpg",
+          "alt": "The children's splash park at Royalton Negril"
+        },
+        {
+          "file": "rneg-sea-terrace.jpg",
+          "alt": "A restaurant terrace by the sea at Royalton Negril"
+        },
+        {
+          "file": "rneg-beach-bar.jpg",
+          "alt": "The open-air bar by the beach at Royalton Negril"
+        },
+        {
+          "file": "rneg-buffet.jpg",
+          "alt": "The buffet at Royalton Negril"
+        },
+        {
+          "file": "rneg-lobby-bar.jpg",
+          "alt": "The lobby bar at Royalton Negril"
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -2992,12 +3019,6 @@
             "usd": 144,
             "usdChild": 72
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "jamwest-catamaran",
-          "why": "The sunset sail from Negril"
         }
       ],
       "lat": 18.341,
@@ -3079,6 +3100,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -3127,12 +3149,6 @@
           "visitor": {
             "usd": 288
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "couples-swept-away",
-          "why": "The other Couples in Negril, on Seven Mile Beach"
         }
       ],
       "lat": 18.343,
@@ -3214,6 +3230,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -3262,12 +3279,6 @@
           "visitor": {
             "usd": 288
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "couples-negril",
-          "why": "The other Couples in Negril, on Bloody Bay"
         }
       ],
       "lat": 18.31,
@@ -3349,6 +3360,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -3397,12 +3409,6 @@
           "visitor": {
             "usd": 288
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "couples-sans-souci",
-          "why": "The other Couples near Ocho Rios"
         }
       ],
       "lat": 18.42,
@@ -3484,6 +3490,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -3532,12 +3539,6 @@
           "visitor": {
             "usd": 288
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "couples-tower-isle",
-          "why": "The other Couples near Ocho Rios"
         }
       ],
       "lat": 18.417,
@@ -3640,6 +3641,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -3689,12 +3691,6 @@
             "usd": 168,
             "usdChild": 84
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "princess-senses-the-mangrove",
-          "why": "The adults-only one next door"
         }
       ],
       "lat": 18.41,
@@ -3788,6 +3784,7 @@
         }
       ],
       "panel": "pass",
+      "resortPass": true,
       "booking": "request",
       "doors": [
         "stay",
@@ -3836,12 +3833,6 @@
           "visitor": {
             "usd": 180
           }
-        }
-      ],
-      "often": [
-        {
-          "slug": "princess-grand-jamaica",
-          "why": "The family friendly one next door, with a child rate"
         }
       ],
       "lat": 18.412,
