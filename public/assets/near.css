@@ -329,6 +329,9 @@ a.nr-hotel:hover { color: #fff; background: rgba(255,255,255,.15); }
 .eh-all { margin-left: auto; min-height: 40px; padding: 0 2px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .eh-grid { display: flex; flex-direction: column; }
 .eh-group:not(.open) .eh-more { display: none; }
+/* a tab or "I live in Jamaica" is on: every match shows, none waits behind "See all" */
+.eh-filtered .eh-group:not(.open) .eh-more { display: flex; }
+.eh-filtered .eh-all { display: none; }
 
 .ecard { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); min-width: 0; }
 .eh-grid > .ecard:first-child { border-top: 0; }

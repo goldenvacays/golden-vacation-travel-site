@@ -14,7 +14,7 @@ export const handler = async (event) => {
   const venue = findVenue(b.slug), product = findProduct(venue, b.product);
   if (!venue || !product) return json(404, { error: "Unknown product" });
   if (!/^jamwest/.test(venue.slug)) return json(400, { error: "Pay on arrival is only for the JamWest tours." });
-  if (venue.booking !== "instant" || !product.visitor || product.request || !isLive(product)) return json(400, { error: "This one is booked by WhatsApp, not on the spot." });
+  if (venue.booking !== "instant" || !product.visitor || product.request || !isLive(product)) return json(400, { error: "This one is booked by request, not on the spot." });
   const prob = dateProblem(venue, product, b.date, undefined, b.children);
   if (prob) return json(400, { error: prob });
   const daysOut = Math.round((Date.parse(`${b.date}T00:00:00Z`) - Date.parse(`${todayJamaica()}T00:00:00Z`)) / 864e5);
