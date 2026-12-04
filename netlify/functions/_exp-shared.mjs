@@ -49,8 +49,20 @@ export function earlyOff(venue, iso, today = todayJamaica()) {
 /* one person's price with the saving off, in cents, rounded to the cent: US$76.30 at 25% off is US$57.23 */
 export const lessCents = (usdPrice, off) => Math.round((Math.round(usdPrice * 100) * (100 - off)) / 100);
 
-/* server-side price: visitor rate only (that is the only rate paid on the site) */
-export function visitorTotal(venue, product, adults, children, pickupKey, date = "", today = todayJamaica()) {
+/* an add-on (venue.addOn: { product, label, with }): one more activity on the same booking and the same payment, priced per person
+   on top of the option it goes with, at its own option's visitor price (the push kart on a JamWest tour or combo).
+   Null when the venue has none by that id, when it doesn't go with this option, or when its own option has ended.
+   The browser adds it up the same way in experiences.js: keep the two in step. */
+export function addOnFor(venue, product, id, today = todayJamaica()) {
+  const a = venue && venue.addOn;
+  if (!a || !id || a.product !== id || !product || product.perParty || !(a.with || []).includes(product.id)) return null;
+  const p = findProduct(venue, a.product);
+  if (!p || !p.visitor || !isLive(p, today)) return null;
+  return { id: p.id, label: a.label || p.name, visitor: p.visitor };
+}
+
+/* server-side price: visitor rate only (that is the only rate paid on the site). addOn is what addOnFor returned, or nothing. */
+export function visitorTotal(venue, product, adults, children, pickupKey, date = "", today = todayJamaica(), addOn = null) {
   if (!product.visitor) return null;
   const a = Math.max(1, Math.min(16, Number(adults) || 0)); // parties above 16 go by email
   const c = Math.max(0, Math.min(16, Number(children) || 0));
@@ -61,12 +73,16 @@ export function visitorTotal(venue, product, adults, children, pickupKey, date =
   const addC = pk ? (pk.addChild != null ? pk.addChild : add) : 0;
   if (c > 0 && product.visitor.usdChild == null) return { error: "Children on this one are priced by a person. Send it as a request." };
   if (c > 0 && venue.adultsOnly) return { error: "Adults only at this venue." };
-  const regular = a * (product.visitor.usd + add) + (c > 0 ? c * (product.visitor.usdChild + addC) : 0); // no usdChild => 0 * NaN, so only price children when there are any
+  /* an add-on goes on at its own full price for everyone in the party, whatever the early booking saving */
+  if (addOn && c > 0 && addOn.visitor.usdChild == null) return { error: "Children on this one are priced by a person. Send it as a request." };
+  const extra = addOn ? a * addOn.visitor.usd + (c > 0 ? c * addOn.visitor.usdChild : 0) : 0;
+  const more = addOn ? { addOn: { id: addOn.id, name: addOn.label, total: extra } } : {};
+  const regular = a * (product.visitor.usd + add) + (c > 0 ? c * (product.visitor.usdChild + addC) : 0) + extra; // no usdChild => 0 * NaN, so only price children when there are any
   const off = earlyOff(venue, date, today);
-  if (!off) return { total: regular, adults: a, children: c, pickup: pk ? pk.label : "" };
+  if (!off) return { total: regular, adults: a, children: c, pickup: pk ? pk.label : "", ...more };
   /* the saving comes off the tour price for adults and children alike, never off a pickup charge */
-  const cents = a * (lessCents(product.visitor.usd, off) + Math.round(add * 100)) + (c > 0 ? c * (lessCents(product.visitor.usdChild, off) + Math.round(addC * 100)) : 0);
-  return { total: cents / 100, adults: a, children: c, pickup: pk ? pk.label : "", early: { off, regular, saved: Math.round(regular * 100 - cents) / 100 } };
+  const cents = a * (lessCents(product.visitor.usd, off) + Math.round(add * 100)) + (c > 0 ? c * (lessCents(product.visitor.usdChild, off) + Math.round(addC * 100)) : 0) + Math.round(extra * 100);
+  return { total: cents / 100, adults: a, children: c, pickup: pk ? pk.label : "", early: { off, regular, saved: Math.round(regular * 100 - cents) / 100 }, ...more };
 }
 
 /* date rules shared with the browser */
@@ -234,14 +250,15 @@ export function guestSummary(meta) {
   const s = bookingSummary(meta), es = meta.lang === "es" ? ES_NAMES[meta.slug] : null;
   if (!es || meta.flight_in || meta.flight_out) return s;
   const choices = meta.choices ? meta.choices.split(" + ").map((c) => (es.choices || {})[c] || c).join(" + ") : "";
-  return { ...s, product: (es.products || {})[meta.product] || s.product,
+  const esProduct = (es.products || {})[meta.product] || meta.product_name;
+  return { ...s, product: meta.addon_name ? `${esProduct} + ${(es.products || {})[meta.addon] || meta.addon_name}` : esProduct,
     when: `${longDate(meta.date, "es")}${meta.time ? ` ${atEs(meta.time)}` : ""}`,
     guests: `${guestsEs(meta.adults, meta.children)}${choices ? ` · ${choices}` : ""}`,
     pickup: meta.pickup_label ? `${(es.pickups || {})[meta.pickup] || meta.pickup_label}${meta.pickup_hotel ? `, ${meta.pickup_hotel}` : ""}` : "" };
 }
 export function bookingSummary(meta) {
   return {
-    ref: meta.ref, venue: meta.venue_name, product: meta.product_name, confirm: meta.confirm || "live",
+    ref: meta.ref, venue: meta.venue_name, product: meta.addon_name ? `${meta.product_name} + ${meta.addon_name}` : meta.product_name, confirm: meta.confirm || "live",
     when: whenText(meta),
     guests: `${meta.adults} adult${meta.adults === "1" ? "" : "s"}${Number(meta.children) ? `, ${meta.children} child${meta.children === "1" ? "" : "ren"}` : ""}${meta.choices ? ` · ${meta.choices}` : ""}`,
     pickup: meta.pickup_label ? `${meta.pickup_label}${meta.pickup_hotel ? `, ${meta.pickup_hotel}` : ""}` : "", total: usd(Number(meta.total_usd || 0)), email: meta.email || "",

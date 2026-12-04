@@ -578,7 +578,7 @@
             "jmd": 8600
           },
           "notes": [
-            "Best paired with another tour. Child rate 12 and under. Max 300 lb."
+            "Add it to any tour or combo for the same price. Child rate 12 and under. Max 300 lb."
           ],
           "rezdy": {
             "names": [
@@ -757,6 +757,20 @@
             "photo": "jamcat-sunset-silhouette.jpg",
             "addon": true
           }
+        ]
+      },
+      "addOn": {
+        "product": "push-kart",
+        "label": "Push kart",
+        "time": "about 15 min",
+        "with": [
+          "super-deal",
+          "tour-catamaran",
+          "two-tours",
+          "atv",
+          "zipline",
+          "safari",
+          "horseback"
         ]
       },
       "stats": [

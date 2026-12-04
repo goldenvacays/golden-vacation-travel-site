@@ -266,7 +266,7 @@
           "hours": "Unos 15 minutos",
           "desc": "Karts pintados a mano sobre un riel de media milla (800 m), cada uno con su nombre y número. Elige el tuyo y deja que la gravedad haga el resto.",
           "notes": [
-            "Mejor combinado con otro tour. Tarifa de niño hasta los 12 años. Máximo 300 lb (136 kg)."
+            "Añádelo a cualquier tour o combo por el mismo precio. Tarifa de niño hasta los 12 años. Máximo 300 lb (136 kg)."
           ]
         }
       },
@@ -280,7 +280,11 @@
         "own": "Llego por mi cuenta"
       },
       "shipDayNote": "Negril queda demasiado lejos de los puertos de cruceros para un día de crucero",
-      "pickupShort": "Recogida incluida en hoteles de Negril y Montego Bay"
+      "pickupShort": "Recogida incluida en hoteles de Negril y Montego Bay",
+      "addOn": {
+        "label": "Push kart",
+        "time": "unos 15 min"
+      }
     },
     "jamwest-catamaran": {
       "word": "Zarpa",
@@ -560,7 +564,8 @@
     "Change": "Cambiar",
     "Total": "Total",
     "Tax and service included.": "Impuestos y servicio incluidos.",
-    "Paid by card on a secure page and confirmed straight away.": "Pagas con tarjeta en una página segura y queda confirmado al momento."
+    "Paid by card on a secure page and confirmed straight away.": "Pagas con tarjeta en una página segura y queda confirmado al momento.",
+    "Add": "Añadir"
   },
   "client": {
     "about ": "aprox. ",
@@ -737,6 +742,14 @@
     "{n} child, {each}": "{n} niño, {each}",
     "{n} children, {each} each": "{n} niños, {each} cada uno",
     "Pickup, {each} each": "Recogida, {each} cada uno",
-    "Two people": "Dos personas"
+    "Two people": "Dos personas",
+    "Add": "Añadir",
+    "Added": "Añadido",
+    "{name}, {each} each": "{name}, {each} cada uno",
+    "+{each} each · {time}": "+{each} c/u · {time}",
+    "+{adult} adult · {child} child": "+{adult} adulto · {child} niño",
+    "Add-on: ": "Extra: ",
+    "{each} each": "{each} cada uno",
+    "{adult} per adult, {child} per child": "{adult} por adulto, {child} por niño"
   }
 }

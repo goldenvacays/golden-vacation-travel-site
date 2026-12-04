@@ -204,6 +204,14 @@ body.reef{
 .reef .step-c button{display:flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font-size:22px;line-height:1;font-weight:500;cursor:pointer}
 .reef .step-c button[disabled]{color:#9DB4B1;cursor:default}
 .reef .step-c output{min-width:30px;text-align:center;font-size:18px;font-weight:700}
+/* an add-on in the booking box (venue.addOn): a white row like the guest counters, with an Add button that turns to Added */
+.rf-add{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:9px 14px;border-radius:18px;background:#fff}
+.rf-add-t{min-width:0}
+.rf-add-t b{display:block;font-size:16px;line-height:1.3;font-weight:600}
+.rf-add-t small{display:block;font-size:12.5px;line-height:1.3;font-weight:500;color:var(--muted)}
+.rf-add-t small:empty{display:none}
+.reef .panel .rf-add-b{flex:none;justify-content:center;min-width:78px;border-color:var(--deep);font-weight:700}
+.reef .rf-add-b:not([aria-pressed="true"]) svg{display:none!important}
 .reef .rate-opts,.reef .pw-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .reef .rate-opt,.reef .pw{all:unset;box-sizing:border-box;display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.55);cursor:pointer}
 .reef .rate-opt:has(input:checked),.reef .pw:has(input:checked){background:#fff;box-shadow:0 0 0 2px var(--deep)}

@@ -493,7 +493,7 @@
       payWhen: $("#pay-when", root), step1: $("#step-1", root), step2: $("#step-2", root), next: $("#next", root), nextSub: $("#next-sub", root), back: $("#step-back", root), sum: $("#sum", root),
       cruiseLink: $("#cruise-link", root), cruiseWrap: $("#pf-cruise-wrap", root),
     };
-    var state = { product: null, rate: V.rates ? "visitor" : (V.products[0] && V.products[0].audience === "resident" ? "resident" : "visitor"), date: "", time: "", adults: 2, children: 0, pickup: V.pickups ? V.pickups[0].key : null, pickupMode: "hotel", pickupHotel: "", pickupPlace: null, choices: {}, sessions: null, availOk: null, ref: ref(), aboard: 0, cruisePort: null, step: 1, cruiseOpen: false, sending: false, done: false };
+    var state = { product: null, rate: V.rates ? "visitor" : (V.products[0] && V.products[0].audience === "resident" ? "resident" : "visitor"), date: "", time: "", adults: 2, children: 0, pickup: V.pickups ? V.pickups[0].key : null, pickupMode: "hotel", pickupHotel: "", pickupPlace: null, choices: {}, sessions: null, availOk: null, ref: ref(), aboard: 0, cruisePort: null, step: 1, cruiseOpen: false, sending: false, done: false, addOn: false };
     var HOTELS = hotelsOf(X), REGIONS = X.regions || {};
 
     /* ---- ship days: which port the guest is coming from, and what fits before all-aboard ---- */
@@ -557,6 +557,19 @@
     function pickupOf() { if (!V.pickups) return null; for (var i = 0; i < V.pickups.length; i++) if (V.pickups[i].key === state.pickup) return V.pickups[i]; return V.pickups[0]; }
     function chosen() { var p = product(); if (!p || !p.choose) return []; return state.choices[p.id] || []; }
     function choiceLabel(c) { var p = product(); return (p && p.choose && p.choose.labels && p.choose.labels[c]) || c; }
+    /* an add-on (V.addOn: { product, label, time, with }): one more activity on the same booking and the same payment, priced per person on top
+       of the option it goes with. Its price is its own option's price. The card checkout adds it up the same way (addOnFor and visitorTotal in
+       netlify/functions/_exp-shared.mjs): keep the two in step. It never takes the early booking saving, the same as a pickup charge. */
+    var AO = V.addOn && products[V.addOn.product] ? V.addOn : null, addOnTileSync = null;
+    function addOnFits(p) { return !!AO && !!p && !p.perParty && AO["with"].indexOf(p.id) >= 0; }
+    function addOn() { return state.addOn && addOnFits(product()) ? products[AO.product] : null; }
+    /* one adult, one child (null when children aren't priced apart) and how to print them, on the rate in use */
+    function addOnPrices(q, r) { return r === "resident" && q.resident ? { a: q.resident.jmd, c: q.resident.jmdChild != null ? q.resident.jmdChild : null, f: jmd } : { a: q.visitor.usd, c: q.visitor.usdChild != null ? q.visitor.usdChild : null, f: usd }; }
+    function addOnKids(x) { return state.children > 0 && x.c != null && x.c !== x.a; }
+    /* under the add-on's name in the booking box: "+US$65 each · about 15 min", or both prices once children are in the party */
+    function addOnUnit(q, r) { var x = addOnPrices(q, r); return addOnKids(x) ? Lf("+{adult} adult · {child} child", { adult: x.f(x.a), child: x.f(x.c) }) : AO.time ? Lf("+{each} each · {time}", { each: x.f(x.a), time: AO.time }) : "+" + Lf("{each} each", { each: x.f(x.a) }); }
+    /* the same in a request: "US$65 each", or "US$65 per adult, US$45 per child" */
+    function addOnWords(q, r) { var x = addOnPrices(q, r); return addOnKids(x) ? Lf("{adult} per adult, {child} per child", { adult: x.f(x.a), child: x.f(x.c) }) : Lf("{each} each", { each: x.f(x.a) }); }
 
     function price() {
       var p = product(); if (!p) return { lead: usd(0), sub: "", total: 0, cur: "USD", note: "" };
@@ -568,6 +581,8 @@
         var childKnown = p.resident.jmdChild != null;
         var tot = a * p.resident.jmd + (childKnown ? c * p.resident.jmdChild : 0);
         var rowsR = [rowOf(a, "{n} adult, {each}", "{n} adults, {each} each", p.resident.jmd, jmd)]; if (childKnown && c) rowsR.push(rowOf(c, "{n} child, {each}", "{n} children, {each} each", p.resident.jmdChild, jmd));
+        var aoR = addOn();
+        if (aoR && aoR.resident) { var aoKidR = childKnown && c > 0 && aoR.resident.jmdChild != null, aoTotR = a * aoR.resident.jmd + (aoKidR ? c * aoR.resident.jmdChild : 0); tot += aoTotR; rowsR.push([aoKidR && aoR.resident.jmdChild !== aoR.resident.jmd ? AO.label : Lf("{name}, {each} each", { name: AO.label, each: jmd(aoR.resident.jmd) }), jmd(aoTotR)]); }
         return { lead: jmd(tot), sub: "total for " + a + " adult" + (a === 1 ? "" : "s") + (c ? " + " + c + " child" + (c === 1 ? "" : "ren") : ""), total: tot, cur: "JMD", note: !childKnown && c ? "Children on the resident rate are priced when we confirm." : "Resident rate, Jamaican ID at the gate.", rows: rowsR };
       }
       if (p.visitor) {
@@ -576,11 +591,15 @@
         var regV = a * (p.visitor.usd + add) + (childKnownV ? c * (p.visitor.usdChild + addC) : 0);
         var off = earlyOff(state.date), cts = function (n) { return Math.round(n * 100); };
         var totV = off ? (a * (cts(less(p.visitor.usd, off)) + cts(add)) + (childKnownV ? c * (cts(less(p.visitor.usdChild, off)) + cts(addC)) : 0)) / 100 : regV;
+        /* an add-on goes on at its full price, whatever the early booking saving; children ride at its child price when this option prices children */
+        var ao = addOn(), aoKid = !!ao && childKnownV && c > 0 && ao.visitor.usdChild != null, aoTot = ao ? a * ao.visitor.usd + (aoKid ? c * ao.visitor.usdChild : 0) : 0;
+        if (ao) { regV += aoTot; totV = (cts(totV) + cts(aoTot)) / 100; }
         var noteV = !childKnownV && c ? L("Children are priced when we confirm.") : (add ? Lf("Includes {amount} per person for pickup.", { amount: usd(add) }) : "");
         if (off) noteV = Lf("Early booking, {off}% off. You save {amount}.", { off: off, amount: usd(Math.round(cts(regV) - cts(totV)) / 100) }) + (noteV ? " " + noteV : "");
         else if (EARLY && !noteV) noteV = earlyHint();
         var rowsV = [rowOf(a, "{n} adult, {each}", "{n} adults, {each} each", off ? less(p.visitor.usd, off) : p.visitor.usd, usd)];
         if (childKnownV && c) rowsV.push(rowOf(c, "{n} child, {each}", "{n} children, {each} each", off ? less(p.visitor.usdChild, off) : p.visitor.usdChild, usd));
+        if (ao) rowsV.push([aoKid && ao.visitor.usdChild !== ao.visitor.usd ? AO.label : Lf("{name}, {each} each", { name: AO.label, each: usd(ao.visitor.usd) }), usd(aoTot)]);
         if (add || (childKnownV && c && addC)) rowsV.push([add === addC || !c ? Lf("Pickup, {each} each", { each: usd(add) }) : L("Pickup"), usd(a * add + (childKnownV ? c * addC : 0))]);
         return { lead: usd(totV), sub: L("total for ") + guestsLine(a, c, " + "), total: totV, cur: "USD", note: noteV, early: off ? { off: off, regular: regV } : null, rows: rowsV };
       }
@@ -620,6 +639,7 @@
       lines.push(L("Guests: ") + g + (isFlight ? " (infants under 2 free)" : ""));
       if (V.pickups && rateOf(p) === "visitor") { var pk = pickupOf(); if (pk) lines.push(L("Pickup: ") + (pk.key === "own" ? L("making my own way") : (state.pickupHotel && state.pickupHotel !== pk.label ? state.pickupHotel + " (" + pk.label + ")" : pk.label) + (pk.request ? L(", transfer to be priced") : ""))); }
       var ch = chosen(); if (ch.length) lines.push(L("Choice: ") + (p.choose.fixed ? p.choose.fixed + " + " : "") + ch.map(choiceLabel).join(" + "));
+      var aoM = addOn(); if (aoM) lines.push(L("Add-on: ") + AO.label + ", " + addOnWords(aoM, rateOf(p)));
       if (pr.total) lines.push(L("Total: ") + pr.lead + (pr.alt ? " (" + pr.alt + ")" : "") + (pr.note ? ". " + pr.note : ""));
       else lines.push(L("Total: ") + L("to be priced"));
       var nm = [el.first && el.first.value.trim(), el.last && el.last.value.trim()].filter(Boolean).join(" ");
@@ -687,7 +707,7 @@
       var rfRows = $("#rf-rows", root); if (rfRows) { rfRows.textContent = ""; (pr.rows && pr.total ? pr.rows : []).forEach(function (rw) { var d = document.createElement("div"), x = document.createElement("span"), y = document.createElement("b"); x.textContent = rw[0]; y.textContent = rw[1]; d.appendChild(x); d.appendChild(y); rfRows.appendChild(d); }); }
       var picked = chosen().map(function (c) { return (p.choose && p.choose.labels && p.choose.labels[c]) || c; }).join(", "), pkgSub = picked || (state.time ? showTime(state.time) : "") || p.hours || "";
       var pkN = $("#rf-pkg-name", root), pkS = $("#rf-pkg-sub", root); if (pkN) pkN.textContent = p.name; if (pkS) pkS.textContent = pkgSub;
-      var barD = $("#rf-bar-d", root); if (barD) { $("b", barD).textContent = p.name + (pkgSub ? ", " + pkgSub : ""); $("span", barD).textContent = (state.date ? longDate(state.date) + ", " : "") + guestsLine(state.adults, state.children, L(" and ")); }
+      var barD = $("#rf-bar-d", root); if (barD) { $("b", barD).textContent = p.name + (pkgSub ? ", " + pkgSub : "") + (addOn() ? " + " + AO.label : ""); $("span", barD).textContent = (state.date ? longDate(state.date) + ", " : "") + guestsLine(state.adults, state.children, L(" and ")); }
       /* rate radio visibility per product */
       var rateWrap = $("#pf-rate", root);
       if (rateWrap) { rateWrap.hidden = p.audience !== "everyone"; if (el.rateNote && V.rates) el.rateNote.textContent = V.rates[r === "resident" ? "resident" : "visitor"].note; }
@@ -705,6 +725,13 @@
       }
       $$("[data-step]", root).forEach(function (b) { var k = b.getAttribute("data-step"), d = +b.getAttribute("data-d"); var v = state[k]; if (k === "adults") b.disabled = (d < 0 && v <= 1) || (d > 0 && v >= MAX_GUESTS); if (k === "children" && !adultsOnly) b.disabled = (d < 0 && v <= 0) || (d > 0 && v >= MAX_GUESTS); });
       var gn = $("#guests-note", root); if (gn) gn.hidden = !(state.adults + state.children >= MAX_GUESTS);
+      /* the add-on row: only on the options it goes with, priced for the rate and the party */
+      var aoWrap = $("#pf-addon", root);
+      if (aoWrap) {
+        var aoFits = addOnFits(p), aoOn = aoFits && state.addOn;
+        aoWrap.hidden = !aoFits;
+        if (aoFits) { $("#addon-unit", aoWrap).textContent = addOnUnit(products[AO.product], r); var aoB = $("#addon-btn", aoWrap); aoB.setAttribute("aria-pressed", aoOn ? "true" : "false"); $("#addon-btn-t", aoB).textContent = L(aoOn ? "Added" : "Add"); }
+      }
       /* pickup only on the visitor rate */
       if (el.pickupWrap) el.pickupWrap.hidden = r !== "visitor";
       renderPickup();
@@ -771,6 +798,7 @@
       var lines = [];
       var ch = chosen();
       lines.push(["b", p.name + (ch.length ? " · " + (p.choose && p.choose.fixed ? p.choose.fixed + " + " : "") + ch.map(choiceLabel).join(" + ") : "")]);
+      if (addOn()) lines.push(["", L("Add-on: ") + AO.label]);
       if (isFlight) {
         var legs = p.legs || "both", fi = el.flightIn ? el.flightIn.value.trim().toUpperCase() : "", fo = el.flightOut ? el.flightOut.value.trim().toUpperCase() : "";
         if (legs !== "out") lines.push(["", "Arrives " + (state.date ? longDate(state.date) : "") + (fi ? " on " + fi : "")]);
@@ -923,8 +951,13 @@
       var bdPlan = function () {
         var sig = SIG.filter(function (k) { return bdSel[k]; }), kart = !!bdSel.kart, cat = !!bdSel.cat;
         if (!sig.length && !kart && !cat) return { msg: "Tap what you want to do" };
-        if (kart && (sig.length || cat)) return { msg: "The push kart is booked on its own", note: "Book your tours here, then add the push kart as a second booking." };
-        if (kart) return { id: "push-kart", name: "Push kart", picks: [] };
+        if (kart && !sig.length && !cat) return { id: "push-kart", name: "Push kart", picks: [] };
+        /* the push kart goes on top of any tour or combo (V.addOn): the other tiles pick the package, the kart is added to it */
+        var plan = bdBase(sig, cat);
+        if (kart && plan.id) { if (!addOnFits(products[plan.id])) return { msg: "The push kart is booked on its own", note: "Book your tours here, then add the push kart as a second booking." }; plan.extra = products[AO.product]; }
+        return plan;
+      };
+      var bdBase = function (sig, cat) {
         if (cat) {
           if (sig.length === 1 && CAT_ONE.indexOf(sig[0]) >= 0) return { id: "tour-catamaran", name: "One tour + sunset catamaran", picks: sig, singles: [tileOf(sig[0]).product] };
           return { msg: "The catamaran comes with one tour", note: "Pick one of ATV, zipline or horseback with it." };
@@ -938,15 +971,16 @@
       var bdRender = function (apply) {
         var plan = bdPlan(), p = plan.id ? products[plan.id] : null, pr = priceOf(p), res = rateOf(p) === "resident";
         $$("[data-bd]", bdBox).forEach(function (b) { b.setAttribute("aria-pressed", bdSel[b.getAttribute("data-bd")] ? "true" : "false"); });
-        $("#bd-name", bdBox).textContent = p ? plan.name : plan.msg;
+        var extra = p && plan.extra ? plan.extra : null;
+        $("#bd-name", bdBox).textContent = p ? plan.name + (extra ? " + " + AO.label.toLowerCase() : "") : plan.msg;
         var picks = plan.picks && plan.picks.length ? plan.picks.join(" + ") + (plan.id === "super-deal" ? " + ATV" : plan.id === "tour-catamaran" ? " + catamaran" : "") : "";
         $("#bd-note", bdBox).textContent = p ? [picks, p.hours].filter(Boolean).join(" · ") : (plan.note || "");
         var tw = $("#bd-times", bdBox); tw.hidden = !(p && p.times && p.times.length); if (!tw.hidden) $("#bd-times-t", bdBox).textContent = p.times.join(" · ");
         var pw = $("#bd-prices", bdBox); pw.hidden = !p;
         if (p) {
-          $("#bd-pv", bdBox).textContent = p.visitor ? usd(p.visitor.usd) : "";
+          $("#bd-pv", bdBox).textContent = p.visitor ? usd(p.visitor.usd + (extra ? extra.visitor.usd : 0)) : "";
           $(".bd-pv", bdBox).hidden = !p.visitor;
-          $("#bd-pr", bdBox).textContent = p.resident ? jmd(p.resident.jmd) : "";
+          $("#bd-pr", bdBox).textContent = p.resident ? jmd(p.resident.jmd + (extra && extra.resident ? extra.resident.jmd : 0)) : "";
           $("#bd-pr-w", bdBox).hidden = !p.resident;
           pw.classList.toggle("is-res", res);
         }
@@ -969,7 +1003,9 @@
           more.hidden = !left;
         }
         if (apply && p) {
+          var hadAddOn = state.addOn; if (AO) state.addOn = !!extra; // the kart tile is the add-on's switch here
           if (state.product !== plan.id) selectProduct(plan.id);
+          else if (hadAddOn !== state.addOn) render();
           if (p.choose && plan.picks.length) { state.choices[plan.id] = plan.picks.slice(0, p.choose.pick); renderChoices(); render(); if (instant()) loadAvailability(); }
         }
       };
@@ -984,7 +1020,9 @@
         var p = products[id]; if (!p || !p.choose) return;
         var from = p.choose.from.filter(function (k) { return tileOf(k); }), keep = from.filter(function (k) { return bdSel[k]; });
         from.forEach(function (k) { if (keep.length < p.choose.pick && keep.indexOf(k) < 0) keep.push(k); });
+        var keepKart = !!bdSel.kart && addOnFits(p);
         bdSel = {}; keep.slice(0, p.choose.pick).forEach(function (k) { bdSel[k] = true; });
+        if (keepKart) bdSel.kart = true;
         if (p.choose.fixed && tileOf(p.choose.fixed)) bdSel[p.choose.fixed] = true;
         if (id === "tour-catamaran") bdSel.cat = true;
         bdRender(true);
@@ -993,6 +1031,8 @@
       $$("[data-combo-go]", bdBox).forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-combo-go"); bdChoose(id); track("exp_build_day", { venue: V.slug, combo: id }); }); });
       $("#bd-go", bdBox).addEventListener("click", function () { var t = $("#panel", root); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { try { if (!state.date) openDate(0); } catch (e) {} }, 450); });
       $$("input[name=rate]", root).forEach(function (r) { r.addEventListener("change", function () { bdRender(false); }); });
+      /* the Add button in the booking box and the kart tile say the same thing, as long as a tour is lit beside the tile */
+      if (AO && tileOf("kart") && tileOf("kart").product === AO.product) addOnTileSync = function () { if (SIG.some(function (k) { return bdSel[k]; }) || bdSel.cat) { bdSel.kart = !!state.addOn; bdRender(false); } };
       /* start on the Super Deal, the one most people book */
       bdSel.ATV = true; bdSel.Zipline = true; bdSel.Horseback = true;
       setTimeout(function () { bdRender(false); }, 0);
@@ -1069,6 +1109,8 @@
     } });
     if (el.date2) makeCal(el.date2, { label: "Departure date", title: "Departure date", placeholder: "Pick a date", problem: function (ds) { return ds < today ? "That date has passed." : (state.date && ds < state.date ? "Before your arrival." : ""); } });
     [el.flightIn, el.flightOut, el.first, el.last, el.email, el.phone, el.ship].forEach(function (i) { if (i) i.addEventListener("input", render); });
+    var aoBtn = $("#addon-btn", root);
+    if (aoBtn) aoBtn.addEventListener("click", function () { state.addOn = !state.addOn; if (addOnTileSync) addOnTileSync(); render(); track("exp_addon", { venue: V.slug, addon: AO ? AO.product : "", on: state.addOn, product: state.product }); });
     $$("[data-step]", root).forEach(function (b) { b.addEventListener("click", function () { var k = b.getAttribute("data-step"), d = +b.getAttribute("data-d"); state[k] = Math.max(k === "adults" ? 1 : 0, Math.min(MAX_GUESTS, state[k] + d)); el[k].value = state[k]; render(); }); });
     /* ---- pickup hotel picker ---- */
     function servedKey(key) { return V.pickups && V.pickups.some(function (pk) { return pk.key === key; }) ? key : null; }
@@ -1208,7 +1250,7 @@
       var p = product(), pr = price(), pk = V.pickups && rateOf(p) === "visitor" ? pickupOf() : null, ch = chosen(), a = state.adults, c = state.children;
       var rows = text.split("\n"), val = function (label) { var k = L(label), m = rows.filter(function (l) { return l.indexOf(k) === 0; })[0]; return m ? m.slice(k.length) : ""; };
       var val1 = function (el1) { return el1 ? el1.value.trim() : ""; };
-      return new URLSearchParams({ "form-name": "exp-enquiries", ref: state.ref, venue: V.name, product: p ? p.name : "", hours: (p && p.hours) || "", rate: rateOf(p),
+      return new URLSearchParams({ "form-name": "exp-enquiries", ref: state.ref, venue: V.name, product: p ? p.name + (addOn() ? " + " + AO.label : "") : "", hours: (p && p.hours) || "", rate: rateOf(p),
         when: rows.filter(function (l) { return /^(Date|Arrives|Departs|Fecha):/.test(l); }).join(" · "),
         guests: p && p.perParty ? "2 people" : a + (a === 1 ? " adult" : " adults") + (c ? ", " + c + (c === 1 ? " child" : " children") : ""),
         pickup: pk ? (pk.key === "own" ? "own way" : (state.pickupHotel || pk.label) + (pk.request ? ", transfer to be priced" : "")) : "",
@@ -1275,6 +1317,7 @@
       if (V.pickups && rateOf(p) === "visitor" && state.pickup !== "own" && !state.pickupHotel) { if (el.hotelIn) el.hotelIn.focus(); throw new Error(L("Where should the driver collect you? Pick your hotel or area from the list, or choose I'll make my own way.")); }
       var body = { slug: V.slug, product: p.id, date: state.date, time: wantsTime ? state.time : "", date2: date2, flightIn: flightIn, flightOut: flightOut, adults: state.adults, children: state.children, pickup: state.pickup, pickupHotel: state.pickup === "own" ? "" : state.pickupHotel, choices: chosen(), ref: state.ref, ship: el.ship ? el.ship.value.trim() : "", port: cruise() && portOf() ? portOf().slug : "", aboard: cruise() ? (state.aboard || "") : "", customer: { first: el.first.value.trim(), last: el.last.value.trim(), email: el.email.value.trim(), phone: el.phone.value.trim() } };
       if (LANG !== "en") body.lang = LANG; // the checkout sends a Spanish page's guest back to the Spanish booked page, in Spanish
+      if (addOn()) body.addOn = AO.product; // priced again by the checkout, never taken from here
       if (mode === "arrival") { reserve(body); return; }
       track("exp_checkout", { venue: V.slug, product: p.id, total: price().total, code: state.ref });
       track("begin_checkout", { currency: price().cur || "USD", value: price().total, items: [{ item_id: p.id, item_name: p.name, item_brand: V.name, item_category: "Experiences", price: price().total, quantity: 1 }] });

@@ -109,6 +109,7 @@ function esVenue(v) {
     childDaysText: take("childDaysText", v.childDaysText, e.childDaysText), shipDayNote: take("shipDayNote", v.shipDayNote, e.shipDayNote),
     pickups: v.pickups ? v.pickups.map((pk) => ({ ...pk, label: take(`pickup ${pk.key}`, pk.label, (e.pickups || {})[pk.key]) })) : v.pickups,
     pickupNote: take("pickupNote", v.pickupNote, e.pickupNote), pickupNotListed: take("pickupNotListed", v.pickupNotListed, e.pickupNotListed), pickupAreas: take("pickupAreas", v.pickupAreas, e.pickupAreas), pickupShort: take("pickupShort", v.pickupShort, e.pickupShort),
+    addOn: v.addOn ? { ...v.addOn, label: take("addOn.label", v.addOn.label, (e.addOn || {}).label, true), time: take("addOn.time", v.addOn.time, (e.addOn || {}).time) } : v.addOn,
     often: (v.often || []).map((o) => ({ ...o, why: take(`often ${o.slug}`, o.why, (e.often || {})[o.slug]) })),
     enquiries: v.enquiries ? (e.enquiries ? { ...v.enquiries, ...e.enquiries } : (ES_MISSING.add(`${v.slug}: enquiries`), v.enquiries)) : v.enquiries,
   };
@@ -751,6 +752,23 @@ function optionRow(v, p, i, only = false) {
   </label>`;
 }
 
+/* an add-on (v.addOn: { product, label, time, with: [option ids] }): one more activity on the same booking and the same payment,
+   priced per person on top of whichever option it goes with. Its price is the named option's own price (visitor, child, resident),
+   so there is one place to change it. The booking box (experiences.js) and the card checkout (_exp-shared.mjs) both add it up
+   themselves: keep the two in step. It never takes an early booking saving, the same as a pickup charge. */
+const addOnOf = (v) => {
+  const a = v.addOn; if (!a) return null;
+  const find = (id) => v.products.find((x) => x.id === id);
+  const p = find(a.product);
+  if (!p) throw new Error(`${v.slug}: the add-on names "${a.product}", which is not one of its options`);
+  if (!live(p)) return null; // an add-on whose own option has ended goes with it
+  if (!p.visitor || p.perParty || p.request || p.choose) throw new Error(`${v.slug}: the add-on "${a.product}" must be a plain option with a visitor price`);
+  if (v.rates && !p.resident) throw new Error(`${v.slug}: the add-on "${a.product}" needs a resident price too`);
+  const fits = (a.with || []).filter((id) => { const q = find(id); if (!q || id === a.product || q.perParty) throw new Error(`${v.slug}: the add-on can't go with "${id}"`); return live(q); });
+  if (p.visitor.usdChild == null && fits.some((id) => find(id).visitor && find(id).visitor.usdChild != null)) throw new Error(`${v.slug}: the add-on "${a.product}" needs a child price, because options it goes with have one`);
+  return fits.length ? { product: a.product, label: a.label || p.name, time: a.time || "", with: fits } : null;
+};
+
 /* early booking: a tour whose price drops the further ahead it is booked (v.early.tiers, each { days, off }, nearest step first).
    The booking box (experiences.js) and the card checkout (_exp-shared.mjs) both count the days themselves, so the page only explains it. */
 const earlyTiers = (v) => {
@@ -803,6 +821,11 @@ function panel(v) {
       <p class="pf-hint" id="child-note" hidden></p>
       <p class="pf-hint" id="guests-note" hidden>${L("Up to 16 guests here. More than 16?")} <a href="mailto:${esc(S.email)}?subject=${encodeURIComponent(`${L("Group booking:")} ${v.name}`)}">${L("Email us")}</a> ${L("and we'll price it.")}</p>
     </div>`;
+  /* an add-on: one white row under the guest counters with an Add button. The script shows it only on the options it goes with,
+     fills in the price for the rate and the party, and flips the button to Added. The button's name for a screen reader is its own
+     word plus the add-on's name ("Add Push kart"). */
+  const AO = addOnOf(v);
+  const addOnRow = AO ? `<div class="pf rf-addon" id="pf-addon" hidden><div class="rf-add"><span class="rf-add-t"><b id="addon-name">${esc(AO.label)}</b><small id="addon-unit"></small></span><button type="button" class="chip rf-add-b" id="addon-btn" aria-pressed="false" aria-labelledby="addon-btn-t addon-name">${icon("check", 14, 3)}<span id="addon-btn-t">${L("Add")}</span></button></div></div>` : "";
   /* tours without a bookable pickup say so where the pickup picker would sit, so nobody goes looking for it */
   const noPickup = isTour && !v.pickups ? `<p class="pf-hint" id="no-pickup-note">${v.pickupPriced ? Lf("Hotel pickup from {where} is priced by hotel. Ask us on WhatsApp and we add it to your booking.", { where: esc(v.pickupPriced.where) }) : L("No hotel pickup on this one. Ask us on WhatsApp if you need a ride.")}</p>` : "";
   /* pickup: the guest picks their hotel from the resort list (the area, and any transfer charge, follow from it);
@@ -841,6 +864,7 @@ function panel(v) {
       ${date}
       ${times}
       ${guests}
+      ${addOnRow}
       ${noPickup}
       ${pickup}
       ${aboard}
@@ -935,6 +959,7 @@ function venuePage(v) {
     venue: { slug: v.slug, name: v.name, panel: v.panel, booking: v.booking, calendar: v.calendar || null, area: areaName(v.area), adultsOnly: !!v.adultsOnly, blackout: v.blackout || [], closedWeekdays: v.closedWeekdays || [], ...(v.childDays ? { childDays: v.childDays, childDaysText: v.childDaysText || "" } : {}), ...(earlyTiers(v) ? { early: { tiers: v.early.tiers } } : {}), rates: v.rates || null, pickups: v.pickups || null, pickupNote: v.pickupNote || "", pickupAreas: v.pickupAreas || "", pickupNotListed: v.pickupNotListed || "", lat: v.lat, lng: v.lng, drive: v.drive || {}, sd: v.shipDay === false ? 0 : 1,
       photos: v.photos.map((p) => [img(p.file), p.alt]), // the photo viewer: full-size file and caption, hero first
       buildDay: BD && BD.tiles ? BD.tiles : null,
+      addOn: addOnOf(v),
       products: v.products.filter(live).map((p) => ({ id: p.id, name: p.name, hours: p.hours, times: p.times || [], audience: p.audience, visitor: p.visitor || null, resident: p.resident || null, perParty: p.perParty || 0, choose: p.choose || null, legs: p.legs || null, request: !!p.request, until: p.until || null, sd: shipDayOf(p, v) })) },
   };
   // Bing wants titles under 70 characters and descriptions of 160 or less: fit() takes the first that fits,
