@@ -447,7 +447,7 @@ function venueCard(v) {
   const where = `${esc(AREAS[v.area])}`;
   const fact = v.facts && v.facts.length ? esc(noDash(v.facts[0])) : `${n} ${n === 1 ? "option" : "options"}`;
   return `<a class="vcard${featured(v) ? " feat" : ""}" href="${BASE}/${v.slug}" data-slug="${v.slug}" data-cats="${esc(v.categories.join(" "))}" data-area="${v.area}" data-doors="${esc(doors)}" data-booking="${v.booking}">
-    <span class="vcard-photo">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="tag tag-gold top-tag">Most booked</span>` : ""}<span class="tag tag-white drive-tag" hidden></span></span>
+    <span class="vcard-photo">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="tag tag-gold top-tag">Popular</span>` : ""}<span class="tag tag-white drive-tag" hidden></span></span>
     <span class="vcard-t">
       <span class="h hh">${esc(v.name)}</span>
       <small>${esc(v.card)}</small>
@@ -497,7 +497,7 @@ function hubCard(v, more = false) {
   const fact = (t) => (t ? `<li${/pickup/i.test(t) ? ' class="rf-f-pick"' : ""}>${icon(factIcon(t), 16, 2)}<span>${esc(noDash(t))}</span></li>` : "");
   const price = fp ? `<span class="ecard-p"><small>${fp.same ? "Per person" : "From"}</small><b>${fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)}</b></span>` : `<span class="ecard-p"><b>On request</b></span>`;
   return `<article class="ecard rf-card${more ? " eh-more" : ""}" data-slug="${v.slug}" data-cats="${esc(v.categories.join(" "))}" data-area="${v.area}" data-an="${esc(HUB_SHORT[v.area] || where)}" data-doors="${esc((v.doors || []).join(" "))}" data-booking="${v.booking}"${isResortPass(v) ? ` data-rp="1"${own ? ` data-at="${own.slug}"` : ""}` : ""}>
-      <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="rf-card-top">Most booked</span>` : ""}<span class="ecard-drive rf-card-drive" hidden></span></a>
+      <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="rf-card-top">Popular</span>` : ""}<span class="ecard-drive rf-card-drive" hidden></span></a>
       <div class="rf-card-b">
         <p class="rf-card-w">${icon("pin", 14, 2.2)}${esc(where)}</p>
         <span class="ecard-drive rf-card-drive rf-card-drive2" hidden></span>
@@ -874,6 +874,18 @@ function buildDayParts(v) {
       <span class="bd-ph${t.photo ? "" : " bd-nop"}">${t.photo ? pic(small(t.photo), t.label) : ""}<span class="bd-tick">${icon("check", 14, 3)}</span></span>
       <span class="bd-t"><b>${esc(t.label)}</b><small>${esc(t.addon ? `Add-on · ${t.time}` : t.time)}</small></span>
     </button>`;
+  /* the other combos (packages that join tours together), listed under the one the tiles add up to. The script hides whichever is
+     showing in the card above, and "Choose this" lights the tiles for that combo. The page opens on the Super Deal, so that one starts hidden. */
+  const combos = B ? v.products.filter(live).filter((p) => p.choose) : [];
+  const firstLine = (t) => { const m = String(t || "").match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : String(t || ""); };
+  const more = combos.length > 1 ? `<div class="bd-more" id="bd-more">
+        <p class="bd-more-h">Other combos</p>
+        ${combos.map((p) => `<div class="bd-res bd-opt" data-combo="${p.id}"${p.id === "super-deal" ? " hidden" : ""}>
+          <div class="bd-res-t"><span class="bd-res-h"><b>${esc(p.name)}</b></span><small>${esc(noDash(firstLine(p.desc)))}</small>${p.hours ? `<small class="bd-times">${icon("clock", 14, 2)}<span>${esc(noDash(p.hours))}</span></small>` : ""}</div>
+          <div class="bd-res-p">${p.visitor ? `<span class="bd-pv"><b>${usd(p.visitor.usd)}</b><small>visitor</small></span>` : ""}${p.resident ? `<span class="bd-pr"><b>${jmd(p.resident.jmd)}</b><small>resident</small></span>` : ""}</div>
+          <button type="button" class="btn btn-outline btn-sm bd-pick" data-combo-go="${p.id}">Choose this${icon("arrow", 16)}</button>
+        </div>`).join("\n        ")}
+      </div>` : "";
   const picker = B ? `<div class="bd" id="bd">
       <div class="sec-head"><div><h2 class="hh">${esc(B.title)}</h2><p class="sec-sub">${esc(B.sub)}</p></div></div>
       <div class="bd-grid">${[...B.tiles.filter((t) => t.photo), ...B.tiles.filter((t) => !t.photo)].map(tile).join("")}</div>
@@ -882,6 +894,7 @@ function buildDayParts(v) {
         <div class="bd-res-p" id="bd-prices" hidden><span class="bd-pv"><b id="bd-pv"></b><small>visitor</small></span><span class="bd-pr" id="bd-pr-w"><b id="bd-pr"></b><small>resident</small></span></div>
         <button type="button" class="btn btn-gold btn-sm" id="bd-go" hidden>Pick a date${icon("arrow", 16)}</button>
       </div>
+      ${more}
     </div>` : "";
   const day = v.day ? `<div class="vday"><div class="sec-head"><div><h2 class="hh">How the day works</h2></div></div><ol class="vday-l${v.day.length === 4 ? " four" : ""}">${v.day.map(([ic, t, d], i) => `<li><span class="vday-i">${icon(ic, 22, 2)}</span><span class="vday-t"><small>Step ${i + 1}</small><b>${esc(t)}</b><span>${esc(d)}</span></span></li>`).join("")}</ol></div>` : "";
   return { stats, picker, day, tiles: B ? B.tiles.map((t) => ({ key: t.key, product: t.product, alone: !!t.alone, addon: !!t.addon, label: t.label })) : null };
@@ -944,7 +957,7 @@ function venuePage(v) {
   const refund = (v.before || []).find((t) => /refund/i.test(t));
   const factList = (isLounge(v) ? plainFacts.slice(0, 3) : [plainFacts[0], pickDefault(v)[1], plainFacts[1]]).concat(refund ? [refund.replace(/\.$/, "")] : []).filter(Boolean);
   const quickFacts = `<ul class="rf-facts">${factList.map((t) => `<li>${icon(factIcon(t), 18, 2)}<span>${esc(noDash(t))}</span></li>`).join("")}</ul>`;
-  const tagPill = featured(v) ? `<span class="rf-pill">${L("Most booked")}</span>` : v.tags && v.tags[0] && v.tags[0].length <= 22 ? `<span class="rf-pill">${esc(noDash(v.tags[0]))}</span>` : "";
+  const tagPill = featured(v) ? `<span class="rf-pill">${L("Popular")}</span>` : v.tags && v.tags[0] && v.tags[0].length <= 22 ? `<span class="rf-pill">${esc(noDash(v.tags[0]))}</span>` : "";
   const side = v.photos.slice(1, 3).map((p, i) => `<button type="button" class="gph lb-open" data-i="${i + 1}" aria-label="${Lf("Open photo {n} of {total}", { n: i + 2, total: v.photos.length })}">${pic(small(p.file), p.alt)}</button>`).join("");
   /* ---- the rest of the page ---- */
   const dayHtml = v.day && LANG === "en" ? `<h2 class="rf-h2">How the day works</h2><ol class="rf-steps" style="--n:${v.day.length}">${v.day.map(([, t, d], i) => `<li><span class="rf-n" aria-hidden="true">${i + 1}</span><span class="rf-st"><b>${esc(t)}</b><span>${esc(noDash(d))}</span></span></li>`).join("")}</ol>` : "";

@@ -809,3 +809,10 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
 }
 /* small labels read as words, not capitals, on every page that wears the look */
 .reef .kicker,.reef .foot-col>span{text-transform:none;letter-spacing:0}
+/* build your day: the other combos, listed under the one the tiles add up to */
+.reef .bd-more{display:flex;flex-direction:column;gap:10px}
+.reef .bd-more[hidden]{display:none}
+.bd-more-h{margin:8px 2px 0;font-size:14px;line-height:1.4;font-weight:700;color:var(--mid)}
+.reef .bd-opt{border:1.5px solid var(--line)}
+.reef .bd-pick{background:#fff}
+.reef .bd-pick:hover{background:var(--acc);color:var(--ink)}

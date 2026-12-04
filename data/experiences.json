@@ -3091,15 +3091,15 @@
       ],
       "tags": [
         "Adults only",
-        "Evening or full day"
+        "Day, evening or full day"
       ],
       "facts": [
-        "Evening or full day",
+        "Day, evening or full day",
         "Adults only, 18 years and older",
         "All-inclusive"
       ],
-      "blurb": "Adults only. An all-inclusive evening or a full day at Couples Negril, on Bloody Bay.",
-      "card": "Adults-only all-inclusive on Bloody Bay, Negril, for the evening or the full day.",
+      "blurb": "Adults only. An all-inclusive day, evening or full day at Couples Negril, on Bloody Bay.",
+      "card": "Adults-only all-inclusive on Bloody Bay, Negril, for the day, the evening or the full day.",
       "photos": [
         {
           "file": "cneg-pool-beach-aerial.jpg",
@@ -3136,6 +3136,17 @@
       ],
       "products": [
         {
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "Adults only",
+          "hours": "10:00am to 6:00pm",
+          "desc": "An all-inclusive day at the resort, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144
+          }
+        },
+        {
           "id": "evening-pass",
           "name": "Evening pass",
           "badge": "Adults only",
@@ -3170,7 +3181,7 @@
       },
       "stats": [
         [
-          "Evening",
+          "Day, evening",
           "or full day"
         ],
         [
@@ -3221,15 +3232,15 @@
       ],
       "tags": [
         "Adults only",
-        "Evening or full day"
+        "Day, evening or full day"
       ],
       "facts": [
-        "Evening or full day",
+        "Day, evening or full day",
         "Adults only, 18 years and older",
         "All-inclusive"
       ],
-      "blurb": "Adults only. An all-inclusive evening or a full day at Couples Swept Away, on Seven Mile Beach.",
-      "card": "Adults-only all-inclusive on Seven Mile Beach, Negril, for the evening or the full day.",
+      "blurb": "Adults only. An all-inclusive day, evening or full day at Couples Swept Away, on Seven Mile Beach.",
+      "card": "Adults-only all-inclusive on Seven Mile Beach, Negril, for the day, the evening or the full day.",
       "photos": [
         {
           "file": "csa-garden-pool-dusk.jpg",
@@ -3266,6 +3277,17 @@
       ],
       "products": [
         {
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "Adults only",
+          "hours": "10:00am to 6:00pm",
+          "desc": "An all-inclusive day at the resort, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144
+          }
+        },
+        {
           "id": "evening-pass",
           "name": "Evening pass",
           "badge": "Adults only",
@@ -3300,7 +3322,7 @@
       },
       "stats": [
         [
-          "Evening",
+          "Day, evening",
           "or full day"
         ],
         [
@@ -3351,15 +3373,15 @@
       ],
       "tags": [
         "Adults only",
-        "Evening or full day"
+        "Day, evening or full day"
       ],
       "facts": [
-        "Evening or full day",
+        "Day, evening or full day",
         "Adults only, 18 years and older",
         "All-inclusive"
       ],
-      "blurb": "Adults only. An all-inclusive evening or a full day at Couples Tower Isle, east of Ocho Rios.",
-      "card": "Adults-only all-inclusive east of Ocho Rios, for the evening or the full day.",
+      "blurb": "Adults only. An all-inclusive day, evening or full day at Couples Tower Isle, east of Ocho Rios.",
+      "card": "Adults-only all-inclusive east of Ocho Rios, for the day, the evening or the full day.",
       "photos": [
         {
           "file": "cti-island-aerial.jpg",
@@ -3396,6 +3418,17 @@
       ],
       "products": [
         {
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "Adults only",
+          "hours": "10:00am to 6:00pm",
+          "desc": "An all-inclusive day at the resort, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144
+          }
+        },
+        {
           "id": "evening-pass",
           "name": "Evening pass",
           "badge": "Adults only",
@@ -3430,7 +3463,7 @@
       },
       "stats": [
         [
-          "Evening",
+          "Day, evening",
           "or full day"
         ],
         [
@@ -3481,15 +3514,15 @@
       ],
       "tags": [
         "Adults only",
-        "Evening or full day"
+        "Day, evening or full day"
       ],
       "facts": [
-        "Evening or full day",
+        "Day, evening or full day",
         "Adults only, 18 years and older",
         "All-inclusive"
       ],
-      "blurb": "Adults only. An all-inclusive evening or a full day at Couples Sans Souci, just east of Ocho Rios.",
-      "card": "Adults-only all-inclusive just east of Ocho Rios, for the evening or the full day.",
+      "blurb": "Adults only. An all-inclusive day, evening or full day at Couples Sans Souci, just east of Ocho Rios.",
+      "card": "Adults-only all-inclusive just east of Ocho Rios, for the day, the evening or the full day.",
       "photos": [
         {
           "file": "css-pool-sea-aerial.jpg",
@@ -3526,6 +3559,17 @@
       ],
       "products": [
         {
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "Adults only",
+          "hours": "10:00am to 6:00pm",
+          "desc": "An all-inclusive day at the resort, adults only.",
+          "audience": "everyone",
+          "visitor": {
+            "usd": 144
+          }
+        },
+        {
           "id": "evening-pass",
           "name": "Evening pass",
           "badge": "Adults only",
@@ -3560,7 +3604,7 @@
       },
       "stats": [
         [
-          "Evening",
+          "Day, evening",
           "or full day"
         ],
         [

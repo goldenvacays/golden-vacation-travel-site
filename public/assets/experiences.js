@@ -881,6 +881,17 @@
         }
         var sv = $("#bd-save", bdBox); sv.textContent = save; sv.hidden = !save;
         $("#bd-go", bdBox).hidden = !p;
+        /* the other combos under the card: every combo but the one showing above */
+        var more = $("#bd-more", bdBox);
+        if (more) {
+          var left = 0;
+          $$("[data-combo]", more).forEach(function (c) {
+            var id = c.getAttribute("data-combo"), hide = !!p && id === plan.id, pp = $(".bd-res-p", c);
+            c.hidden = hide; if (!hide) left++;
+            if (pp) pp.classList.toggle("is-res", rateOf(products[id]) === "resident");
+          });
+          more.hidden = !left;
+        }
         if (apply && p) {
           if (state.product !== plan.id) selectProduct(plan.id);
           if (p.choose && plan.picks.length) { state.choices[plan.id] = plan.picks.slice(0, p.choose.pick); renderChoices(); render(); if (instant()) loadAvailability(); }
@@ -892,6 +903,18 @@
           bdRender(true); track("exp_build_day", { venue: V.slug, pick: k, on: !!bdSel[k] });
         });
       });
+      /* "Choose this" on another combo: light the tiles that make it up. What the guest already tapped stays where the combo allows it. */
+      var bdChoose = function (id) {
+        var p = products[id]; if (!p || !p.choose) return;
+        var from = p.choose.from.filter(function (k) { return tileOf(k); }), keep = from.filter(function (k) { return bdSel[k]; });
+        from.forEach(function (k) { if (keep.length < p.choose.pick && keep.indexOf(k) < 0) keep.push(k); });
+        bdSel = {}; keep.slice(0, p.choose.pick).forEach(function (k) { bdSel[k] = true; });
+        if (p.choose.fixed && tileOf(p.choose.fixed)) bdSel[p.choose.fixed] = true;
+        if (id === "tour-catamaran") bdSel.cat = true;
+        bdRender(true);
+        var card = $("#bd-res", bdBox); if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }
+      };
+      $$("[data-combo-go]", bdBox).forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-combo-go"); bdChoose(id); track("exp_build_day", { venue: V.slug, combo: id }); }); });
       $("#bd-go", bdBox).addEventListener("click", function () { var t = $("#panel", root); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { try { if (!state.date) openDate(0); } catch (e) {} }, 450); });
       $$("input[name=rate]", root).forEach(function (r) { r.addEventListener("change", function () { bdRender(false); }); });
       /* start on the Super Deal, the one most people book */
