@@ -101,7 +101,7 @@ function esVenue(v) {
   const groups = v.groups ? v.groups.filter((g) => products.some((p) => p.group === g.key)) : null;
   return {
     ...v,
-    word: e.word || v.word, tags: take("tags", v.tags, e.tags), facts: take("facts", v.facts, e.facts), blurb: take("blurb", v.blurb, e.blurb), card: take("card", v.card, e.card), optionNoun: take("optionNoun", v.optionNoun, e.optionNoun),
+    word: e.word || v.word, wordSize: e.word ? e.wordSize : v.wordSize, tags: take("tags", v.tags, e.tags), facts: take("facts", v.facts, e.facts), blurb: take("blurb", v.blurb, e.blurb), card: take("card", v.card, e.card), optionNoun: take("optionNoun", v.optionNoun, e.optionNoun),
     photos: v.photos.map((ph, i) => ({ ...ph, alt: take(`photo ${i + 1}`, ph.alt, (e.photos || [])[i]) })),
     groups: groups && groups.length > 1 ? groups.map((g) => ({ ...g, ...((e.groups || {})[g.key] || {}) })) : null,
     rates: null, products,
@@ -713,7 +713,11 @@ function wordOf(v) {
   if (!w) throw new Error(`${v.slug}: give it a "word" (five letters or fewer) in data/experiences.json`);
   if (w.length > 5) throw new Error(`${v.slug}: the word "${w}" is longer than five letters`);
   if (!WORD_EM[w]) throw new Error(`${v.slug}: measure the word "${w}" and add it to WORD_EM (site-test/reef/measure_words.py)`);
-  return [w, WORD_EM[w]];
+  /* A word fills the line, so a short one comes out taller than the rest. "wordSize" (0.5 to 1) sets it that much smaller:
+     the page is told the word is wider than it is, and sizes it down to fit. Rev at 0.855 stands as tall as Chill. */
+  const size = v.wordSize == null ? 1 : Number(v.wordSize);
+  if (!(size >= 0.5 && size <= 1)) throw new Error(`${v.slug}: wordSize must be between 0.5 and 1`);
+  return [w, +(WORD_EM[w] / size).toFixed(3)];
 }
 /* which small icon goes with a quick fact, read from its words */
 const factIcon = (t) => /pickup|\bride\b/i.test(t) ? "car" : /refund/i.test(t) ? "shield" : /child|kid|famil|adults only|18 years/i.test(t) ? "kids" : /closed|open daily|every day|fridays|mondays|sundays/i.test(t) ? "calendar"
