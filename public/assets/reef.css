@@ -550,28 +550,33 @@ body.reef.has-bar{padding-bottom:0}
 .rf-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}
 .reef .eh-group[hidden],.reef #eh-groups[hidden],.reef #eh-near[hidden],.reef .eh-band[hidden]{display:none}
 
-/* a card */
-.reef .ecard{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;min-width:0;padding:9px 9px 16px;border-radius:92px 26px 26px 26px;background:var(--card);color:var(--ink)}
+/* a ticket: the tall photo carries where it is and the name, the tags and the price sit under it (Hana, 5 Dec 2026).
+   --tk-p is the ticket's padding, --tk-h the photo's height, --tk-r its leaf corner: the name is placed over the photo from them. */
+.reef .ecard{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;min-width:0;padding:var(--tk-p) var(--tk-p) 16px;border-radius:92px 26px 26px 26px;background:var(--card);color:var(--ink);--tk-p:9px;--tk-h:300px;--tk-r:83px}
 .reef .eh-group:not(.open) .eh-more{display:none}
 .reef .eh-filtered .eh-group .eh-more,.reef #eh-near .eh-more{display:flex}
 .reef .ecard[hidden],.reef .eh-filtered .eh-group .eh-more[hidden],.reef #eh-near .eh-more[hidden]{display:none}
 .reef .ecard-ph{all:unset;position:relative;display:block;cursor:pointer}
-.reef .ecard-ph img{all:unset;box-sizing:border-box;display:block;overflow:hidden;width:100%;height:204px;border-radius:83px 18px 18px 18px;object-fit:cover;background:var(--ph)}
-.rf-card-top{position:absolute;left:14px;bottom:-11px;display:inline-flex;align-items:center;height:27px;padding:0 12px;border-radius:999px;background:var(--acc);color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap;transform:rotate(-3deg)}
+.reef .ecard-ph img{all:unset;box-sizing:border-box;display:block;overflow:hidden;width:100%;height:var(--tk-h);border-radius:var(--tk-r) 18px 18px 18px;object-fit:cover;background:var(--ph)}
+.reef .ecard-ph::after{content:"";position:absolute;inset:0;border-radius:var(--tk-r) 18px 18px 18px;background:linear-gradient(to top,rgba(8,38,43,.88) 0%,rgba(8,38,43,.52) 30%,rgba(8,38,43,0) 58%);pointer-events:none}
+.rf-card-top{position:absolute;z-index:2;left:14px;bottom:-11px;display:inline-flex;align-items:center;height:27px;padding:0 12px;border-radius:999px;background:var(--acc);color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap;transform:rotate(-3deg)}
 .rf-hot .rf-card-top{left:auto;right:10px;bottom:auto;top:10px;background:#fff;transform:none}
-.reef .rf-card-drive{all:unset;position:absolute;left:14px;bottom:-11px;display:inline-flex;align-items:center;height:28px;padding:0 13px 0 34px;border-radius:999px;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B2F35' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 17h14M6 17l1.5-5h9L18 17M4 17v2h2v-2M18 17v2h2v-2'/%3E%3Cpath d='M7.5 12L9 8h6l1.5 4'/%3E%3C/svg%3E") 11px 50%/17px no-repeat;color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap;transform:rotate(-3deg)}
+.reef .rf-card-drive{all:unset;position:absolute;z-index:2;left:14px;bottom:-11px;display:inline-flex;align-items:center;height:28px;padding:0 13px 0 34px;border-radius:999px;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B2F35' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 17h14M6 17l1.5-5h9L18 17M4 17v2h2v-2M18 17v2h2v-2'/%3E%3Cpath d='M7.5 12L9 8h6l1.5 4'/%3E%3C/svg%3E") 11px 50%/17px no-repeat;color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap;transform:rotate(-3deg)}
 .reef .rf-card-drive[hidden],.reef .rf-card-drive2{display:none}
-.rf-card-b{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;padding:18px 8px 0}
-.rf-card-w{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;line-height:1.4;font-weight:600;color:var(--mid)}
-.reef .ecard h3{margin:6px 0 0;font-family:var(--serif);font-size:22px;line-height:1.14;font-weight:600;letter-spacing:-.01em}
+.rf-card-b{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;padding:26px 8px 0}
+/* the place and the name, laid over the foot of the photo. Clicks around the name fall through to the photo, which is a link too. */
+.rf-card-t{position:absolute;z-index:1;left:calc(var(--tk-p) + 16px);right:calc(var(--tk-p) + 14px);bottom:calc(100% - var(--tk-p) - var(--tk-h) + 28px);display:flex;flex-direction:column;gap:5px;color:#fff;pointer-events:none}
+.rf-card-t a{pointer-events:auto}
+.rf-card-w{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;line-height:1.3;font-weight:600;color:inherit}
+.reef .ecard h3{margin:0;font-family:var(--serif);font-size:23px;line-height:1.12;font-weight:600;letter-spacing:-.01em;color:inherit;text-wrap:balance}
 .reef .ecard h3 a{color:inherit}
-.reef .ecard-b{all:unset;display:block;margin-top:8px;font-size:14px;line-height:1.45;color:var(--muted)}
-.reef .ecard-sell{all:unset;display:flex;flex-direction:column;gap:5px;margin-top:12px;padding-bottom:16px;list-style:none}
-.reef .ecard-sell li{all:unset;display:flex;align-items:flex-start;gap:8px;font-size:13.5px;line-height:1.35;font-weight:500}
-.reef .ecard-sell svg{flex:none;margin-top:1px;color:var(--mid)}
-.reef .ecard-sell .ecard-pick{display:none}
-.rf-hot .ecard-sell .ecard-pick{display:flex}
-.rf-hot .ecard-sell .rf-f-pick{display:none}
+.reef .ecard h3 a:focus-visible{outline:3px solid var(--acc);outline-offset:4px;border-radius:4px}
+.reef .ecard-b{all:unset;display:none;margin-top:8px;font-size:14px;line-height:1.45;color:var(--muted)}
+/* the tags: what is there, then the pickup in lime (included, or a car we can send) or in outline (none) */
+.reef .ecard-sell{all:unset;display:flex;flex-wrap:wrap;gap:6px;padding-bottom:16px;list-style:none}
+.reef .ecard-sell li{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:var(--pale);font-size:12.5px;line-height:1;font-weight:600;white-space:nowrap}
+.reef .ecard-sell .ecard-pick.yes,.reef .ecard-sell .ecard-pick.add{background:var(--acc)}
+.reef .ecard-sell .ecard-pick.no{background:none;box-shadow:inset 0 0 0 1px rgba(11,47,53,.24);color:var(--muted)}
 .reef .ecard-foot{all:unset;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
 .reef .ecard-p{all:unset;display:block}
 .reef .ecard-p small{display:block;font-size:12.5px;line-height:1.4;font-weight:500;color:var(--muted)}
@@ -617,6 +622,8 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
   .reef [data-band="60"] .ecard{flex-direction:row;align-items:stretch;gap:14px;padding:8px;border-radius:58px 20px 20px 20px}
   .reef [data-band="60"] .ecard-ph{flex:0 0 96px;display:flex}
   .reef [data-band="60"] .ecard-ph img{height:auto;min-height:104px;border-radius:50px 13px 13px 13px}
+  .reef [data-band="60"] .ecard-ph::after{display:none}
+  [data-band="60"] .rf-card-t{position:static;display:block;color:var(--ink);pointer-events:auto}
   [data-band="60"] .rf-card-top,[data-band="60"] .ecard-ph .rf-card-drive,[data-band="60"] .rf-card-w,.reef [data-band="60"] .ecard-b,.reef [data-band="60"] .ecard-sell li:not(.ecard-pick),[data-band="60"] .rf-card-go{display:none}
   .reef [data-band="60"] .rf-card-drive2{position:static;display:inline-flex;align-self:flex-start;height:24px;padding:0 10px 0 28px;background-position:8px 50%;background-size:15px;font-size:12px;transform:none}
   .reef [data-band="60"] .rf-card-drive2[hidden]{display:none}
@@ -624,7 +631,7 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
   .reef [data-band="60"] .ecard h3{margin-top:8px;font-size:19px}
   .reef [data-band="60"] .ecard h3 a::after{content:"";position:absolute;inset:0}
   .reef [data-band="60"] .ecard-sell{margin-top:4px;padding-bottom:0}
-  .reef [data-band="60"] .ecard-pick{font-size:12.5px;color:var(--muted)}
+  .reef [data-band="60"] .ecard-sell .ecard-pick{height:auto;padding:0;background:none;box-shadow:none;font-size:12.5px;line-height:1.35;font-weight:500;color:var(--muted)}
   [data-band="60"] .ecard-pick svg{display:none!important}
   .reef [data-band="60"] .ecard-foot{margin-top:6px;padding-top:0;border-top:0}
   .reef [data-band="60"] .ecard-p{display:flex;align-items:baseline;gap:5px}
@@ -709,8 +716,7 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
   .rf-cat{padding-top:44px}
   .rf-cat-h{font-size:44px}
   .rf-grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px;margin-top:26px}
-  .reef .ecard{padding:10px 10px 16px;border-radius:94px 26px 26px 26px}
-  .reef .ecard-ph img{height:194px;border-radius:84px 18px 18px 18px}
+  .reef .ecard{border-radius:94px 26px 26px 26px;--tk-p:10px;--tk-r:84px}
   .rf-card-go{height:40px;padding:0 16px;font-size:13.5px}
   .rf-all{margin-top:32px}
   .reef .rf-all-b{width:auto;height:50px}
@@ -752,7 +758,12 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
   .reef [data-band="30"] .ecard{flex-direction:row;padding:8px}
   .reef [data-band="30"] .ecard-ph{position:static;flex:0 0 39%;display:flex}
   .reef [data-band="30"] .ecard-ph img{height:auto;min-height:236px;border-radius:86px 18px 18px 18px}
+  .reef [data-band="30"] .ecard-ph::after{display:none}
   [data-band="30"] .rf-card-b{padding:14px 12px 8px 20px}
+  [data-band="30"] .rf-card-t{position:static;gap:6px;color:var(--ink);pointer-events:auto}
+  [data-band="30"] .rf-card-w{font-size:13px;color:var(--mid)}
+  .reef [data-band="30"] .ecard-b{display:block}
+  .reef [data-band="30"] .ecard-sell{margin-top:14px}
   .rf-hot [data-band="30"] .rf-card-top{right:18px;top:18px;height:24px;padding:0 10px;border:1px solid var(--line);font-size:11.5px}
   [data-band="30"] .ecard-ph .rf-card-drive{left:22px;bottom:22px;height:32px;font-size:14px}
   .reef [data-band="30"] .ecard h3{font-size:25px}
@@ -859,7 +870,6 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
 .rf-shelf-g{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .rf-shelf:not(.open) .rf-held{display:none}
 .rf-shelf-more3{display:none}
-.rf-plist .ecard-sell .ecard-pick{display:flex}
 .rf-shelf-more{margin:26px 0 0;text-align:center}
 .reef .rf-shelf-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 24px;border:1.5px solid var(--acc);border-radius:999px;color:var(--acc);font-size:15px;font-weight:700;cursor:pointer}
 .reef .rf-shelf-btn:hover{background:var(--acc);color:var(--ink)}
@@ -872,7 +882,7 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
 .reef .rf-shelf-lime .rf-shelf-btn:hover{border-color:var(--inkd);background:var(--inkd);color:#fff}
 .reef .rf-shelf-lime .rf-shelf-btn:focus-visible{outline-color:var(--deep)}
 /* a resort day pass says so on its photo, here and on the hub */
-.rf-card-pass{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px 0 9px;border-radius:999px;background:#fff;color:var(--ink);font-size:12.5px;line-height:1;font-weight:700;white-space:nowrap}
+.rf-card-pass{position:absolute;z-index:2;right:10px;top:10px;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px 0 9px;border-radius:999px;background:#fff;color:var(--ink);font-size:12.5px;line-height:1;font-weight:700;white-space:nowrap}
 .rf-shelf-lime .rf-card-pass{background:var(--deep);color:#fff}
 .rf-hot .rf-card-top~.rf-card-pass{top:44px}
 /* the hub once a hotel is picked: on its short rows (a phone, within the hour) the tag sits in the row's own corner, the photo

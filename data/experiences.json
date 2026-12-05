@@ -241,6 +241,11 @@
         "Hotel pickup included",
         "Children from US$45"
       ],
+      "chips": [
+        "ATV",
+        "Zipline",
+        "Horseback"
+      ],
       "blurb": "ATV trails through the mangroves, eight zipline towers, horseback into the sea and a half-mile push kart run, 28 minutes outside Negril.",
       "card": "ATV, zipline, horseback, safari and push karts.",
       "photos": [
@@ -839,6 +844,14 @@
         "Pickup from Negril included",
         "Children US$25"
       ],
+      "chips": [
+        "Water slides",
+        "Kids play area"
+      ],
+      "pickupIncluded": [
+        "negril"
+      ],
+      "pickupChip": "Negril pickup included",
       "blurb": "Slides, bumper boats, mineral bath, aviary and petting zoo. The cheapest full day out we sell.",
       "card": "Pick an entry time and stay all day. Same price for locals and visitors.",
       "photos": [
@@ -978,6 +991,11 @@
         "3.5 hours, sails 2:30pm",
         "Hotel pickup included",
         "Children Tue and Thu, US$65"
+      ],
+      "chips": [
+        "Sunset sail",
+        "Open bar",
+        "Snorkel stop"
       ],
       "blurb": "Sunset cruise along Seven Mile Beach with an open bar, a snorkel stop and Rick's Cafe for the cliff jumpers as the sun goes down.",
       "card": "Sunset sail from Negril, open bar, snorkel stop, Rick's Cafe.",
@@ -1175,6 +1193,11 @@
         "1 to 4 hours",
         "20 min from Falmouth",
         "Children from US$67"
+      ],
+      "chips": [
+        "ATV",
+        "Zipline",
+        "Horseback"
       ],
       "blurb": "JamWest's park in Braco, Trelawny: ATV and buggy trails, ziplines over the treetops, horseback and the JamCulture tour, with the sea below.",
       "card": "ATV, zipline, horseback and the JamCulture tour, twenty minutes east of Falmouth.",
@@ -1546,6 +1569,11 @@
         "10 min from the Ocho Rios port",
         "Closed Fridays"
       ],
+      "chips": [
+        "Bobsled",
+        "Coaster",
+        "Zipline"
+      ],
       "blurb": "Bobsled, Raggamuffin coaster and the canopy zipline above Ocho Rios, with Dunn's River Falls on the bigger passes.",
       "card": "The Bobsled, the coaster, the zipline, and Dunn's River on the bigger passes.",
       "photos": [
@@ -1819,6 +1847,10 @@
         "Adults only, 18 years and older",
         "Four sessions a day"
       ],
+      "chips": [
+        "Floating bar",
+        "Adults only"
+      ],
       "blurb": "Jamaica's first floating bar, off Mahogany Beach in Ocho Rios. Four sessions a day, from morning swim to midnight dancing.",
       "card": "Jamaica's floating bar. Morning swim, afternoon chill, sunset sips or midnight vibes.",
       "photos": [
@@ -2073,6 +2105,10 @@
         "Adults only, 18 years and older",
         "All-inclusive"
       ],
+      "chips": [
+        "Adults only",
+        "Evening to 2am"
+      ],
       "blurb": "Adults only. The evening pass runs to 2am for the same price as the day, and nothing else on the island does that.",
       "card": "Adults-only all-inclusive, day or evening. The evening runs to 2am.",
       "photos": [
@@ -2220,6 +2256,10 @@
         "Family friendly",
         "Children half price"
       ],
+      "chips": [
+        "Water park",
+        "Lazy river"
+      ],
       "blurb": "All-inclusive resort access on the Trelawny coast, day or evening. Family friendly, and the evening runs to 2am.",
       "card": "All-inclusive day or evening, family friendly, children half price.",
       "photos": [
@@ -2356,8 +2396,7 @@
       "area": "mobay",
       "parish": "St James",
       "categories": [
-        "passes",
-        "family"
+        "passes"
       ],
       "tags": [
         "Closest to Montego Bay",
@@ -2365,10 +2404,14 @@
       ],
       "facts": [
         "Full day",
-        "15 min from Montego Bay",
+        "Adults only, 18 years and older",
         "Spa and day-room options"
       ],
-      "blurb": "The closest of the three Rose Hall resorts to Montego Bay. Two pools, a kids' pool, Star Camp and towel service.",
+      "chips": [
+        "Adults only",
+        "Spa option"
+      ],
+      "blurb": "The closest of the three Rose Hall resorts to Montego Bay. Adults only, with two pools and towel service.",
       "card": "The entry point of the three Rose Hall day passes, fifteen minutes from Montego Bay.",
       "photos": [
         {
@@ -2389,6 +2432,7 @@
         "locals"
       ],
       "optionNoun": "pass",
+      "adultsOnly": true,
       "included": [
         "All-inclusive food and drink for the day",
         "Beach, pools and resort facilities",
@@ -2402,7 +2446,7 @@
         "Full refund if you cancel 72 hours or more before.",
         "Hours confirmed on booking.",
         "The resort closes day passes on some dates with no set pattern, so we check availability before you pay.",
-        "Adults only from 1 November 2026."
+        "Adults only, 18 and over."
       ],
       "gettingThere": [
         "Rose Hall, St James, 15 minutes from Montego Bay airport and the cruise port."
@@ -2413,7 +2457,7 @@
           "name": "Day pass",
           "badge": "",
           "hours": "Full day, hours confirmed on booking",
-          "desc": "Pools, beach, unlimited food and drink, and the Star Camp for children.",
+          "desc": "Pools, beach and unlimited food and drink. Adults only.",
           "audience": "everyone",
           "visitor": {
             "usd": 116
@@ -2463,8 +2507,8 @@
           "From"
         ],
         [
-          "15 min",
-          "From MoBay"
+          "18+",
+          "Adults only"
         ],
         [
           "72 h",
@@ -2512,6 +2556,11 @@
         "Full day",
         "15 min from Montego Bay",
         "Children's area"
+      ],
+      "chips": [
+        "Water park",
+        "Lazy river",
+        "Kids play area"
       ],
       "blurb": "Pools, a children's area, the beach, and all-inclusive restaurants and bars. The middle of the three Rose Hall resorts.",
       "card": "Pools, a children's area, the beach and all-inclusive restaurants, fifteen minutes from Montego Bay.",
@@ -2656,6 +2705,10 @@
         "Day, spa or night",
         "Adults only, 18 years and older",
         "15 min from Montego Bay"
+      ],
+      "chips": [
+        "Adults only",
+        "Spa option"
       ],
       "blurb": "Adults only. Three adults-only pools, the beach, unlimited food and drink, tennis and volleyball.",
       "card": "The premium of the three Rose Hall resorts. Adults only, day, spa or night.",
@@ -2817,6 +2870,10 @@
         "Family friendly",
         "Children half price"
       ],
+      "chips": [
+        "Water park",
+        "Lazy river"
+      ],
       "blurb": "An all-inclusive day at Royalton Blue Waters, on the coast near Falmouth. Family friendly, 10:00am to 6:00pm, and children are half price.",
       "card": "All-inclusive day pass near Falmouth. Family friendly, children half price.",
       "photos": [
@@ -2963,6 +3020,10 @@
         "10:00am to 6:00pm",
         "Family friendly",
         "Children half price"
+      ],
+      "chips": [
+        "Water park",
+        "Kids splash pad"
       ],
       "blurb": "An all-inclusive day at Royalton Negril, on the beach in Negril. Family friendly, 10:00am to 6:00pm, and children are half price.",
       "card": "All-inclusive day pass on the beach in Negril. Family friendly, children half price.",
@@ -3111,6 +3172,10 @@
         "Adults only, 18 years and older",
         "All-inclusive"
       ],
+      "chips": [
+        "Adults only",
+        "Day or evening"
+      ],
       "blurb": "Adults only. An all-inclusive day, evening or full day at Couples Negril, on Bloody Bay.",
       "card": "Adults-only all-inclusive on Bloody Bay, Negril, for the day, the evening or the full day.",
       "photos": [
@@ -3251,6 +3316,10 @@
         "Day, evening or full day",
         "Adults only, 18 years and older",
         "All-inclusive"
+      ],
+      "chips": [
+        "Adults only",
+        "Day or evening"
       ],
       "blurb": "Adults only. An all-inclusive day, evening or full day at Couples Swept Away, on Seven Mile Beach.",
       "card": "Adults-only all-inclusive on Seven Mile Beach, Negril, for the day, the evening or the full day.",
@@ -3393,6 +3462,10 @@
         "Adults only, 18 years and older",
         "All-inclusive"
       ],
+      "chips": [
+        "Adults only",
+        "Day or evening"
+      ],
       "blurb": "Adults only. An all-inclusive day, evening or full day at Couples Tower Isle, east of Ocho Rios.",
       "card": "Adults-only all-inclusive east of Ocho Rios, for the day, the evening or the full day.",
       "photos": [
@@ -3533,6 +3606,10 @@
         "Day, evening or full day",
         "Adults only, 18 years and older",
         "All-inclusive"
+      ],
+      "chips": [
+        "Adults only",
+        "Day or evening"
       ],
       "blurb": "Adults only. An all-inclusive day, evening or full day at Couples Sans Souci, just east of Ocho Rios.",
       "card": "Adults-only all-inclusive just east of Ocho Rios, for the day, the evening or the full day.",
@@ -3675,6 +3752,10 @@
         "Day or evening",
         "Family friendly",
         "Children half price"
+      ],
+      "chips": [
+        "Water park",
+        "Kids splash pool"
       ],
       "blurb": "An all-inclusive day or evening at Princess Grand Jamaica, at Green Island between Negril and Lucea. Family friendly, children are half price, and the evening runs to 2am.",
       "card": "All-inclusive day or evening at Green Island, between Negril and Lucea. Family friendly, children half price.",
@@ -3826,6 +3907,10 @@
         "Day or evening",
         "Adults only, 18 years and older",
         "All-inclusive"
+      ],
+      "chips": [
+        "Adults only",
+        "Evening to 2am"
       ],
       "blurb": "Adults only. An all-inclusive day or evening at Princess Senses The Mangrove, at Green Island between Negril and Lucea. The evening runs to 2am.",
       "card": "Adults-only all-inclusive at Green Island, day or evening. The evening runs to 2am.",

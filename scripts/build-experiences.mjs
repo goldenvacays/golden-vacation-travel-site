@@ -209,7 +209,8 @@ const driveLabel = (m) => m == null ? "" : m < 60 ? `about ${m} min` : `about ${
 /* what the browser needs per tour: where it is, its drive anchors, ship days, and its pickups (key, extra per adult and child,
    the edge and exceptions, resorts only, by request), so a card can say what pickup from the guest's own hotel costs */
 const venueDriveData = X.venues.map((v) => ({ slug: v.slug, lat: v.lat, lng: v.lng, drive: v.drive || {}, sd: v.shipDay === false ? 0 : 1,
-  pk: (v.pickups || []).filter((p) => p.key !== "own").map((p) => ({ k: p.key, a: p.add || 0, ...(p.addChild != null ? { c: p.addChild } : {}), ...(p.except ? { x: p.except } : {}), ...(p.lngMax != null ? { lx: p.lngMax } : {}), ...(p.lngMin != null ? { ln: p.lngMin } : {}), ...(p.resortsOnly ? { r: 1 } : {}), ...(p.request ? { q: 1 } : {}) })) }));
+  pk: (v.pickups || []).filter((p) => p.key !== "own").map((p) => ({ k: p.key, a: p.add || 0, ...(p.addChild != null ? { c: p.addChild } : {}), ...(p.except ? { x: p.except } : {}), ...(p.lngMax != null ? { lx: p.lngMax } : {}), ...(p.lngMin != null ? { ln: p.lngMin } : {}), ...(p.resortsOnly ? { r: 1 } : {}), ...(p.request ? { q: 1 } : {}) })),
+  ...(v.panel === "pass" && v.resortPass === true ? { ride: 1 } : {}), ...(v.pickupIncluded ? { pi: v.pickupIncluded } : {}) }));
 
 /* ---------- ship days ----------
    Cruise guests get every tour checked against their port: the drive there and back, and whether a start time
@@ -481,30 +482,35 @@ const isDayOut = (v) => v.panel !== "flight";
    cruise passengers and guests at villas, B&Bs and room-only hotels. A guest at an all-inclusive rarely buys one, and nobody adds a
    second pass to a pass. So: no pass under "Often booked with this" on a pass page, and tours lead for guests at an all-inclusive. */
 const isResortPass = (v) => !!v && v.panel === "pass" && v.resortPass === true;
+/* a ticket's pickup tag, in a few words. A resort day pass has no pickup of its own but we send a car at a price, so its tag reads
+   "Pickup available" (Hana, 5 Dec 2026). pickupIncluded: the regions where pickup comes with the ticket though its page has no
+   pickup picker (the water park); pickupChip: that tour's own words for the tag before a hotel is known. */
+const PICK_WORDS = { yes: "Pickup included", add: "Pickup available", no: "No hotel pickup" };
+const rideOnAsk = (v) => isResortPass(v);
 function pickDefault(v) {
   const pk = (v.pickups || []).filter((p) => p.key !== "own");
-  if (!pk.length) return ["no", L("No pickup, ask us for a ride")];
-  return [pk.some((p) => !p.add && !p.request) ? "yes" : "add", v.pickupShort || L("Pickup on request")];
+  const kind = pk.length ? (pk.some((p) => !p.add && !p.request) ? "yes" : "add") : (v.pickupIncluded || []).length ? "yes" : rideOnAsk(v) ? "add" : "no";
+  return [kind, v.pickupChip || PICK_WORDS[kind]];
 }
 /* short names for an area: on the island's tags, and in "Montego Bay is about 1 h 25 away" */
 const HUB_SHORT = { negril: "Negril", lucea: "Lucea", ocho: "Ocho Rios", trelawny: "Falmouth", mobay: "Montego Bay" };
-/* A card in the new look: the photo with its leaf corner, where it is, the name, one line of what it is, two quick facts,
-   then the price and the button. The pickup line for the guest's own hotel is the third fact and shows once a hotel is picked. */
+/* A ticket: a tall photo with its leaf corner that carries where it is and the name, then two or three tags of what is there
+   (venue.chips), the pickup tag, the price and the button. Hana's pick of 5 Dec 2026 ("3 but add 1 the tag"). The place and the
+   name are real text laid over the photo by the stylesheet (.rf-card-t), so they still read in order and the name is the link.
+   The one-line description stays in the markup for the hub's wide tickets (30 min or less, on a laptop), the only place with
+   room for it. The pickup tag starts as the tour's own and turns into the guest's once a hotel is picked. */
 function hubCard(v, more = false) {
   const own = isResortPass(v) ? RESORT_HOTELS.find((h) => samePlace(h, v)) : null; // the resort this pass is at: its own guests aren't shown it
   const fp = fromPrice(v), href = `${BASE}/${v.slug}`, [pk, pt] = pickDefault(v);
   const grp = HUB_GROUPS.find(([k]) => k === v.area), where = grp ? grp[1] : (AREAS[v.area] || v.area);
-  const facts = v.facts || [], f2 = facts.slice(1).find((t) => !/min from the .* port/i.test(t)) || facts[1];
-  const fact = (t) => (t ? `<li${/pickup/i.test(t) ? ' class="rf-f-pick"' : ""}>${icon(factIcon(t), 16, 2)}<span>${esc(noDash(t))}</span></li>` : "");
   const price = fp ? `<span class="ecard-p"><small>${fp.same ? "Per person" : "From"}</small><b>${fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)}</b></span>` : `<span class="ecard-p"><b>On request</b></span>`;
   return `<article class="ecard rf-card${more ? " eh-more" : ""}" data-slug="${v.slug}" data-cats="${esc(v.categories.join(" "))}" data-area="${v.area}" data-an="${esc(HUB_SHORT[v.area] || where)}" data-doors="${esc((v.doors || []).join(" "))}" data-booking="${v.booking}"${isResortPass(v) ? ` data-rp="1"${own ? ` data-at="${own.slug}"` : ""}` : ""}>
       <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="rf-card-top">Popular</span>` : ""}${isResortPass(v) ? PASS_TAG : ""}<span class="ecard-drive rf-card-drive" hidden></span></a>
       <div class="rf-card-b">
-        <p class="rf-card-w">${icon("pin", 14, 2.2)}${esc(where)}</p>
         <span class="ecard-drive rf-card-drive rf-card-drive2" hidden></span>
-        <h3><a href="${href}">${esc(v.name)}</a></h3>
+        <div class="rf-card-t"><p class="rf-card-w">${icon("pin", 14, 2.2)}${esc(where)}${isResortPass(v) ? `<span class="sr">, a resort day pass</span>` : ""}</p><h3><a href="${href}">${esc(v.name)}</a></h3></div>
         <p class="ecard-b">${esc(noDash(v.card))}</p>
-        <ul class="ecard-sell">${fact(facts[0])}${fact(f2)}<li class="ecard-pick ${pk}" data-def="${esc(pt)}" data-def-kind="${pk}">${icon("car", 16, 2)}<span class="t">${esc(pt)}</span></li></ul>
+        <ul class="ecard-sell">${cardChips(v).map(chipHtml).join("")}<li class="ecard-pick ${pk}" data-def="${esc(pt)}" data-def-kind="${pk}"><span class="t">${esc(pt)}</span></li></ul>
         <div class="ecard-foot">${price}<a class="rf-card-go" href="${href}">${v.booking === "instant" ? "Book now" : "See the options"}</a></div>
       </div>
     </article>`;
@@ -828,6 +834,9 @@ function panel(v) {
   const addOnRow = AO ? `<div class="pf rf-addon" id="pf-addon" hidden><div class="rf-add"><span class="rf-add-t"><b id="addon-name">${esc(AO.label)}</b><small id="addon-unit"></small></span><button type="button" class="chip rf-add-b" id="addon-btn" aria-pressed="false" aria-labelledby="addon-btn-t addon-name">${icon("check", 14, 3)}<span id="addon-btn-t">${L("Add")}</span></button></div></div>` : "";
   /* tours without a bookable pickup say so where the pickup picker would sit, so nobody goes looking for it */
   const noPickup = isTour && !v.pickups ? `<p class="pf-hint" id="no-pickup-note">${v.pickupPriced ? Lf("Hotel pickup from {where} is priced by hotel. Ask us on WhatsApp and we add it to your booking.", { where: esc(v.pickupPriced.where) }) : L("No hotel pickup on this one. Ask us on WhatsApp if you need a ride.")}</p>` : "";
+  /* a resort day pass has no pickup of its own, but we send a car at a price: the guest types where from and the price comes with
+     our reply. It rides on the request as its pickup line. */
+  const ride = rideOnAsk(v) ? `<div class="pf" id="pf-ride-wrap"><label class="pf-f"><span class="pf-l">${L("Need a ride?")}</span><span class="pf-in">${icon("car", 18)}<input type="text" id="pf-ride" maxlength="120" placeholder="${L("Hotel or address to pick you up from")}" autocomplete="off"></span></label><p class="pf-hint">${L("Optional. Pickup is priced by where you are staying, and the price comes with our reply.")}</p></div>` : "";
   /* pickup: the guest picks their hotel from the resort list (the area, and any transfer charge, follow from it);
      "somewhere else" opens a free-text line plus the area list; "my own way" skips pickup */
   const pickup = v.pickups ? `<div class="pf" id="pf-pickup-wrap">
@@ -866,6 +875,7 @@ function panel(v) {
       ${guests}
       ${addOnRow}
       ${noPickup}
+      ${ride}
       ${pickup}
       ${aboard}
       ${receipt}
@@ -1124,6 +1134,9 @@ function priceBlock(v) {
 }
 const ctaOf = (v) => (v.panel === "tour" ? "See times and book" : v.panel === "pass" ? "See the passes" : "See the options");
 const cardFacts = (v, n) => (v.facts || []).filter((f) => !/pickup|\bmin from\b/i.test(f)).slice(0, n);
+/* a ticket's tags: what is there, in two or three words each (venue.chips), or its first two facts when it has none yet */
+const cardChips = (v) => (v.chips && v.chips.length ? v.chips : cardFacts(v, 2)).slice(0, 3);
+const chipHtml = (t) => `<li>${esc(noDash(t))}</li>`;
 const factsHtml = (list) => (list.length ? `<div class="nr-facts">${list.map((f) => `<span>${esc(noDash(f))}</span>`).join("")}</div>` : "");
 /* pickup from this hotel: a tour's pickups are keyed by the region they run from */
 function pickupOf(v, h) {
@@ -1141,6 +1154,15 @@ function pickupText(v, h, who) {
   if (p) return [true, p.add ? `Pickup from ${from} available.` : `Pickup from ${from} included.`];
   if (pricedPickup(v, h)) return [false, `Pickup from ${who} available, priced by hotel.`, "priced"];
   return [false, h.port ? "No pickup from the pier." : h.isArea ? `No hotel pickup in ${h.areaName}.` : `No hotel pickup from ${who}.`];
+}
+
+/* the kind of a ticket's pickup tag from one place: included, available (at a price, or a car we send), or none */
+function pickKindAt(v, h) {
+  const p = pickupOf(v, h);
+  if (p) return p.add ? "add" : "yes";
+  if (pricedPickup(v, h)) return "add";
+  if (!h.port && (v.pickupIncluded || []).includes(h.region)) return "yes";
+  return rideOnAsk(v) ? "add" : "no";
 }
 
 /* the transfer zone a hotel prices in, the same way the transfers page decides it */
@@ -1355,22 +1377,19 @@ const countOf = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /* "6 tours and 12 resort day passes, nearest first." */
 const countLine = (tours, passes) => { const parts = [tours ? countOf(tours, "tour") : "", passes ? countOf(passes, "resort day pass", "resort day passes") : ""].filter(Boolean); return parts.length ? `${parts.join(" and ")}, nearest first.` : ""; };
 
-/* a ticket on a place page: the hub's card with what is known here filled in already. The drive from this place sits on the photo
-   (and is read out beside the area, the photo link being hidden from screen readers), the pickup line is this place's own, and a
+/* a ticket on a place page: the hub's ticket with what is known here filled in already. The drive from this place sits on the photo
+   (and is read out beside the area, the photo link being hidden from screen readers), the pickup tag is this place's own, and a
    resort day pass says so on its photo. */
 function placeTicket(r, h, who, held = "") {
   const v = r.v, href = `${BASE}/${v.slug}${h.port ? `?hotel=${h.slug}` : ""}`, fp = fromPrice(v), pass = isResortPass(v);
   const grp = HUB_GROUPS.find(([k]) => k === v.area), where = grp ? grp[1] : (AREAS[v.area] || v.area);
-  const fact = (t) => `<li>${icon(factIcon(t), 16, 2)}<span>${esc(noDash(t))}</span></li>`;
-  const [yes, text, priced] = pickupText(v, h, who);
+  const pk = pickKindAt(v, h);
   const price = fp ? `<span class="ecard-p"><small>${fp.same ? "Per person" : "From"}</small><b>${fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)}</b></span>` : `<span class="ecard-p"><b>On request</b></span>`;
   return `<article class="ecard rf-card${held ? ` ${held}` : ""}">
       <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(small(v.photos[0].file), v.photos[0].alt)}${pass ? PASS_TAG : ""}<span class="rf-card-drive">${esc(shortTime(r.min))}</span></a>
       <div class="rf-card-b">
-        <p class="rf-card-w">${icon("pin", 14, 2.2)}${esc(where)}<span class="sr">, ${esc(driveLabel(r.min))} away${pass ? ", a resort day pass" : ""}</span></p>
-        <h3><a href="${href}">${esc(v.name)}</a></h3>
-        <p class="ecard-b">${esc(noDash(v.card))}</p>
-        <ul class="ecard-sell">${cardFacts(v, 2).map(fact).join("")}<li class="ecard-pick ${yes ? "yes" : priced ? "add" : "no"}">${icon("car", 16, 2)}<span class="t">${esc(text.replace(/\.$/, ""))}</span></li></ul>
+        <div class="rf-card-t"><p class="rf-card-w">${icon("pin", 14, 2.2)}${esc(where)}<span class="sr">, ${esc(driveLabel(r.min))} away${pass ? ", a resort day pass" : ""}</span></p><h3><a href="${href}">${esc(v.name)}</a></h3></div>
+        <ul class="ecard-sell">${cardChips(v).map(chipHtml).join("")}<li class="ecard-pick ${pk}"><span class="t">${PICK_WORDS[pk]}</span></li></ul>
         <div class="ecard-foot">${price}<a class="rf-card-go" href="${href}">${v.booking === "instant" ? "Book now" : "See the options"}</a></div>
       </div>
     </article>`;
@@ -1395,7 +1414,7 @@ function shelf({ id, title, sub, rows, h, who, lime = false, show = 0, moreText 
 function placeLists({ h, who, bands, ask, text, passes = null }) {
   const near = bands.filter((b) => b.kind !== "rows").flatMap((b) => b.rows).sort((x, y) => x.min - y.min || x.v.name.localeCompare(y.v.name));
   const tours = near.filter((r) => !isResortPass(r.v)), pass = passes ? passes.rows : near.filter((r) => isResortPass(r.v));
-  const noRide = tours.concat(pass).some((r) => !pickupText(r.v, h, who)[0]);
+  const noRide = tours.concat(pass).some((r) => pickKindAt(r.v, h) === "no");
   const shelves = shelf({ id: "tours", title: text.tours, sub: text.toursSub, rows: tours, h, who, show: 4, moreText: `Show all ${tours.length} tours` })
     + shelf({ id: "day-passes", title: text.passes, sub: text.passesSub, rows: pass, h, who, lime: true, show: passes ? 0 : 4, moreText: `Show all ${pass.length} day passes`, link: passes ? passes.link : null });
   const far = bands.filter((b) => b.kind === "rows");

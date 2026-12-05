@@ -194,14 +194,16 @@
     var state = { cat: "all", local: false }, hotel = null, cursor = -1;
     function cap1(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
     /* what pickup from this hotel costs on this tour: the same limits the tour page applies */
+    /* the tag is a few words: included, available (at a price on the tour's own page, or a car we send to a resort day pass), or none.
+       ven.pi: the regions where pickup comes with the ticket though its page has no pickup picker */
     function pickFor(ven, h) {
-      var who = h.port ? "the pier" : h.name, key = h.port ? h.slug : h.region, e = null;
+      var key = h.port ? h.slug : h.region, e = null;
       (ven.pk || []).forEach(function (p) { if (p.k === key) e = p; });
       if (e && ((e.x && e.x.indexOf(h.slug) >= 0) || (e.lx != null && h.lng > e.lx) || (e.ln != null && h.lng < e.ln) || (e.r && !h.resort))) e = null;
-      if (!e) return { kind: "no", text: "No pickup from " + who + ", ask us for a ride" };
-      if (e.q) return { kind: "add", text: "Pickup from " + who + " on request" };
-      if (e.a) return { kind: "add", text: "Pickup from " + who + " available" }; /* the surcharge shows in the tour's booking box, never on a card */
-      return { kind: "yes", text: "Pickup from " + who + " included" };
+      if (!e && !h.port && ven.pi && ven.pi.indexOf(h.region) >= 0) return { kind: "yes", text: "Pickup included" };
+      if (!e) return ven.ride ? { kind: "add", text: "Pickup available" } : { kind: "no", text: "No hotel pickup" };
+      if (e.q || e.a) return { kind: "add", text: "Pickup available" }; /* the surcharge shows in the tour's booking box, never on a ticket */
+      return { kind: "yes", text: "Pickup included" };
     }
     function setPick(c) {
       var li = $(".ecard-pick", c); if (!li) return;
@@ -487,7 +489,7 @@
       adults: $("#adults", root), children: $("#children", root), childStep: $("#child-step", root), childNote: $("#child-note", root), adultUnit: $("#adult-unit", root), childUnit: $("#child-unit", root),
       pickupWrap: $("#pf-pickup-wrap", root), pickup: $("#pf-pickup", root), pickupAreaWrap: $("#pf-pickup-area-wrap", root), pickupOtherWrap: $("#pf-pickup-other-wrap", root), pickupHotel: $("#pf-pickup-hotel", root), hotelIn: $("#pf-hotel-in", root), hotelList: $("#pf-hotel-list", root), pickupNote: $("#pickup-note", root), previewWrap: $("#pf-preview", root),
       contact: $("#pf-contact", root), first: $("#pf-first", root), last: $("#pf-last", root), email: $("#pf-email", root), phone: $("#pf-phone", root), ship: $("#pf-ship", root),
-      preview: $("#msg-preview", root), cta: $("#cta", root), ctaLabel: $("#cta-label", root), ctaSub: $("#cta-sub", root), ctaAlt: $("#cta-alt", root), ctaAltQ: $("#cta-alt-q", root), ctaWa: $("#cta-wa", root), note: $("#pf-note", root), noteWrap: $("#pf-note-wrap", root),
+      preview: $("#msg-preview", root), cta: $("#cta", root), ctaLabel: $("#cta-label", root), ctaSub: $("#cta-sub", root), ctaAlt: $("#cta-alt", root), ctaAltQ: $("#cta-alt-q", root), ctaWa: $("#cta-wa", root), note: $("#pf-note", root), noteWrap: $("#pf-note-wrap", root), ride: $("#pf-ride", root),
       rateNote: $("#rate-note", root), flightIn: $("#pf-flight-in", root), flightOut: $("#pf-flight-out", root),
       stickyTotal: $("#sticky-total", root), stickySub: $("#sticky-sub", root), stickyCta: $("#sticky-cta", root),
       payWhen: $("#pay-when", root), step1: $("#step-1", root), step2: $("#step-2", root), next: $("#next", root), nextSub: $("#next-sub", root), back: $("#step-back", root), sum: $("#sum", root),
@@ -619,6 +621,8 @@
     }
 
     function noteText() { return el.note && el.noteWrap && !el.noteWrap.hidden ? el.note.value.replace(/\s+/g, " ").trim().slice(0, 600) : ""; }
+    /* a resort day pass: where the guest wants a car from, typed in "Need a ride?". The team prices it in their reply. */
+    function rideText() { return el.ride ? el.ride.value.replace(/\s+/g, " ").trim().slice(0, 120) : ""; }
     function message() {
       var p = product(); if (!p) return "";
       var pr = price(), lines = [];
@@ -638,6 +642,7 @@
       if (p.perParty) g = L("2 people");
       lines.push(L("Guests: ") + g + (isFlight ? " (infants under 2 free)" : ""));
       if (V.pickups && rateOf(p) === "visitor") { var pk = pickupOf(); if (pk) lines.push(L("Pickup: ") + (pk.key === "own" ? L("making my own way") : (state.pickupHotel && state.pickupHotel !== pk.label ? state.pickupHotel + " (" + pk.label + ")" : pk.label) + (pk.request ? L(", transfer to be priced") : ""))); }
+      if (rideText()) lines.push(L("Pickup: ") + rideText() + L(", transfer to be priced"));
       var ch = chosen(); if (ch.length) lines.push(L("Choice: ") + (p.choose.fixed ? p.choose.fixed + " + " : "") + ch.map(choiceLabel).join(" + "));
       var aoM = addOn(); if (aoM) lines.push(L("Add-on: ") + AO.label + ", " + addOnWords(aoM, rateOf(p)));
       if (pr.total) lines.push(L("Total: ") + pr.lead + (pr.alt ? " (" + pr.alt + ")" : "") + (pr.note ? ". " + pr.note : ""));
@@ -806,6 +811,7 @@
       } else lines.push(["", (state.date ? longDate(state.date) : L("Date to confirm")) + (state.time ? atTime(state.time) : "")]);
       lines.push(["", p.perParty ? L("2 people") : guestsLine(state.adults, state.children, ", ")]);
       if (V.pickups && r === "visitor") { var pk = pickupOf(); if (pk) lines.push(["", pk.key === "own" ? L("Making my own way") : L("Pickup: ") + (state.pickupHotel && state.pickupHotel !== pk.label ? state.pickupHotel : pk.label)]); }
+      if (rideText()) lines.push(["", L("Pickup: ") + rideText() + L(", transfer to be priced")]);
       if (cruise()) { var pt0 = portOf(); lines.push(["", L("Off a ship") + (pt0 ? ", " + pt0.name : "") + (state.aboard ? L(", all-aboard ") + clockText(state.aboard) : "")]); }
       if (r === "resident") lines.push(["", "Resident rate, Jamaican ID at the gate"]);
       lines.forEach(function (l) { var e = document.createElement(l[0] ? "b" : "span"); e.textContent = l[1]; el.sum.appendChild(e); });
@@ -1253,7 +1259,7 @@
       return new URLSearchParams({ "form-name": "exp-enquiries", ref: state.ref, venue: V.name, product: p ? p.name + (addOn() ? " + " + AO.label : "") : "", hours: (p && p.hours) || "", rate: rateOf(p),
         when: rows.filter(function (l) { return /^(Date|Arrives|Departs|Fecha):/.test(l); }).join(" · "),
         guests: p && p.perParty ? "2 people" : a + (a === 1 ? " adult" : " adults") + (c ? ", " + c + (c === 1 ? " child" : " children") : ""),
-        pickup: pk ? (pk.key === "own" ? "own way" : (state.pickupHotel || pk.label) + (pk.request ? ", transfer to be priced" : "")) : "",
+        pickup: pk ? (pk.key === "own" ? "own way" : (state.pickupHotel || pk.label) + (pk.request ? ", transfer to be priced" : "")) : rideText() ? rideText() + ", transfer to be priced" : "",
         choice: ch.length ? (p.choose.fixed ? p.choose.fixed + " + " : "") + ch.map(choiceLabel).join(" + ") : "", cruise: val("Cruise: "),
         total: (pr.lead || "") + (pr.note ? " (" + pr.note.replace(/\.$/, "") + ")" : ""), hotel: (savedHotel(X) || {}).name || "", page: location.pathname,
         name: [val1(el.first), val1(el.last)].filter(Boolean).join(" "), email: val1(el.email), phone: val1(el.phone), ship: val1(el.ship), note: noteText(),
@@ -1397,6 +1403,7 @@
       renderTimes(); render();
     });
     if (el.ship) el.ship.addEventListener("input", function () { renderTimes(); render(); });
+    if (el.ride) el.ride.addEventListener("input", render);
 
     /* Tripadvisor: live rating and three reviews, below the panel. Loaded only when the visitor scrolls near it (each load is billed),
        never cached, hidden if nothing comes back. Every Tripadvisor thing links back to Tripadvisor, as their linking policy asks. */
