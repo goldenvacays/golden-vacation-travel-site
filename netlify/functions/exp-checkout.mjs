@@ -1,9 +1,9 @@
 /* POST /.netlify/functions/exp-checkout
-   Body: {slug, product, date, time, date2, flightIn, flightOut, adults, children, pickup, pickupHotel, choices[], ref, ship, port, aboard, customer:{first,last,email,phone}}
+   Body: {slug, product, date, time, date2, flightIn, flightOut, adults, children, pickup, pickupHotel, choices[], addOn, ref, ship, port, aboard, customer:{first,last,email,phone}}
    Prices are recomputed here from the catalogue; the browser's numbers are never trusted.
    JamWest (live calendar): re-checks seats with the park first. Every other instant venue ("team"): no seat check, the guest is
    confirmed on payment and the team books it with the operator by hand. Then opens a Stripe Checkout Session and returns {url}. */
-import { json, SITE, findVenue, findProduct, isLive, liveCalendar, isFlightPanel, dateProblem, visitorTotal, pickupOf, rezdyCodeFor, rezdySessions, timeToLocal, stripe, longDate, todayJamaica, shipDayProblem, ES_NAMES, timeEs, atEs, guestsEs } from "./_exp-shared.mjs";
+import { json, SITE, findVenue, findProduct, isLive, liveCalendar, isFlightPanel, dateProblem, visitorTotal, addOnFor, pickupOf, rezdyCodeFor, rezdySessions, timeToLocal, stripe, longDate, todayJamaica, shipDayProblem, ES_NAMES, timeEs, atEs, guestsEs } from "./_exp-shared.mjs";
 import { SHIP } from "./_exp-data.mjs";
 
 const clean = (s, n = 120) => String(s || "").replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, n);
@@ -13,7 +13,7 @@ export const handler = async (event) => {
   let b; try { b = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "Bad JSON" }); }
   const venue = findVenue(b.slug), product = findProduct(venue, b.product);
   if (!venue || !product) return json(404, { error: "Unknown product" });
-  if (venue.booking !== "instant" || !product.visitor || product.request || !isLive(product)) return json(400, { error: "This one is booked by WhatsApp, not on the spot." });
+  if (venue.booking !== "instant" || !product.visitor || product.request || !isLive(product)) return json(400, { error: "This one is booked by request, not on the spot." });
   const prob = dateProblem(venue, product, b.date, undefined, b.children);
   if (prob) return json(400, { error: prob });
   const c = b.customer || {};
@@ -26,7 +26,10 @@ export const handler = async (event) => {
     const ok = choices.length === product.choose.pick && choices.every((x) => product.choose.from.includes(x));
     if (!ok) return json(400, { error: `Pick ${product.choose.pick} for this one.` });
   }
-  const priced = visitorTotal(venue, product, b.adults, b.children, b.pickup);
+  /* an add-on (the push kart on a JamWest tour or combo): asked for by its id, checked and priced here */
+  const addOn = b.addOn ? addOnFor(venue, product, clean(b.addOn, 40)) : null;
+  if (b.addOn && !addOn) return json(400, { error: "That add-on doesn't go with this option. Take it off and try again." });
+  const priced = visitorTotal(venue, product, b.adults, b.children, b.pickup, b.date, undefined, addOn);
   if (!priced || priced.error) return json(400, { error: (priced && priced.error) || "Couldn't price that." });
   const live = liveCalendar(venue), flight = isFlightPanel(venue);
   const hasTimes = !!(product.times && product.times.length);
@@ -74,16 +77,24 @@ export const handler = async (event) => {
   const whenDesc = flight
     ? [flightIn ? `arrives ${longDate(b.date)} on ${flightIn}` : "", flightOut ? `departs ${longDate(legs === "both" ? date2 : b.date)} on ${flightOut}` : ""].filter(Boolean).join(", ")
     : `${longDate(b.date)}${timeLabel ? ` at ${timeLabel}` : ""}`;
-  const desc = `${product.name}, ${whenDesc}, ${priced.adults} adult${priced.adults === 1 ? "" : "s"}${priced.children ? `, ${priced.children} child${priced.children === 1 ? "" : "ren"}` : ""}${choices.length ? ` (${(product.choose && product.choose.fixed ? `${product.choose.fixed} + ` : "") + choices.join(" + ")})` : ""}`;
+  const desc = `${product.name}, ${whenDesc}, ${priced.adults} adult${priced.adults === 1 ? "" : "s"}${priced.children ? `, ${priced.children} child${priced.children === 1 ? "" : "ren"}` : ""}${choices.length ? ` (${(product.choose && product.choose.fixed ? `${product.choose.fixed} + ` : "") + choices.join(" + ")})` : ""}${priced.early ? `. Early booking, ${priced.early.off}% off` : ""}`;
+  /* with an add-on the guest sees two lines on the card page, the option and the add-on, and every record names both */
+  const addOnName = priced.addOn ? priced.addOn.name : "";
+  const descAll = addOnName ? `${desc}. Add-on: ${addOnName}` : desc;
+  const guestsEn = `${priced.adults} adult${priced.adults === 1 ? "" : "s"}${priced.children ? `, ${priced.children} child${priced.children === 1 ? "" : "ren"}` : ""}`;
+  const totalCents = Math.round(priced.total * 100), addOnCents = priced.addOn ? Math.round(priced.addOn.total * 100) : 0;
   /* booked on a Spanish page (/experiences/es/...): Stripe's page, the line item and the way back are in Spanish; the team's copies stay English */
   const es = b.lang === "es" && ES_NAMES[venue.slug] ? ES_NAMES[venue.slug] : null;
   const esName = es ? (es.products || {})[product.id] || product.name : "";
   const esDesc = es ? `${esName}, ${longDate(b.date, "es")}${timeLabel ? ` ${atEs(timeLabel)}` : ""}, ${guestsEs(priced.adults, priced.children)}${choices.length ? ` (${(product.choose && product.choose.fixed ? `${(es.fixed || {})[product.id] || product.choose.fixed} + ` : "") + choices.map((c) => (es.choices || {})[c] || c).join(" + ")})` : ""}` : "";
+  const esAddOn = es && priced.addOn ? (es.products || {})[priced.addOn.id] || addOnName : addOnName;
   const metadata = {
     ref, slug: venue.slug, product: product.id, venue_name: venue.name, product_name: product.name, confirm: live ? "live" : "team",
     date: b.date, time: timeLabel, date2, flight_in: flightIn, flight_out: flightOut, rezdy_code: code, rezdy_start: start,
     adults: String(priced.adults), children: String(priced.children), pickup: pk ? pk.key : "", pickup_label: pk ? pk.label : "", pickup_hotel: pickupHotel,
     choices: choices.join(" + "), ship: clean(b.ship, 120), port: portSlug, port_name: portSlug ? SHIP.ports[portSlug].name : "", aboard: aboard ? String(aboard) : "", first, last, email, phone, total_usd: String(priced.total), rezdy_status: "",
+    ...(priced.early ? { early_off: String(priced.early.off), regular_usd: String(priced.early.regular) } : {}),
+    ...(priced.addOn ? { addon: priced.addOn.id, addon_name: addOnName, addon_usd: String(priced.addOn.total) } : {}),
     ...(es ? { lang: "es" } : {}),
   };
   try {
@@ -91,9 +102,12 @@ export const handler = async (event) => {
       mode: "payment",
       customer_email: email,
       client_reference_id: ref,
-      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: Math.round(priced.total * 100), product_data: { name: `${venue.name}: ${es ? esName : product.name}`, description: es ? esDesc : desc } } }],
+      line_items: [
+        { quantity: 1, price_data: { currency: "usd", unit_amount: totalCents - addOnCents, product_data: { name: `${venue.name}: ${es ? esName : product.name}`, description: es ? esDesc : desc } } },
+        ...(priced.addOn ? [{ quantity: 1, price_data: { currency: "usd", unit_amount: addOnCents, product_data: { name: `${venue.name}: ${es ? esAddOn : addOnName}`, description: es ? `Añadido a tu reserva, ${guestsEs(priced.adults, priced.children)}` : `Added to your booking, ${guestsEn}` } } }] : []),
+      ],
       metadata,
-      payment_intent_data: { metadata, description: `${ref} ${venue.name}: ${desc}` },
+      payment_intent_data: { metadata, description: `${ref} ${venue.name}: ${descAll}` },
       success_url: es ? `${SITE}/experiences/es/booked?session_id={CHECKOUT_SESSION_ID}` : `${SITE}/experiences/booked?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: es ? `${SITE}/experiences/es/${venue.slug}?cancelled=1` : `${SITE}/experiences/${venue.slug}?cancelled=1`,
       ...(es ? { locale: "es" } : {}),

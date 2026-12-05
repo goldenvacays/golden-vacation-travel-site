@@ -21,9 +21,12 @@ async function createRezdyBooking(m, paymentIntentId) {
   } catch (e) { console.warn("product options", e.message); }
   const quantities = [{ optionLabel: adultLabel, value: Number(m.adults) || 1 }];
   if (Number(m.children) > 0) quantities.push({ optionLabel: childLabel, value: Number(m.children) });
-  const total = Number(m.total_usd) || 0;
+  /* an add-on the guest paid for (the push kart) is not a second item here: it has its own sessions at the park. The booking is made for
+     the option, the payment recorded against it is the option's share, and the comments ask the park to add the add-on. A person follows up. */
+  const addOnPaid = m.addon_name ? Number(m.addon_usd) || 0 : 0;
+  const total = Math.round(((Number(m.total_usd) || 0) - addOnPaid) * 100) / 100;
   const pickupText = m.pickup_label ? `${m.pickup_label}${m.pickup_hotel ? `, ${m.pickup_hotel}` : ""}` : "";
-  const comments = [`Booked and paid on goldenvacays.com (${m.ref}).`, m.choices ? `Choice: ${m.choices}.` : "", pickupText ? `Pickup: ${pickupText}.` : "", m.ship ? `Cruise: ${m.ship}.` : "", `Guest phone ${m.phone}.`].filter(Boolean).join(" ");
+  const comments = [`Booked and paid on goldenvacays.com (${m.ref}).`, m.addon_name ? `ADD-ON ALSO PAID: ${m.addon_name} for the whole party (${usd(addOnPaid)}). Please add it to this visit.` : "", m.choices ? `Choice: ${m.choices}.` : "", pickupText ? `Pickup: ${pickupText}.` : "", m.ship ? `Cruise: ${m.ship}.` : "", `Guest phone ${m.phone}.`].filter(Boolean).join(" ");
   const body = {
     resellerReference: m.ref,
     resellerComments: comments,
@@ -78,10 +81,11 @@ export const handler = async (event) => {
     await netlifyForm("tr-bookings", { ref: m.ref, route: m.product_name, vehicle: m.product, when: summary.when, guests: summary.guests, place: m.to_label ? `${m.pickup_label} to ${m.to_label}` : m.pickup_label, customer: `${m.first} ${m.last}`, email: m.email, phone: m.phone, total: usd(Number(m.total_usd)), status: "PAID · confirmed to the guest · book the driver and send the pickup details", note: [m.note, `Stripe ${piId}`].filter(Boolean).join(" · ") });
     return json(200, { received: true, ref: m.ref, status: outcome.rezdy_status, kind: "transfer" });
   }
-  const statusLine = team ? "PAID · confirmed to the guest · book it with the operator and send their details" : outcome.rezdy_status;
-  await netlifyForm("exp-bookings", { ref: m.ref, venue: m.venue_name, product: m.product_name, when: summary.when, guests: summary.guests, pickup: summary.pickup, customer: `${m.first} ${m.last}`, email: m.email, phone: m.phone, total: usd(Number(m.total_usd)), status: statusLine, order: outcome.rezdy_order, note: [m.lang === "es" ? "Booked on the Spanish page: write to the guest in Spanish" : "", m.choices, summary.cruise ? `Cruise: ${summary.cruise}` : "", `Stripe ${piId}`].filter(Boolean).join(" · ") });
+  const addOnLow = m.addon_name ? m.addon_name.toLowerCase() : "";
+  const statusLine = team ? `PAID · confirmed to the guest · book ${addOnLow ? `the tour and the ${addOnLow}` : "it"} with the operator and send their details` : `${outcome.rezdy_status}${addOnLow && outcome.rezdy_status !== "NEEDS_ATTENTION" ? ` · add the ${addOnLow} to the park booking by hand, it is paid` : ""}`;
+  await netlifyForm("exp-bookings", { ref: m.ref, venue: m.venue_name, product: summary.product, when: summary.when, guests: summary.guests, pickup: summary.pickup, customer: `${m.first} ${m.last}`, email: m.email, phone: m.phone, total: usd(Number(m.total_usd)), status: statusLine, order: outcome.rezdy_order, note: [m.lang === "es" ? "Booked on the Spanish page: write to the guest in Spanish" : "", m.addon_name ? `Add-on paid: ${m.addon_name} for the whole party, ${usd(Number(m.addon_usd))} of the total` : "", m.choices, summary.cruise ? `Cruise: ${summary.cruise}` : "", m.early_off ? `Early booking, ${m.early_off}% off the regular ${usd(Number(m.regular_usd))}` : "", `Stripe ${piId}`].filter(Boolean).join(" · ") });
   if (outcome.rezdy_status === "NEEDS_ATTENTION") {
-    await netlifyForm("exp-alerts", { ref: m.ref, venue: m.venue_name, product: m.product_name, when: summary.when, customer: `${m.first} ${m.last} · ${m.phone} · ${m.email}`, total: usd(Number(m.total_usd)), error: `PAID but the park booking failed: ${outcome.rezdy_error}. Book it by hand and reply to the guest.` });
+    await netlifyForm("exp-alerts", { ref: m.ref, venue: m.venue_name, product: summary.product, when: summary.when, customer: `${m.first} ${m.last} · ${m.phone} · ${m.email}`, total: usd(Number(m.total_usd)), error: `PAID but the park booking failed: ${outcome.rezdy_error}. Book it by hand and reply to the guest.` });
   }
   return json(200, { received: true, ref: m.ref, status: outcome.rezdy_status });
 };
