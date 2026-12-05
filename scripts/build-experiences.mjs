@@ -54,6 +54,9 @@ const noDash = (s) => String(s).replace(/—/g, ",").replace(/–/g, "to");
 const usedImages = new Set();
 const img = (file) => { usedImages.add(file); return `${IMG}/${file}`; };
 const small = (file) => file.replace(/\.jpg$/, "-s.jpg");
+/* the photo on a tour's ticket: its first photo, small, unless the tour names a crop made for tickets (cardPhoto.file, used as it
+   is, and cardPhoto.of: which of its photos the crop is cut from, so the words come from that photo, in either language) */
+const cardPhoto = (v) => (v.cardPhoto ? { file: v.cardPhoto.file, alt: (v.photos[v.cardPhoto.of] || v.photos[0]).alt } : { file: small(v.photos[0].file), alt: v.photos[0].alt });
 const pic = (file, alt, extra = "") => `<img src="${img(file)}" alt="${esc(alt)}"${/loading=/.test(extra) ? "" : ' loading="lazy"'} decoding="async"${extra}>`; // a hero image passes loading="eager" itself; the first loading attribute is the one browsers honour
 const wa = (text) => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text)}`;
 const waHome = wa("Hi Golden Vacation! I'm looking at your tours and day passes and I'd like some help choosing. Ref GV-EXP");
@@ -435,8 +438,13 @@ const islandSvgHub = () => `<div class="hub-map" aria-hidden="true">
   </svg>
 </div>`;
 
-/* the grid leads with the featured tours (hub.featured, in that order), then the rest in catalogue order */
-const gridOrder = () => [...X.venues.filter(featured).sort((a, b) => X.hub.featured.indexOf(a.slug) - X.hub.featured.indexOf(b.slug)), ...X.venues.filter((v) => !featured(v))];
+/* the grid leads with the hub's own first row (hub.lead, in that order: a mix of tours, areas and a day pass), then the other popular
+   tours (hub.featured, in that order), then the rest in catalogue order. "Popular" on a ticket still comes from hub.featured alone. */
+const gridOrder = () => {
+  const at = (list, v) => (list || []).indexOf(v.slug), led = (v) => at(X.hub.lead, v) >= 0;
+  const rest = X.venues.filter((v) => !led(v));
+  return [...X.venues.filter(led).sort((a, b) => at(X.hub.lead, a) - at(X.hub.lead, b)), ...rest.filter(featured).sort((a, b) => at(X.hub.featured, a) - at(X.hub.featured, b)), ...rest.filter((v) => !featured(v))];
+};
 /* A card a guest can compare at a glance: the name, one line of what it is, then a foot carrying the price
    and the single fact that decides it. The region moved into that foot, because "where" is one of the things
    being compared, and the other two facts moved to the tour's own page: five stacked levels of text in a
@@ -505,7 +513,7 @@ function hubCard(v, more = false) {
   const grp = HUB_GROUPS.find(([k]) => k === v.area), where = grp ? grp[1] : (AREAS[v.area] || v.area);
   const price = fp ? `<span class="ecard-p"><small>${fp.same ? "Per person" : "From"}</small><b>${fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)}</b></span>` : `<span class="ecard-p"><b>On request</b></span>`;
   return `<article class="ecard rf-card${more ? " eh-more" : ""}" data-slug="${v.slug}" data-cats="${esc(v.categories.join(" "))}" data-area="${v.area}" data-an="${esc(HUB_SHORT[v.area] || where)}" data-doors="${esc((v.doors || []).join(" "))}" data-booking="${v.booking}"${isResortPass(v) ? ` data-rp="1"${own ? ` data-at="${own.slug}"` : ""}` : ""}>
-      <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="rf-card-top">Popular</span>` : ""}${isResortPass(v) ? PASS_TAG : ""}<span class="ecard-drive rf-card-drive" hidden></span></a>
+      <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(cardPhoto(v).file, cardPhoto(v).alt)}${featured(v) ? `<span class="rf-card-top">Popular</span>` : ""}${isResortPass(v) ? PASS_TAG : ""}<span class="ecard-drive rf-card-drive" hidden></span></a>
       <div class="rf-card-b">
         <span class="ecard-drive rf-card-drive rf-card-drive2" hidden></span>
         <div class="rf-card-t"><p class="rf-card-w">${icon("pin", 14, 2.2)}${esc(where)}${isResortPass(v) ? `<span class="sr">, a resort day pass</span>` : ""}</p><h3><a href="${href}">${esc(v.name)}</a></h3></div>
@@ -952,7 +960,7 @@ function venuePage(v) {
     return `${g.label ? `<div class="op-group"><b>${esc(g.label)}</b><small>${esc(noDash(g.sub))}</small></div>` : ""}${rows}`;
   }).join("\n");
   const enquiries = v.enquiries ? `<div class="enq"><div class="enq-t">${kicker(L("Price on request"))}<b class="hh">${esc(v.enquiries.title)}</b><p>${esc(v.enquiries.sub)}</p></div><ul class="enq-list">${v.enquiries.items.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(noDash(d))}</span></li>`).join("")}</ul>${btn(v.enquiries.cta, wa(LANG === "es" && v.enquiries.wa ? v.enquiries.wa : `Hi Golden Vacation! I'm interested in ${v.enquiries.title.toLowerCase()} at ${v.name}. Ref GV-EXP-ENQ`), "outline", "", "chat")}</div>` : "";
-  const often = (v.often || []).filter((o) => !(isResortPass(v) && isResortPass(venueBySlug[o.slug]))).map((o) => { const t = venueBySlug[o.slug]; const fp = fromPrice(t); return `<a class="pair" href="${venueHref(t.slug)}"><span class="pair-img">${pic(small(t.photos[0].file), t.photos[0].alt)}</span><span class="pair-t"><b>${esc(t.name)}</b><small>${esc(o.why)}</small></span><span class="pair-p">${fp && fp.usd != null ? dual(fp.usd) : fp && fp.jmd ? jmd(fp.jmd) : ""}</span>${icon("arrow", 18, 2.4)}</a>`; }).join("");
+  const often = (v.often || []).filter((o) => !(isResortPass(v) && isResortPass(venueBySlug[o.slug]))).map((o) => { const t = venueBySlug[o.slug]; const fp = fromPrice(t); return `<a class="pair" href="${venueHref(t.slug)}"><span class="pair-img">${pic(cardPhoto(t).file, cardPhoto(t).alt)}</span><span class="pair-t"><b>${esc(t.name)}</b><small>${esc(o.why)}</small></span><span class="pair-p">${fp && fp.usd != null ? dual(fp.usd) : fp && fp.jmd ? jmd(fp.jmd) : ""}</span>${icon("arrow", 18, 2.4)}</a>`; }).join("");
   const es = LANG === "es", here = es ? `${ES_BASE}/${v.slug}` : `${BASE}/${v.slug}`; // this page's own address
   const jsonld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Golden Vacation & Travel", item: S.origin }, es ? { "@type": "ListItem", position: 2, name: "Jamaica en español", item: `${S.origin}/jamaica/es/` } : { "@type": "ListItem", position: 2, name: "Golden Experiences", item: `${S.origin}${BASE}/` }, { "@type": "ListItem", position: 3, name: v.name, item: `${S.origin}${here}` }] },
@@ -1001,7 +1009,7 @@ function venuePage(v) {
   const has = (a) => a && a.length;
   const incCard = has(v.included) || has(v.notIncluded) || has(v.before) ? `<section class="rf-w rf-inc-w"><div class="rf-inc">${has(v.included) ? `<div><h2>${L("What's included")}</h2>${ul(v.included, "check")}</div>` : ""}${has(v.notIncluded) ? `<div class="rf-inc-no"><h2>${L("Not included")}</h2>${ul(v.notIncluded, "x")}</div>` : ""}${has(v.before) ? `<div class="rf-inc-b"><h2>${L("Before you book")}</h2>${ul(v.before, "")}</div>` : ""}</div></section>` : "";
   const thereHtml = has(v.gettingThere) ? `<div class="rf-there"><h2 class="rf-h3">${L("Getting there")}</h2><ul class="rf-ul">${v.gettingThere.map((t, i) => `<li>${icon(i === 0 ? "pin" : /cruise|pier|ship/i.test(t) ? "ship" : /pickup|drive|road/i.test(t) ? "car" : "pin", 17, 2.2)}<span>${esc(noDash(t))}</span></li>`).join("")}</ul></div>` : "";
-  const oftenCards = (v.often || []).filter((o) => !(isResortPass(v) && isResortPass(venueBySlug[o.slug]))).map((o) => { const t = venueBySlug[o.slug]; const fp = fromPrice(t); const pr = fp && fp.usd != null ? `${fp.same ? "" : `${L("From")} `}${dual(fp.usd)}${fp.same ? ` ${L("per person")}` : ""}` : fp && fp.jmd ? jmd(fp.jmd) : ""; return `<a class="rf-lg" href="${venueHref(t.slug)}">${pic(small(t.photos[0].file), t.photos[0].alt)}<span><b>${esc(t.name)}</b><small>${esc(noDash(o.why))}</small>${pr ? `<i>${pr}</i>` : ""}</span></a>`; }).join("");
+  const oftenCards = (v.often || []).filter((o) => !(isResortPass(v) && isResortPass(venueBySlug[o.slug]))).map((o) => { const t = venueBySlug[o.slug]; const fp = fromPrice(t); const pr = fp && fp.usd != null ? `${fp.same ? "" : `${L("From")} `}${dual(fp.usd)}${fp.same ? ` ${L("per person")}` : ""}` : fp && fp.jmd ? jmd(fp.jmd) : ""; return `<a class="rf-lg" href="${venueHref(t.slug)}">${pic(cardPhoto(t).file, cardPhoto(t).alt)}<span><b>${esc(t.name)}</b><small>${esc(noDash(o.why))}</small>${pr ? `<i>${pr}</i>` : ""}</span></a>`; }).join("");
   const oftenHtml = oftenCards ? `<div class="rf-often"><h2 class="rf-h3">${L("Often booked with this")}</h2>${oftenCards}</div>` : "";
   const nearHtml = es ? "" : stayingNearby(v);
   const askHtml = `<section class="rf-w rf-ask"><div><b>${Lf("Questions about {name}?", { name: esc(v.short) })}</b><p>${L("One of our travel professionals replies on WhatsApp within working hours.")}</p></div><a class="rf-btn-line" href="${wa(es ? `Hola Golden Vacation, tengo una pregunta sobre ${v.name}. Ref GV-EXP` : `Hi Golden Vacation! I have a question about ${v.name}. Ref GV-EXP`)}" data-where="venue-ask">${icon("wa", 18, 2)}${L("Ask on WhatsApp")}</a></section>`;
@@ -1386,7 +1394,7 @@ function placeTicket(r, h, who, held = "") {
   const pk = pickKindAt(v, h);
   const price = fp ? `<span class="ecard-p"><small>${fp.same ? "Per person" : "From"}</small><b>${fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)}</b></span>` : `<span class="ecard-p"><b>On request</b></span>`;
   return `<article class="ecard rf-card${held ? ` ${held}` : ""}">
-      <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(small(v.photos[0].file), v.photos[0].alt)}${pass ? PASS_TAG : ""}<span class="rf-card-drive">${esc(shortTime(r.min))}</span></a>
+      <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(cardPhoto(v).file, cardPhoto(v).alt)}${pass ? PASS_TAG : ""}<span class="rf-card-drive">${esc(shortTime(r.min))}</span></a>
       <div class="rf-card-b">
         <div class="rf-card-t"><p class="rf-card-w">${icon("pin", 14, 2.2)}${esc(where)}<span class="sr">, ${esc(driveLabel(r.min))} away${pass ? ", a resort day pass" : ""}</span></p><h3><a href="${href}">${esc(v.name)}</a></h3></div>
         <ul class="ecard-sell">${cardChips(v).map(chipHtml).join("")}<li class="ecard-pick ${pk}"><span class="t">${PICK_WORDS[pk]}</span></li></ul>

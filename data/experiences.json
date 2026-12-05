@@ -35,6 +35,12 @@
       "mystic-mountain",
       "jamwest-catamaran"
     ],
+    "lead": [
+      "jamwest",
+      "mystic-mountain",
+      "ocean-coral-spring",
+      "poko-loko"
+    ],
     "doors": [
       {
         "key": "stay",
@@ -1009,6 +1015,10 @@
           "alt": "A catamaran at sunset"
         }
       ],
+      "cardPhoto": {
+        "file": "jamcat-sunset-ticket.jpg",
+        "of": 1
+      },
       "panel": "tour",
       "booking": "instant",
       "doors": [
