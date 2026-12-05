@@ -788,7 +788,176 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
   .rf-ops{padding-left:32px;padding-right:32px}
 }
 /* no sliding or swinging for anyone who has asked their device for less motion */
+/* ---------- place pages: an area, a hotel, a cruise port (Hana picked "Island", 4 Dec 2026) ----------
+   The hub's top in small: words on the left, the map on the right once there is room for both. Then the hub's tickets on the deep
+   green, tours first and resort day passes in a lime band of their own. The plain lists and the rest sit on a pale sheet below. */
+.reef .rf-ptop{padding:98px 0 28px}
+.rf-pwrap{position:relative;padding-left:20px;padding-right:20px}
+.rf-pcrumbs{display:flex;flex-wrap:wrap;gap:4px 8px;margin:0 0 18px;font-size:13px;line-height:1.4;font-weight:600;color:var(--mid)}
+.reef .rf-pcrumbs a{color:var(--ink)}
+.rf-pt{display:flex;flex-direction:column;gap:24px}
+.rf-pt-t{display:flex;flex-direction:column;align-items:flex-start;gap:18px;min-width:0}
+.rf-ph1{display:flex;flex-direction:column;align-items:flex-start;margin:0;font:inherit;--fs:min(calc((100vw - 64px) / var(--em,5.7)),23vw,104px)}
+.rf-pk{font-family:var(--serif);font-size:22px;line-height:1.15;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.rf-pword{margin-top:8px}
+.rf-pand{margin-top:10px;font-family:var(--serif);font-size:30px;line-height:1.05;font-weight:600;letter-spacing:-.025em;color:var(--ink)}
+.rf-pname{margin-top:6px;font-family:var(--serif);font-size:38px;line-height:1.03;font-weight:600;letter-spacing:-.03em;color:var(--ink);text-wrap:balance}
+.rf-plead{margin:0;max-width:32em;font-size:16.5px;line-height:1.5;color:var(--ink)}
+/* a hotel's status, a link to the resort's own page; a port's is plain */
+.reef .rf-pst{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 14px 4px 12px;border-radius:999px;background:#fff;color:var(--ink);font-size:13.5px;line-height:1.3;font-weight:700}
+.reef .rf-pst img{all:unset;display:block;overflow:hidden;width:28px;height:28px;margin-left:-8px;border-radius:50%;object-fit:cover}
+.rf-pst i{flex:none;width:9px;height:9px;border-radius:50%;background:#2e9d5b}
+.rf-pst.s i{background:#d99a1c}
+.rf-pst.c i{background:#c9483f}
+.reef a.rf-pst:hover{background:var(--acc)}
+.rf-pbtns{display:flex;flex-wrap:wrap;gap:10px}
+.reef .rf-pbtn{display:inline-flex;align-items:center;gap:9px;height:52px;padding:0 22px;border-radius:999px;background:var(--deep);color:var(--acc);font-size:15.5px;font-weight:700;white-space:nowrap}
+.reef .rf-pbtn:hover{background:var(--inkd);color:var(--acc)}
+.reef .rf-pbtn.line{background:none;box-shadow:inset 0 0 0 1.5px var(--deep);color:var(--ink)}
+.reef .rf-pbtn.line:hover{background:#fff;color:var(--ink)}
+.reef .rf-pbtn:focus-visible,.reef a.rf-pst:focus-visible{outline:3px solid var(--mid);outline-offset:3px}
+@media (max-width:719px){
+  .rf-pbtns{gap:8px}
+  .reef .rf-pbtn{padding:0 17px;font-size:15px}
+}
+/* the hotel box on an area page: the hub's box, at home on the left */
+.reef .rf-pbox{align-self:stretch;max-width:520px;margin:0}
+.rf-pbox .rf-box-f{flex-basis:190px}
+.rf-pbox .rf-box-go{padding-left:20px;padding-right:20px}
+.rf-pfind{margin:-6px 0 0 6px;font-size:14px}
+.reef .rf-pfind a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+/* the map: the land in white on the water, lime tags, the place itself a deep dot. Label sizes and paddings are the ones the
+   layout was worked out with (MAP_LOOK in scripts/build-experiences.mjs): change both together. */
+.rf-pt-m{align-self:stretch;min-width:0}
+.rf-ptop .nr-map{margin:0;border-radius:22px;background:rgba(28,106,114,.2);box-shadow:inset 0 0 0 1.5px rgba(14,59,67,.2)}
+.rf-ptop .nr-land{fill:#fff;stroke:var(--deep);stroke-width:1.3}
+.rf-ptop .nm-dot{background:rgba(14,59,67,.3)}
+.rf-ptop .nm-pin{width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid var(--deep);background:var(--acc);box-shadow:none;box-sizing:border-box}
+.rf-ptop .nm-home{width:20px;height:20px;margin:-10px 0 0 -10px;border:3px solid #fff;background:var(--deep);box-shadow:0 0 0 2px var(--deep);box-sizing:border-box}
+.rf-ptop .nm-lead{width:1.5px;margin-left:-.75px;background:var(--deep)}
+.rf-ptop .nm-l{box-sizing:border-box;gap:2px;line-height:1.15;padding:5px 8px;border-radius:9px;background:var(--acc);color:var(--ink);font-family:var(--font)}
+.rf-ptop .nm-l b{font-size:12px;font-weight:700;color:var(--ink)}
+.rf-ptop .nm-l span{font-size:11px;font-weight:500;color:var(--ink)}
+.rf-ptop .nm-l span i{font-style:normal;font-weight:700}
+.rf-ptop .nm-l span i::after{content:" \00b7"}
+.rf-ptop .nm-me{background:#fff;box-shadow:0 0 0 1.5px var(--deep)}
+.rf-ptop .nm-me b{font-size:12.5px;font-weight:700}
+.rf-ptop .nm-me span{font-size:11px;font-weight:500;color:var(--mid)}
+.rf-ptop .nm-edge{gap:5px;padding:5px 10px 5px 8px;background:#fff;box-shadow:0 0 0 1.5px var(--deep);color:var(--ink);font-size:11px;line-height:1.2;font-weight:700}
+.rf-ptop .nm-edge.r{padding:5px 8px 5px 10px}
+.rf-ptop .nm-edge svg{width:13px;height:13px}
+/* two sets of labels, one laid out for a narrow map (300px) and one for a wide one (632px): the wide set shows once the map has that */
+.rf-ptop .nm-w{display:none}
+.rf-ptop .nm-town{font-size:11px;font-weight:500;letter-spacing:0;color:rgba(11,47,53,.6)}
+.rf-pnote{margin:10px 4px 0;font-size:12.5px;line-height:1.4;color:var(--mid)}
+/* the list: shelves of tickets on the deep green */
+.rf-pmain{display:block}
+.rf-plist{padding:34px 10px 6px}
+.rf-shelf{margin-bottom:44px;scroll-margin-top:16px}
+.rf-shelf-h{display:flex;flex-direction:column;gap:8px;margin:0 0 24px;padding:0 10px}
+.rf-shelf-h p{margin:0;max-width:36em;font-size:16px;line-height:1.5;color:var(--ondeep)}
+.rf-shelf-g{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.rf-shelf:not(.open) .rf-held{display:none}
+.rf-shelf-more3{display:none}
+.rf-plist .ecard-sell .ecard-pick{display:flex}
+.rf-shelf-more{margin:26px 0 0;text-align:center}
+.reef .rf-shelf-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 24px;border:1.5px solid var(--acc);border-radius:999px;color:var(--acc);font-size:15px;font-weight:700;cursor:pointer}
+.reef .rf-shelf-btn:hover{background:var(--acc);color:var(--ink)}
+.reef .rf-shelf-btn:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.rf-shelf-ask{margin:0 10px 44px;font-size:15px;line-height:1.5;color:var(--ondeep);text-align:center}
+.reef .rf-shelf-ask a{color:var(--acc);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.rf-shelf-lime{padding:26px 10px 22px;border-radius:30px;background:var(--acc)}
+.rf-shelf-lime .rf-h2,.rf-shelf-lime .rf-shelf-h p{color:var(--ink)}
+.reef .rf-shelf-lime .rf-shelf-btn{border-color:var(--deep);background:var(--deep);color:#fff}
+.reef .rf-shelf-lime .rf-shelf-btn:hover{border-color:var(--inkd);background:var(--inkd);color:#fff}
+.reef .rf-shelf-lime .rf-shelf-btn:focus-visible{outline-color:var(--deep)}
+/* a resort day pass says so on its photo, here and on the hub */
+.rf-card-pass{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px 0 9px;border-radius:999px;background:#fff;color:var(--ink);font-size:12.5px;line-height:1;font-weight:700;white-space:nowrap}
+.rf-shelf-lime .rf-card-pass{background:var(--deep);color:#fff}
+.rf-hot .rf-card-top~.rf-card-pass{top:44px}
+/* the hub once a hotel is picked: on its short rows (a phone, within the hour) the tag sits in the row's own corner, the photo
+   being too small for it. On its wide tickets (a laptop, 30 min or less) the photo is the left 39% and the tag keeps to its corner. */
+@media (max-width:719px){
+  .reef [data-band="60"] .ecard-ph{position:static}
+  [data-band="60"] .rf-card-pass{right:10px;top:10px;height:24px;gap:5px;padding:0 10px 0 7px;background:var(--deep);color:#fff;font-size:11.5px}
+  [data-band="60"] .rf-card-pass svg{width:12px;height:12px}
+}
+@media (min-width:1000px){
+  [data-band="30"] .rf-card-pass,.rf-hot [data-band="30"] .rf-card-top~.rf-card-pass{right:calc(61% + 10px);top:20px}
+}
+.nr-row-pass{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--acc);font-style:normal;font-size:11.5px;line-height:1.4;font-weight:700;vertical-align:2px;white-space:nowrap}
+/* what is left sits on the pale sheet */
+.rf-prest{margin-top:0}
+.rf-prest:empty{display:none}
+@media (min-width:720px){
+  .reef .rf-ptop{padding:112px 0 40px}
+  .rf-pwrap{padding-left:32px;padding-right:32px}
+  .rf-pcrumbs{margin-bottom:22px}
+  .rf-ph1{--fs:min(calc((100vw - 104px) / var(--em,5.7)),112px)}
+  .rf-pk{font-size:26px}
+  .rf-pand{font-size:38px}
+  .rf-pname{font-size:52px}
+  .rf-plead{font-size:17.5px}
+  .rf-plist{padding:54px 32px 14px}
+  .rf-shelf{margin-bottom:60px}
+  .rf-shelf-h{flex-direction:row;align-items:baseline;gap:28px;padding:0}
+  .rf-shelf-h .rf-h2{flex:none}
+  .rf-shelf-g{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .rf-shelf-ask{margin-bottom:60px}
+  .rf-shelf-lime{padding:38px 28px 32px;border-radius:40px}
+  .rf-prest{--pad:32px}
+}
+@media (min-width:760px){
+  .rf-ptop .nm-n{display:none}
+  .rf-ptop .nm-l.nm-w{display:flex}
+  .rf-ptop .nm-edge.nm-w{display:inline-flex}
+  .rf-ptop .nm-lead.nm-w,.rf-ptop .nm-town.nm-w{display:block}
+  .rf-ptop .nm-l{padding:6px 11px;border-radius:10px}
+  .rf-ptop .nm-l b{font-size:13.5px}
+  .rf-ptop .nm-l span{font-size:12.5px}
+  .rf-ptop .nm-me b{font-size:14px}
+  .rf-ptop .nm-me span{font-size:12px}
+  .rf-ptop .nm-edge{gap:6px;padding:6px 12px 6px 9px;font-size:12.5px}
+  .rf-ptop .nm-edge.r{padding:6px 9px 6px 12px}
+  .rf-ptop .nm-edge svg{width:15px;height:15px}
+  .rf-ptop .nm-pin{width:16px;height:16px;margin:-8px 0 0 -8px}
+  .rf-ptop .nm-home{width:22px;height:22px;margin:-11px 0 0 -11px}
+  .rf-ptop .nr-map{border-radius:26px}
+}
+/* a small laptop: three tickets to a row, and the fourth waits behind "Show all" with the rest */
+@media (min-width:920px) and (max-width:1179px){
+  .rf-shelf-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rf-shelf:not(.open) .rf-held3{display:none}
+  .rf-shelf-more3{display:block}
+}
+@media (min-width:1000px){
+  .rf-shelf-h .rf-h2{white-space:nowrap}
+}
+@media (min-width:1180px){
+  .rf-shelf-g{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* fewer than four tickets: the heading takes the empty place at the start of the row, so the tickets keep their size */
+  .rf-shelf-n1,.rf-shelf-n2,.rf-shelf-n3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:20px;align-items:start}
+  .rf-shelf-n1 .rf-shelf-h,.rf-shelf-n2 .rf-shelf-h,.rf-shelf-n3 .rf-shelf-h{flex-direction:column;align-items:flex-start;gap:14px;margin:0;padding:10px 12px 0 0}
+  .rf-shelf-n1 .rf-shelf-h .rf-h2,.rf-shelf-n2 .rf-shelf-h .rf-h2,.rf-shelf-n3 .rf-shelf-h .rf-h2{flex:0 1 auto;white-space:normal;text-wrap:balance}
+  .rf-shelf-n1 .rf-shelf-h{grid-column:span 3}
+  .rf-shelf-n2 .rf-shelf-h{grid-column:span 2}
+  .rf-shelf-n2 .rf-shelf-g{grid-column:span 2;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rf-shelf-n3 .rf-shelf-g{grid-column:span 3;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rf-shelf-n1 .rf-shelf-g{grid-template-columns:minmax(0,1fr)}
+  .rf-shelf-n1 .rf-shelf-more,.rf-shelf-n2 .rf-shelf-more,.rf-shelf-n3 .rf-shelf-more{grid-column:1 / -1}
+}
+/* the words and the map side by side: from here the map beside the 440px of words is 632px or more, what its wide labels need */
+@media (min-width:1240px){
+  .reef .rf-ptop{padding:124px 0 46px}
+  .rf-pt{flex-direction:row;align-items:center;gap:44px}
+  .rf-pt-t{flex:0 0 440px;gap:20px}
+  .rf-pt-m{flex:1 1 0;align-self:center}
+  .rf-ph1{--fs:min(calc(440px / var(--em,5.7)),96px)}
+  .rf-pname{font-size:48px}
+}
 @media (prefers-reduced-motion:reduce){.reef .rf-zm,.reef .rf-rider,.reef .rf-ztag,.reef .rf-tk{animation:none}}
+/* a phone narrower than 360px gives the map under the 300px its labels are laid out for: the lists carry the drive times without it */
+@media (max-width:359px){.rf-pt-m{display:none}}
 /* narrow phones: the menu bar keeps all three of its parts inside the panel */
 @media (max-width:380px){
   .reef .rf-nav{padding-left:14px;padding-right:10px}

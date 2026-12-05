@@ -1453,6 +1453,47 @@
   }
 
   /* ================= booked page ================= */
+  /* a place page: an area, a hotel or a cruise port (/experiences/area/..., /experiences/near/...) */
+  function initPlace(root) {
+    var X = window.GV_EXP || {};
+    /* "Show all 12 day passes": the rest of a shelf's tickets, and the first of them gets the focus */
+    $$("[data-shelf-more]", root).forEach(function (b) { b.addEventListener("click", function () {
+      var sh = b.closest ? b.closest(".rf-shelf") : null; if (!sh) return;
+      var first = null; $$(".rf-held3, .rf-held", sh).some(function (t) { if (t.offsetParent) return false; first = t; return true; });
+      sh.classList.add("open"); b.parentNode.hidden = true;
+      var a = first ? $("h3 a", first) : null; if (a) { try { a.focus({ preventScroll: true }); } catch (e) { a.focus(); } }
+      track("exp_shelf_all", { shelf: sh.id });
+    }); });
+    /* an area page's hotel box: type a hotel and go to its own page (a resort or a cruise port), or to the hub sorted from a smaller
+       hotel's door. The same matching as the hub's box, so typos and half names are forgiven. Nothing lists until something is typed. */
+    var box = $("[data-place-box]", root); if (!box || !X.hotels) return;
+    var HOTELS = hotelsOf(X), hIn = $("input", box), hList = $(".hotel-list", box), cursor = -1;
+    function go(hh) { store("gv_hotel", hh.slug); track("exp_hotel", { hotel: hh.slug, from: "area" }); location.href = (X.base || "/experiences") + (hh.port || hh.resort ? "/near/" + hh.slug : "/?hotel=" + encodeURIComponent(hh.slug)); }
+    function closeList() { hList.hidden = true; hList.innerHTML = ""; cursor = -1; }
+    function openList(q) {
+      hList.innerHTML = ""; cursor = -1;
+      if (!String(q || "").trim()) { hList.hidden = true; return; }
+      var hits = matchPlaces(HOTELS, q, { limit: 6 });
+      if (!hits.length) { var li = document.createElement("li"); li.className = "none"; li.textContent = "Not on our list yet. Tell us on WhatsApp and we'll price from there."; hList.appendChild(li); }
+      hits.forEach(function (hh) { var li = document.createElement("li"); li.setAttribute("role", "option"); li.innerHTML = "<span></span><small></small>"; li.firstChild.textContent = hh.name; li.lastChild.textContent = placeLabel(hh, X.regions); li.addEventListener("mousedown", function (e) { e.preventDefault(); go(hh); }); hList.appendChild(li); });
+      hList.hidden = false;
+    }
+    hIn.addEventListener("input", function () { openList(hIn.value); });
+    hIn.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== hIn) closeList(); }, 150); });
+    hIn.addEventListener("keydown", function (e) {
+      var items = $$("li[role=option]", hList);
+      if (e.key === "ArrowDown") { e.preventDefault(); cursor = Math.min(items.length - 1, cursor + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); cursor = Math.max(0, cursor - 1); }
+      else if (e.key === "Enter") { e.preventDefault(); var pick = items[cursor >= 0 ? cursor : 0]; if (pick) pick.dispatchEvent(new MouseEvent("mousedown")); return; }
+      else if (e.key === "Escape") { closeList(); return; }
+      items.forEach(function (li, i) { li.setAttribute("aria-selected", i === cursor ? "true" : "false"); });
+    });
+    /* the button: the first match when it is a sure one, otherwise back to the box with the list open */
+    $$("[data-place-go]", box).forEach(function (b) { b.addEventListener("click", function () {
+      var q = hIn.value, hits = String(q || "").trim() ? matchPlaces(HOTELS, q, { limit: 6 }) : [];
+      if (hits.length && !hits.near) go(hits[0]); else { hIn.focus(); openList(q); }
+    }); });
+  }
   function initBooked(root) {
     var main = $("#booked", root); if (!main) return;
     var q = new URLSearchParams(location.search), sid = q.get("session_id");
@@ -1503,7 +1544,7 @@
     if (X.page === "hub") initHub(root);
     else if (X.page === "venue") { initPhotos(root); initVenue(root); }
     else if (X.page === "booked") initBooked(root);
-    else if (X.page === "near" && X.hotel) { store("gv_hotel", X.hotel); }
+    else if (X.page === "near") { if (X.hotel) store("gv_hotel", X.hotel); initPlace(root); }
   }
   window.GV_EXP_INIT = init;
   if (!PREVIEW) init(document);
