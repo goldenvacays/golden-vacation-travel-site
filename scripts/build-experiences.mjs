@@ -1319,7 +1319,15 @@ function airportAnswer(rows) {
   const cheap = rows.slice(0, 2).map((r) => `${usd(r.price)} one way from ${r.name.split(",")[0]}`);
   return `${cap(andList(dist))}. A private car for up to ${rows[0].seats} starts at ${andList(cheap)}.`;
 }
-const clip = (parts, tail, max = 155) => { const p = [...parts]; let s = `${p.join(", ")}. ${tail}`; while (s.length > max && p.length > 1) { p.pop(); s = `${p.join(", ")}. ${tail}`; } return s.length > max ? s.slice(0, max - 1).replace(/\s+\S*$/, "") + "." : s; };
+const clip = (parts, tail, max = 155) => {
+  const p = [...parts], join = (t) => `${p.join(", ")}. ${t}`;
+  while (join(tail).length > max && p.length > 1) p.pop();
+  if (join(tail).length <= max) return join(tail);
+  /* still too long with one part: the tail goes without its last clause before anything is cut, and a cut never ends on a joining word */
+  const short = tail.replace(/, [^,.]*\.$/, ".");
+  if (join(short).length <= max) return join(short);
+  return `${join(tail).slice(0, max - 1).replace(/\s+\S*$/, "").replace(/[,\s]+(?:with|and|or|from|in|on|at|to|the|a)?$/i, "")}.`;
+};
 
 /* ---------- place pages in the new look: an area, a hotel, a cruise port ----------
    Hana, 4 Dec 2026, looking at the Montego Bay page: "this doesn't match the vibe, also day passes aren't clearly day passes".
