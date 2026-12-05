@@ -15,7 +15,8 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-  function usd(n) { return "US$" + fmt(n); }
+  /* US dollars keep their cents when there are any (an early booking price such as US$87.20); whole amounts print as before */
+  function usd(n) { var c = Math.round(n * 100), w = Math.floor(Math.abs(c) / 100), f = Math.abs(c) % 100; return (c < 0 ? "-" : "") + "US$" + String(w).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (f ? "." + (f < 10 ? "0" : "") + f : ""); }
   function jmd(n) { return "J$" + fmt(n); }
   function jmdOf(n) { return "≈ J$" + fmt(Math.round((n * RATE) / 100) * 100); }
   function track(name, params) {
@@ -187,20 +188,22 @@
     (X.venues || []).forEach(function (v) { VEN[v.slug] = v; });
     var cards = $$(".ecard", groupsBox), homes = cards.map(function (c) { return { card: c, grid: c.parentNode }; });
     var near = $("#eh-near", root), empty = $("#vempty", root), mode = $("#hotel-note", root), modeT = $(".eh-mode-t", root);
-    var band = { b30: $('[data-band="30"] .eh-grid', near), b60: $('[data-band="60"] .eh-grid', near), far: $('[data-band="far"] .eh-grid', near) };
-    var farT = $(".eh-far-t", near), nearLink = $("#eh-near-link", root);
+    var band = { b30: $('[data-band="30"] .eh-grid', near), b60: $('[data-band="60"] .eh-grid', near), far: $('[data-band="far"] .eh-grid', near), pass: $('[data-band="pass"] .eh-grid', near) };
+    var farT = $('[data-band="far"] .eh-far-t', near), passT = $('[data-band="pass"] .eh-far-t', near), passFold = $('[data-band="pass"] details', near), nearLink = $("#eh-near-link", root);
     var hIn = $("#hotel-in", root), hList = $("#hotel-list", root), hClear = $("#hotel-clear", root);
     var state = { cat: "all", local: false }, hotel = null, cursor = -1;
     function cap1(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
     /* what pickup from this hotel costs on this tour: the same limits the tour page applies */
+    /* the tag is a few words: included, available (at a price on the tour's own page, or a car we send to a resort day pass), or none.
+       ven.pi: the regions where pickup comes with the ticket though its page has no pickup picker */
     function pickFor(ven, h) {
-      var who = h.port ? "the pier" : h.name, key = h.port ? h.slug : h.region, e = null;
+      var key = h.port ? h.slug : h.region, e = null;
       (ven.pk || []).forEach(function (p) { if (p.k === key) e = p; });
       if (e && ((e.x && e.x.indexOf(h.slug) >= 0) || (e.lx != null && h.lng > e.lx) || (e.ln != null && h.lng < e.ln) || (e.r && !h.resort))) e = null;
-      if (!e) return { kind: "no", text: "No pickup from " + who + ", ask us for a ride" };
-      if (e.q) return { kind: "add", text: "Pickup from " + who + " on request" };
-      if (e.a) return { kind: "add", text: "Pickup from " + who + " available" }; /* the surcharge shows in the tour's booking box, never on a card */
-      return { kind: "yes", text: "Pickup from " + who + " included" };
+      if (!e && !h.port && ven.pi && ven.pi.indexOf(h.region) >= 0) return { kind: "yes", text: "Pickup included" };
+      if (!e) return ven.ride ? { kind: "add", text: "Pickup available" } : { kind: "no", text: "No hotel pickup" };
+      if (e.q || e.a) return { kind: "add", text: "Pickup available" }; /* the surcharge shows in the tour's booking box, never on a ticket */
+      return { kind: "yes", text: "Pickup included" };
     }
     function setPick(c) {
       var li = $(".ecard-pick", c); if (!li) return;
@@ -210,29 +213,37 @@
     function filterCards() {
       var shown = 0;
       cards.forEach(function (c) {
-        var ok = (state.cat === "all" || (c.getAttribute("data-cats") || "").split(" ").indexOf(state.cat) >= 0) && (!state.local || (c.getAttribute("data-doors") || "").split(" ").indexOf("locals") >= 0);
+        var ok = !c._own && (state.cat === "all" || (c.getAttribute("data-cats") || "").split(" ").indexOf(state.cat) >= 0) && (!state.local || (c.getAttribute("data-doors") || "").split(" ").indexOf("locals") >= 0);
         c.hidden = !ok; if (ok) shown++;
       });
+      groupsBox.classList.toggle("eh-filtered", state.cat !== "all" || state.local); /* a tab or "I live in Jamaica" is on: on phones every match shows, none waits behind "See all" */
       $$(".eh-group", groupsBox).forEach(function (g) { g.hidden = !$$(".ecard", g).some(function (c) { return !c.hidden; }); });
       $$(".eh-band", near).forEach(function (b) { b.hidden = !$$(".ecard", b).some(function (c) { return !c.hidden; }); });
       if (farT) { var n = $$(".ecard", band.far).filter(function (c) { return !c.hidden; }).length; farT.textContent = hotel && hotel.port ? n + " more, a long day or not on a ship day" : n + " more further away"; }
+      /* a guest at an all-inclusive: the day passes at other resorts wait in their own fold, open when they ask for day passes */
+      if (passT && band.pass) { var np = $$(".ecard", band.pass).filter(function (c) { return !c.hidden; }).length; passT.textContent = np === 1 ? "1 day pass at another resort" : np + " day passes at other resorts"; if (passFold) passFold.open = state.cat === "passes"; }
+      /* the button on the "further away" box: it opens everything left, unless the day passes wait in their own box below */
+      var farS = $('[data-band="far"] .eh-far-st', near);
+      if (farS) { var vis = function (c) { return !c.hidden; }, nFar = $$(".ecard", band.far).filter(vis).length, nPass = band.pass ? $$(".ecard", band.pass).filter(vis).length : 0; farS.textContent = nPass ? "Show these " + nFar : "Show all " + shown + " days out"; }
       if (empty) empty.hidden = shown > 0;
       $$(".eh-tabs [data-cat]", root).forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-cat") === state.cat ? "true" : "false"); });
     }
     function layout() {
+      /* someone staying at an all-inclusive rarely buys a day pass at another one: for them the tours lead, those passes go last in a fold, and their own resort's pass isn't offered */
+      var allInc = !!hotel && hotel.resort && !hotel.port && !!band.pass;
+      cards.forEach(function (c) { c._own = allInc && c.getAttribute("data-at") === hotel.slug; });
       if (!hotel) {
         homes.forEach(function (h) { h.grid.appendChild(h.card); });
         $$(".eh-port", groupsBox).forEach(function (p) { p.parentNode.appendChild(p); });
-        cards.forEach(function (c) { var t = $(".ecard-drive", c); if (t) t.hidden = true; });
+        cards.forEach(function (c) { $$(".ecard-drive", c).forEach(function (t) { t.hidden = true; }); });
         groupsBox.hidden = false; near.hidden = true; if (mode) mode.hidden = true;
       } else {
         var rows = cards.map(function (c) {
           var ven = VEN[c.getAttribute("data-slug")] || {}, m = driveMin(hotel, ven, X.regions || {}), tier = hotel.port ? shipTier(SD, ven.sd, m) : "ok";
-          var t = $(".ecard-drive", c);
-          if (t) { t.hidden = m == null && tier === "ok"; t.textContent = tier === "no" ? "Not on a ship day" : tier === "ask" ? "Long day, ask us" : cap1(driveLabel(m)); }
+          $$(".ecard-drive", c).forEach(function (t) { t.hidden = m == null && tier === "ok"; t.textContent = tier === "no" ? "Not on a ship day" : tier === "ask" ? "Long day, ask us" : cap1(driveLabel(m)); });
           return { c: c, m: m == null ? 9999 : m, tier: tier };
         }).sort(function (a, b) { return (a.tier === "no") - (b.tier === "no") || a.m - b.m; });
-        rows.forEach(function (r) { (r.tier === "ok" && r.m <= 30 ? band.b30 : r.tier === "ok" && r.m <= 60 ? band.b60 : band.far).appendChild(r.c); });
+        rows.forEach(function (r) { (allInc && r.c.getAttribute("data-rp") === "1" ? band.pass : r.tier === "ok" && r.m <= 30 ? band.b30 : r.tier === "ok" && r.m <= 60 ? band.b60 : band.far).appendChild(r.c); });
         var t30 = $('[data-band="30"] h3', near), t60 = $('[data-band="60"] h3', near);
         if (t30) t30.textContent = hotel.port ? "30 min or less from the pier" : "30 min or less";
         if (t60) t60.textContent = hotel.port ? "Within the hour, still a ship day" : "Within the hour";
@@ -243,7 +254,46 @@
         if (modeT) modeT.textContent = hotel.port ? (SD ? "Days out from " + hotel.name + ". We plan to have you back at the pier by " + SD.backByText + "." : "Days out from " + hotel.name + ".") : "Sorted by drive time from " + hotel.name + ".";
         groupsBox.hidden = true; near.hidden = false; if (mode) mode.hidden = false;
       }
-      cards.forEach(setPick); filterCards();
+      cards.forEach(setPick); filterCards(); reefHub(hotel ? rows : null);
+    }
+    /* the new look's top panel and headings follow the hotel: the lead names the two nearest, the heading turns to "Nearest first.",
+       the tour tickets line up nearest first with their drive time, and the island swaps each price for the drive and marks "You're here" */
+    var rfLead = $("#rf-hlead", root), rfH2 = $("#eh-cat-h", root), rfIsle = $("#rf-isle", root), rfTix = $("#rf-tix", root), rfFarX = near ? $(".eh-far-x", near) : null;
+    var rfTk = rfTix ? $$(".rf-tk", rfTix) : [];
+    function reefHub(rows) {
+      document.body.classList.toggle("rf-hot", !!hotel);
+      var ok = (rows || []).filter(function (r) { return r.tier === "ok" && r.m < 9999 && !r.c._own && r.c.parentNode !== band.pass; }), nm = function (r) { var h = $("h3", r.c); return h ? h.textContent : ""; };
+      if (rfLead) rfLead.textContent = !hotel || !ok[0] ? rfLead.getAttribute("data-def") : nm(ok[0]) + " is " + driveLabel(ok[0].m) + " away" + (ok[1] ? ", and " + nm(ok[1]) + " " + driveLabel(ok[1].m) + "." : ".");
+      if (rfH2 && rfH2.getAttribute("data-def")) rfH2.textContent = rfH2.getAttribute(hotel ? "data-near" : "data-def");
+      if (rfTix) {
+        rfTk.map(function (t, i) {
+          var m = hotel ? driveMin(hotel, VEN[t.getAttribute("data-slug")] || {}, X.regions || {}) : null, p = $(".rf-tk-d", t);
+          if (p) { p.hidden = m == null; p.textContent = m == null ? "" : cap1(driveLabel(m)); }
+          return { t: t, i: i, m: m == null ? 9999 : m };
+        }).sort(function (a, b) { return hotel ? a.m - b.m || a.i - b.i : a.i - b.i; }).forEach(function (o, n) { rfTix.appendChild(o.t); o.t.classList.toggle("alt", n % 2 === 1); });
+        if (hotel) rfTix.scrollLeft = 0;
+      }
+      if (rfIsle) {
+        var capEl = $(".rf-isle-cap", rfIsle), hereA = null;
+        rfIsle.classList.toggle("on", !!hotel);
+        $$(".rf-it", rfIsle).forEach(function (t) {
+          var a = t.getAttribute("data-a"), d = $(".rf-it-d", t), best = null, here = !!hotel && t.getAttribute("data-r") === hotel.region;
+          (rows || []).forEach(function (r) { if (r.c.getAttribute("data-area") === a && r.m < 9999 && (best == null || r.m < best)) best = r.m; });
+          if (here) hereA = a;
+          t.hidden = here; if (d) d.textContent = hotel && best != null ? driveLabel(best) : "";
+        });
+        $$("[data-ha]", rfIsle).forEach(function (el) {
+          var on = el.getAttribute("data-ha") === hereA;
+          if (el.classList.contains("rf-pin")) el.classList.toggle("here", on); else if (el.classList.contains("rf-here")) el.hidden = !on; else el.style.display = on ? "none" : "";
+        });
+        if (capEl) capEl.textContent = hotel ? "By road from " + hotel.name + ". Numbers are days out." : capEl.getAttribute("data-def");
+      }
+      if (rfFarX) {
+        var seen = {}, parts = [];
+        (rows || []).forEach(function (r) { var n = r.c.getAttribute("data-an"); if (r.c.parentNode === band.far && r.m < 9999 && n && !seen[n]) { seen[n] = 1; parts.push([n, r.m]); } });
+        var far = parts[parts.length - 1];
+        rfFarX.textContent = !parts.length ? "" : parts[0][0] + " is " + driveLabel(parts[0][1]) + " away" + (parts.length > 1 ? ", and " + far[0] + " " + driveLabel(far[1]) + "." : ".");
+      }
     }
     function setHotel(hh, save, go) {
       hotel = hh; if (hIn) hIn.value = hh ? hh.name : ""; if (hClear) hClear.hidden = !hh;
@@ -301,7 +351,7 @@
     /* phones show two tours an area; "See all" opens the rest */
     $$(".eh-all", root).forEach(function (b) { b.addEventListener("click", function () {
       var g = b.closest(".eh-group"), open = !g.classList.contains("open"); g.classList.toggle("open", open);
-      b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Show fewer" : "See all " + b.getAttribute("data-n");
+      b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Show fewer" : (b.getAttribute("data-label") || "See all " + b.getAttribute("data-n"));
     }); });
     var clear = $("#clear-filters", root); if (clear) clear.addEventListener("click", function () { state = { cat: "all", local: false }; $$("[data-local]", root).forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); filterCards(); });
     /* Tripadvisor ratings, fetched live when a card comes into view, once per listing (Tripadvisor's terms: never stored) */
@@ -322,7 +372,11 @@
     if (qCat && $('.eh-tabs [data-cat="' + qCat + '"]', root)) state.cat = qCat;
     var pre = qs ? HOTELS.filter(function (hh) { return hh.slug === qs; })[0] : savedHotel(X);
     if (pre) setHotel(pre, !!qs, !!qs); else layout();
-    if (qArea && !pre) { var g = $('.eh-group[data-group="' + qArea + '"]', root); if (g) setTimeout(function () { g.scrollIntoView({ block: "start" }); }, 60); }
+    if (qArea && !pre) {
+      /* an older link to one area of the list: the list is one grid now, so the area's own page takes it */
+      var g = $('.eh-group[data-group="' + qArea + '"]', root), apSlug = AP[{ trelawny: "falmouth" }[qArea] || qArea];
+      if (g) setTimeout(function () { g.scrollIntoView({ block: "start" }); }, 60); else if (apSlug) { location.replace((X.base || "/experiences") + "/area/" + apSlug); return; }
+    }
     if (hsh === "locals") { var lb = $("[data-local]", root); if (lb) lb.click(); }
     else if (hsh === "port" && !pre) { var pb = $("[data-ports]", root); if (pb) setTimeout(function () { pb.click(); }, 60); }
     else if (hsh === "stay" && hIn && !pre) setTimeout(function () { try { hIn.focus({ preventScroll: true }); } catch (e) { hIn.focus(); } }, 60);
@@ -435,13 +489,13 @@
       adults: $("#adults", root), children: $("#children", root), childStep: $("#child-step", root), childNote: $("#child-note", root), adultUnit: $("#adult-unit", root), childUnit: $("#child-unit", root),
       pickupWrap: $("#pf-pickup-wrap", root), pickup: $("#pf-pickup", root), pickupAreaWrap: $("#pf-pickup-area-wrap", root), pickupOtherWrap: $("#pf-pickup-other-wrap", root), pickupHotel: $("#pf-pickup-hotel", root), hotelIn: $("#pf-hotel-in", root), hotelList: $("#pf-hotel-list", root), pickupNote: $("#pickup-note", root), previewWrap: $("#pf-preview", root),
       contact: $("#pf-contact", root), first: $("#pf-first", root), last: $("#pf-last", root), email: $("#pf-email", root), phone: $("#pf-phone", root), ship: $("#pf-ship", root),
-      preview: $("#msg-preview", root), cta: $("#cta", root), ctaLabel: $("#cta-label", root), ctaSub: $("#cta-sub", root), ctaAlt: $("#cta-alt", root), ctaWa: $("#cta-wa", root),
+      preview: $("#msg-preview", root), cta: $("#cta", root), ctaLabel: $("#cta-label", root), ctaSub: $("#cta-sub", root), ctaAlt: $("#cta-alt", root), ctaAltQ: $("#cta-alt-q", root), ctaWa: $("#cta-wa", root), note: $("#pf-note", root), noteWrap: $("#pf-note-wrap", root), ride: $("#pf-ride", root),
       rateNote: $("#rate-note", root), flightIn: $("#pf-flight-in", root), flightOut: $("#pf-flight-out", root),
       stickyTotal: $("#sticky-total", root), stickySub: $("#sticky-sub", root), stickyCta: $("#sticky-cta", root),
       payWhen: $("#pay-when", root), step1: $("#step-1", root), step2: $("#step-2", root), next: $("#next", root), nextSub: $("#next-sub", root), back: $("#step-back", root), sum: $("#sum", root),
       cruiseLink: $("#cruise-link", root), cruiseWrap: $("#pf-cruise-wrap", root),
     };
-    var state = { product: null, rate: V.rates ? "visitor" : (V.products[0] && V.products[0].audience === "resident" ? "resident" : "visitor"), date: "", time: "", adults: 2, children: 0, pickup: V.pickups ? V.pickups[0].key : null, pickupMode: "hotel", pickupHotel: "", pickupPlace: null, choices: {}, sessions: null, availOk: null, ref: ref(), aboard: 0, cruisePort: null, step: 1, cruiseOpen: false };
+    var state = { product: null, rate: V.rates ? "visitor" : (V.products[0] && V.products[0].audience === "resident" ? "resident" : "visitor"), date: "", time: "", adults: 2, children: 0, pickup: V.pickups ? V.pickups[0].key : null, pickupMode: "hotel", pickupHotel: "", pickupPlace: null, choices: {}, sessions: null, availOk: null, ref: ref(), aboard: 0, cruisePort: null, step: 1, cruiseOpen: false, sending: false, done: false, addOn: false };
     var HOTELS = hotelsOf(X), REGIONS = X.regions || {};
 
     /* ---- ship days: which port the guest is coming from, and what fits before all-aboard ---- */
@@ -492,27 +546,64 @@
     function instant() { var p = product(); return V.booking === "instant" && rateOf(p) === "visitor" && p && p.visitor && !p.request && !pickupByHand() && !shipBlock() && !shipAsk(); }
     /* JamWest tours in the next 7 days can be reserved now and paid on arrival */
     function daysAhead(d) { var t = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); return Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(t + "T00:00:00Z")) / 864e5); }
+    /* early booking (V.early.tiers, each { days, off }): the saving depends on how many days ahead of the tour date the guest books, counted today in Jamaica.
+       It comes off the tour price for adults and children alike, each person's price rounded to the cent. The card checkout works out the same thing in
+       netlify/functions/_exp-shared.mjs: keep the two in step. */
+    var EARLY = V.early && V.early.tiers && V.early.tiers.length ? V.early.tiers.slice().sort(function (x, y) { return x.days - y.days; }) : null;
+    function earlyOff(iso) { if (!EARLY || !iso || iso < today) return 0; var n = daysAhead(iso), off = 0; EARLY.forEach(function (t) { if (n >= t.days) off = t.off; }); return off; }
+    function less(n, off) { return off ? Math.round((Math.round(n * 100) * (100 - off)) / 100) / 100 : n; } // US$76.30 at 25% off is US$57.23
+    function earlyHint() { return EARLY ? Lf("Book {days} days or more ahead and save {from}% to {to}%. The saving shows under each date.", { days: EARLY[0].days, from: EARLY[0].off, to: EARLY[EARLY.length - 1].off }) : ""; }
     function arrivalOk() { var p = product(); if (!el.payWhen || !state.date || !p || rateOf(p) !== "visitor" || !instant()) return false; var n = daysAhead(state.date); return n >= 0 && n <= 7; }
     function payOnArrival() { if (!arrivalOk()) return false; var c = el.payWhen.querySelector("input[name=paywhen]:checked"); return !!(c && c.value === "arrival"); }
     function isRequest() { var p = product(); return V.booking === "request" || (p && p.request) || pickupByHand() || shipAsk() || shipBlock(); }
     function pickupOf() { if (!V.pickups) return null; for (var i = 0; i < V.pickups.length; i++) if (V.pickups[i].key === state.pickup) return V.pickups[i]; return V.pickups[0]; }
     function chosen() { var p = product(); if (!p || !p.choose) return []; return state.choices[p.id] || []; }
     function choiceLabel(c) { var p = product(); return (p && p.choose && p.choose.labels && p.choose.labels[c]) || c; }
+    /* an add-on (V.addOn: { product, label, time, with }): one more activity on the same booking and the same payment, priced per person on top
+       of the option it goes with. Its price is its own option's price. The card checkout adds it up the same way (addOnFor and visitorTotal in
+       netlify/functions/_exp-shared.mjs): keep the two in step. It never takes the early booking saving, the same as a pickup charge. */
+    var AO = V.addOn && products[V.addOn.product] ? V.addOn : null, addOnTileSync = null;
+    function addOnFits(p) { return !!AO && !!p && !p.perParty && AO["with"].indexOf(p.id) >= 0; }
+    function addOn() { return state.addOn && addOnFits(product()) ? products[AO.product] : null; }
+    /* one adult, one child (null when children aren't priced apart) and how to print them, on the rate in use */
+    function addOnPrices(q, r) { return r === "resident" && q.resident ? { a: q.resident.jmd, c: q.resident.jmdChild != null ? q.resident.jmdChild : null, f: jmd } : { a: q.visitor.usd, c: q.visitor.usdChild != null ? q.visitor.usdChild : null, f: usd }; }
+    function addOnKids(x) { return state.children > 0 && x.c != null && x.c !== x.a; }
+    /* under the add-on's name in the booking box: "+US$65 each · about 15 min", or both prices once children are in the party */
+    function addOnUnit(q, r) { var x = addOnPrices(q, r); return addOnKids(x) ? Lf("+{adult} adult · {child} child", { adult: x.f(x.a), child: x.f(x.c) }) : AO.time ? Lf("+{each} each · {time}", { each: x.f(x.a), time: AO.time }) : "+" + Lf("{each} each", { each: x.f(x.a) }); }
+    /* the same in a request: "US$65 each", or "US$65 per adult, US$45 per child" */
+    function addOnWords(q, r) { var x = addOnPrices(q, r); return addOnKids(x) ? Lf("{adult} per adult, {child} per child", { adult: x.f(x.a), child: x.f(x.c) }) : Lf("{each} each", { each: x.f(x.a) }); }
 
     function price() {
       var p = product(); if (!p) return { lead: usd(0), sub: "", total: 0, cur: "USD", note: "" };
       var r = rateOf(p), a = state.adults, c = state.children;
-      if (p.perParty) { return { lead: usd(p.visitor.usd), sub: L("total for two people"), total: p.visitor.usd, cur: "USD", note: L("Priced for two people, not per person.") }; }
+      if (p.perParty) { return { lead: usd(p.visitor.usd), sub: L("total for two people"), total: p.visitor.usd, cur: "USD", note: L("Priced for two people, not per person."), rows: [[L("Two people"), usd(p.visitor.usd)]] }; }
+      /* one line of the receipt: "2 adults, US$140 each" and what that comes to */
+      function rowOf(n, one, many, each, f) { return [Lf(n === 1 ? one : many, { n: n, each: f(each) }), f(n * each)]; }
       if (r === "resident" && p.resident) {
         var childKnown = p.resident.jmdChild != null;
         var tot = a * p.resident.jmd + (childKnown ? c * p.resident.jmdChild : 0);
-        return { lead: jmd(tot), sub: "total for " + a + " adult" + (a === 1 ? "" : "s") + (c ? " + " + c + " child" + (c === 1 ? "" : "ren") : ""), total: tot, cur: "JMD", note: !childKnown && c ? "Children on the resident rate are priced when we confirm." : "Resident rate, Jamaican ID at the gate." };
+        var rowsR = [rowOf(a, "{n} adult, {each}", "{n} adults, {each} each", p.resident.jmd, jmd)]; if (childKnown && c) rowsR.push(rowOf(c, "{n} child, {each}", "{n} children, {each} each", p.resident.jmdChild, jmd));
+        var aoR = addOn();
+        if (aoR && aoR.resident) { var aoKidR = childKnown && c > 0 && aoR.resident.jmdChild != null, aoTotR = a * aoR.resident.jmd + (aoKidR ? c * aoR.resident.jmdChild : 0); tot += aoTotR; rowsR.push([aoKidR && aoR.resident.jmdChild !== aoR.resident.jmd ? AO.label : Lf("{name}, {each} each", { name: AO.label, each: jmd(aoR.resident.jmd) }), jmd(aoTotR)]); }
+        return { lead: jmd(tot), sub: "total for " + a + " adult" + (a === 1 ? "" : "s") + (c ? " + " + c + " child" + (c === 1 ? "" : "ren") : ""), total: tot, cur: "JMD", note: !childKnown && c ? "Children on the resident rate are priced when we confirm." : "Resident rate, Jamaican ID at the gate.", rows: rowsR };
       }
       if (p.visitor) {
         var pk = state.pickupMode === "other" || (state.pickupMode === "hotel" && state.pickupHotel) ? pickupOf() : null, add = pk ? (pk.add || 0) : 0, addC = pk ? (pk.addChild != null ? pk.addChild : add) : 0;
         var childKnownV = p.visitor.usdChild != null;
-        var totV = a * (p.visitor.usd + add) + (childKnownV ? c * (p.visitor.usdChild + addC) : 0);
-        return { lead: usd(totV), sub: L("total for ") + guestsLine(a, c, " + "), total: totV, cur: "USD", note: !childKnownV && c ? L("Children are priced when we confirm.") : (add ? Lf("Includes {amount} per person for pickup.", { amount: usd(add) }) : "") };
+        var regV = a * (p.visitor.usd + add) + (childKnownV ? c * (p.visitor.usdChild + addC) : 0);
+        var off = earlyOff(state.date), cts = function (n) { return Math.round(n * 100); };
+        var totV = off ? (a * (cts(less(p.visitor.usd, off)) + cts(add)) + (childKnownV ? c * (cts(less(p.visitor.usdChild, off)) + cts(addC)) : 0)) / 100 : regV;
+        /* an add-on goes on at its full price, whatever the early booking saving; children ride at its child price when this option prices children */
+        var ao = addOn(), aoKid = !!ao && childKnownV && c > 0 && ao.visitor.usdChild != null, aoTot = ao ? a * ao.visitor.usd + (aoKid ? c * ao.visitor.usdChild : 0) : 0;
+        if (ao) { regV += aoTot; totV = (cts(totV) + cts(aoTot)) / 100; }
+        var noteV = !childKnownV && c ? L("Children are priced when we confirm.") : (add ? Lf("Includes {amount} per person for pickup.", { amount: usd(add) }) : "");
+        if (off) noteV = Lf("Early booking, {off}% off. You save {amount}.", { off: off, amount: usd(Math.round(cts(regV) - cts(totV)) / 100) }) + (noteV ? " " + noteV : "");
+        else if (EARLY && !noteV) noteV = earlyHint();
+        var rowsV = [rowOf(a, "{n} adult, {each}", "{n} adults, {each} each", off ? less(p.visitor.usd, off) : p.visitor.usd, usd)];
+        if (childKnownV && c) rowsV.push(rowOf(c, "{n} child, {each}", "{n} children, {each} each", off ? less(p.visitor.usdChild, off) : p.visitor.usdChild, usd));
+        if (ao) rowsV.push([aoKid && ao.visitor.usdChild !== ao.visitor.usd ? AO.label : Lf("{name}, {each} each", { name: AO.label, each: usd(ao.visitor.usd) }), usd(aoTot)]);
+        if (add || (childKnownV && c && addC)) rowsV.push([add === addC || !c ? Lf("Pickup, {each} each", { each: usd(add) }) : L("Pickup"), usd(a * add + (childKnownV ? c * addC : 0))]);
+        return { lead: usd(totV), sub: L("total for ") + guestsLine(a, c, " + "), total: totV, cur: "USD", note: noteV, early: off ? { off: off, regular: regV } : null, rows: rowsV };
       }
       return { lead: L("Price on request"), sub: "", total: 0, cur: "USD", note: "" };
     }
@@ -529,6 +620,9 @@
       return "";
     }
 
+    function noteText() { return el.note && el.noteWrap && !el.noteWrap.hidden ? el.note.value.replace(/\s+/g, " ").trim().slice(0, 600) : ""; }
+    /* a resort day pass: where the guest wants a car from, typed in "Need a ride?". The team prices it in their reply. */
+    function rideText() { return el.ride ? el.ride.value.replace(/\s+/g, " ").trim().slice(0, 120) : ""; }
     function message() {
       var p = product(); if (!p) return "";
       var pr = price(), lines = [];
@@ -548,11 +642,14 @@
       if (p.perParty) g = L("2 people");
       lines.push(L("Guests: ") + g + (isFlight ? " (infants under 2 free)" : ""));
       if (V.pickups && rateOf(p) === "visitor") { var pk = pickupOf(); if (pk) lines.push(L("Pickup: ") + (pk.key === "own" ? L("making my own way") : (state.pickupHotel && state.pickupHotel !== pk.label ? state.pickupHotel + " (" + pk.label + ")" : pk.label) + (pk.request ? L(", transfer to be priced") : ""))); }
+      if (rideText()) lines.push(L("Pickup: ") + rideText() + L(", transfer to be priced"));
       var ch = chosen(); if (ch.length) lines.push(L("Choice: ") + (p.choose.fixed ? p.choose.fixed + " + " : "") + ch.map(choiceLabel).join(" + "));
+      var aoM = addOn(); if (aoM) lines.push(L("Add-on: ") + AO.label + ", " + addOnWords(aoM, rateOf(p)));
       if (pr.total) lines.push(L("Total: ") + pr.lead + (pr.alt ? " (" + pr.alt + ")" : "") + (pr.note ? ". " + pr.note : ""));
       else lines.push(L("Total: ") + L("to be priced"));
       var nm = [el.first && el.first.value.trim(), el.last && el.last.value.trim()].filter(Boolean).join(" ");
       if (nm) lines.push(L("Name: ") + nm);
+      var nt = noteText(); if (nt) lines.push(L("Note: ") + nt);
       if (cruise()) { var pt0 = portOf(); lines.push(L("Cruise: ") + [el.ship && el.ship.value.trim(), pt0 ? L("from ") + pt0.name : "", state.aboard ? L("all-aboard ") + clockText(state.aboard) : L("all-aboard time not given")].filter(Boolean).join(", ") + L(shipBlock() ? " (flagged: not on a ship day)" : shipAsk() ? " (long day, please check)" : "")); }
       lines.push(Lf("Sent from goldenvacays.com/experiences/{slug}", { slug: V.slug }));
       return lines.join("\n");
@@ -578,7 +675,7 @@
       });
       if (el.timesNote) {
         if (cruise() && list.length && list.every(late)) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint bad"; el.timesNote.textContent = Lf("No start gets you back to the pier by {time}", { time: clockText(backBy()) }) + (portOf() ? Lf(" from {port}", { port: portOf().name }) : "") + "." + (state.aboard ? "" : L(" Later all-aboard? Pick it below.")); }
-        else if (state.availOk === false) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint"; el.timesNote.textContent = L("Live availability is offline right now, so we'll confirm the time by WhatsApp."); }
+        else if (state.availOk === false) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint"; el.timesNote.textContent = L("Live availability is offline right now, so we'll confirm the time when we reply."); }
         else if (state.sessions && !state.sessions.length) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint bad"; el.timesNote.textContent = L("Nothing left on that date. Try another day, or ask us and we'll check with the park."); }
         else if (state.sessions) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint ok"; el.timesNote.textContent = Lf("Live availability from the park for {date}.", { date: longDate(state.date) }); }
         else { el.timesNote.hidden = true; }
@@ -612,6 +709,10 @@
       el.caption.textContent = pr.alt ? pr.alt + (pr.note ? " · " + pr.note : "") : (pr.note || "");
       if (el.stickyTotal) el.stickyTotal.textContent = pr.lead;
       if (el.stickySub) el.stickySub.textContent = pr.sub || L(p.perParty ? "for two" : "per person");
+      var rfRows = $("#rf-rows", root); if (rfRows) { rfRows.textContent = ""; (pr.rows && pr.total ? pr.rows : []).forEach(function (rw) { var d = document.createElement("div"), x = document.createElement("span"), y = document.createElement("b"); x.textContent = rw[0]; y.textContent = rw[1]; d.appendChild(x); d.appendChild(y); rfRows.appendChild(d); }); }
+      var picked = chosen().map(function (c) { return (p.choose && p.choose.labels && p.choose.labels[c]) || c; }).join(", "), pkgSub = picked || (state.time ? showTime(state.time) : "") || p.hours || "";
+      var pkN = $("#rf-pkg-name", root), pkS = $("#rf-pkg-sub", root); if (pkN) pkN.textContent = p.name; if (pkS) pkS.textContent = pkgSub;
+      var barD = $("#rf-bar-d", root); if (barD) { $("b", barD).textContent = p.name + (pkgSub ? ", " + pkgSub : "") + (addOn() ? " + " + AO.label : ""); $("span", barD).textContent = (state.date ? longDate(state.date) + ", " : "") + guestsLine(state.adults, state.children, L(" and ")); }
       /* rate radio visibility per product */
       var rateWrap = $("#pf-rate", root);
       if (rateWrap) { rateWrap.hidden = p.audience !== "everyone"; if (el.rateNote && V.rates) el.rateNote.textContent = V.rates[r === "resident" ? "resident" : "visitor"].note; }
@@ -622,11 +723,20 @@
         if (p.perParty) { $(".pf-guests", root).hidden = true; } else { $(".pf-guests", root).hidden = false; }
         if (adultsOnly) { el.childStep.setAttribute("data-off", ""); state.children = 0; el.children.value = 0; el.childNote.hidden = false; el.childNote.textContent = L("Adults only at this one."); $$("button", el.childStep).forEach(function (b) { b.disabled = true; }); }
         else { el.childStep.removeAttribute("data-off"); $$("button", el.childStep).forEach(function (b) { b.disabled = false; }); el.childNote.hidden = !(childPrice == null && state.children > 0); el.childNote.textContent = childPrice == null ? L("We price children when we confirm.") : ""; }
-        el.childUnit.textContent = childPrice != null ? (r === "resident" ? jmd(childPrice) : usd(childPrice)) + L(" each") : (adultsOnly ? "" : L("ask us"));
-        el.adultUnit.textContent = p.perParty ? "" : (r === "resident" && p.resident ? jmd(p.resident.jmd) : p.visitor ? usd(p.visitor.usd + (pickupOf() && r === "visitor" ? (pickupOf().add || 0) : 0)) : "") + (p.visitor || p.resident ? L(" each") : "");
+        var offNow = r === "resident" && p.resident ? 0 : earlyOff(state.date); // the early booking saving, once a date is picked
+        el.childUnit.textContent = childPrice != null ? (r === "resident" ? jmd(childPrice) : usd(less(childPrice, offNow))) + L(" each") : (adultsOnly ? "" : L("ask us"));
+        /* the price of the tour itself: pickup, where it costs extra, has its own line in the receipt below */
+        el.adultUnit.textContent = p.perParty ? "" : (r === "resident" && p.resident ? jmd(p.resident.jmd) : p.visitor ? usd(less(p.visitor.usd, offNow)) : "") + (p.visitor || p.resident ? L(" each") : "");
       }
       $$("[data-step]", root).forEach(function (b) { var k = b.getAttribute("data-step"), d = +b.getAttribute("data-d"); var v = state[k]; if (k === "adults") b.disabled = (d < 0 && v <= 1) || (d > 0 && v >= MAX_GUESTS); if (k === "children" && !adultsOnly) b.disabled = (d < 0 && v <= 0) || (d > 0 && v >= MAX_GUESTS); });
       var gn = $("#guests-note", root); if (gn) gn.hidden = !(state.adults + state.children >= MAX_GUESTS);
+      /* the add-on row: only on the options it goes with, priced for the rate and the party */
+      var aoWrap = $("#pf-addon", root);
+      if (aoWrap) {
+        var aoFits = addOnFits(p), aoOn = aoFits && state.addOn;
+        aoWrap.hidden = !aoFits;
+        if (aoFits) { $("#addon-unit", aoWrap).textContent = addOnUnit(products[AO.product], r); var aoB = $("#addon-btn", aoWrap); aoB.setAttribute("aria-pressed", aoOn ? "true" : "false"); $("#addon-btn-t", aoB).textContent = L(aoOn ? "Added" : "Add"); }
+      }
       /* pickup only on the visitor rate */
       if (el.pickupWrap) el.pickupWrap.hidden = r !== "visitor";
       renderPickup();
@@ -660,25 +770,28 @@
       var fh0 = $("#fact-hotel", root), fht0 = $("#fact-hotel-t", root);
       if (fh0 && fht0 && myHotel && myHotel.port) { var dm = driveMin(myHotel, V, REGIONS), tr = shipTier(SD, V.sd, dm); fh0.hidden = dm == null && tr !== "no"; fht0.textContent = (dm != null ? Lf("{drive} from {place}", { drive: driveLabel(dm), place: myHotel.name }) : myHotel.name) + L(tr === "no" || V.sd === 0 ? " · not on a ship day" : tr === "ask" ? " · a long day, we check it first" : " · fits a ship day"); }
       /* contact + cta */
-      if (el.contact) el.contact.hidden = !inst;
+      if (el.contact) el.contact.hidden = false; // a request asks who's booking too: it goes to us by email and they get a copy
       var shipWrap = $("#pf-ship-wrap", root); if (shipWrap) shipWrap.hidden = V.slug.indexOf("club-") === 0;
       var liveOff = inst && live && state.availOk === false;
       var canPay = inst && !liveOff;
-      el.cta.innerHTML = (canPay ? ICON_CARD : ICON_CHAT) + '<span id="cta-label"></span>';
+      el.cta.innerHTML = (canPay ? ICON_CARD : ICON_MAIL) + '<span id="cta-label"></span>';
       $("#cta-label", el.cta).textContent = canPay ? Lf("Book and pay {total}", { total: pr.lead }) : L(shipBlock() ? "Ask us anyway" : (isRequest() ? "Request this date" : "Send enquiry"));
       if (el.payWhen) {
         el.payWhen.hidden = !arrivalOk();
-        if (payOnArrival()) { el.cta.innerHTML = ICON_CARD + '<span id="cta-label"></span>'; $("#cta-label", el.cta).textContent = Lf("Reserve, pay {total} on arrival", { total: pr.lead }); if (el.preview && el.preview.parentNode) el.preview.parentNode.hidden = true; if (el.ctaAlt) el.ctaAlt.hidden = true; }
+        if (payOnArrival()) { el.cta.innerHTML = ICON_CARD + '<span id="cta-label"></span>'; $("#cta-label", el.cta).textContent = Lf("Reserve, pay {total} on arrival", { total: pr.lead }); }
       }
-      el.ctaSub.textContent = canPay ? L(live ? "Confirmed straight away, paid by card on a secure page. You'll get the confirmation by email." : "Paid by card on a secure page and confirmed straight away. We send your booking details shortly by email and WhatsApp.") : liveOff ? L("Live availability is offline, so this goes to us on WhatsApp and we confirm the time with the park. Nothing is charged now.") : shipBlock() ? shipText() + L(" Ask us anyway and we'll suggest what fits your ship day. Nothing is charged now.") : shipAsk() ? shipText() + L(" This goes to us on WhatsApp first. Nothing is charged now.") : L(pickupByHand() ? "Pickup from the port is priced by hand, so this goes to us on WhatsApp first and we confirm the total. Nothing is charged now." : isRequest() ? "We confirm availability first, then send a secure card link. Nothing is charged now." : "We reply within working hours with a secure card link. Nothing is charged now.");
-      if (el.ctaAlt) el.ctaAlt.hidden = !canPay;
-      if (el.previewWrap) el.previewWrap.hidden = canPay; // the WhatsApp text only matters when the booking goes by WhatsApp
+      el.ctaSub.textContent = canPay ? L(live ? "Confirmed straight away, paid by card on a secure page. You'll get the confirmation by email." : "Paid by card on a secure page and confirmed straight away. We send your booking details shortly by email and WhatsApp.") : liveOff ? L("Live availability is offline, so this comes to us as a request and we confirm the time with the park. Nothing is charged now.") : shipBlock() ? shipText() + L(" Ask us anyway and we'll suggest what fits your ship day. Nothing is charged now.") : shipAsk() ? shipText() + L(" This comes to us as a request first. Nothing is charged now.") : L(pickupByHand() ? "Pickup from the port is priced by hand, so this comes to us as a request first and we confirm the total. Nothing is charged now." : isRequest() ? "We confirm availability first, then send a secure card link. Nothing is charged now." : "We reply within working hours with a secure card link. Nothing is charged now.");
+      /* WhatsApp is the second option on every path: before paying it's "talk to a person first", on a request it's "send it there instead" */
+      if (el.ctaAlt) el.ctaAlt.hidden = false;
+      if (el.ctaAltQ) el.ctaAltQ.textContent = L(canPay ? "Rather talk to a person first?" : "Prefer WhatsApp?");
+      if (el.noteWrap) el.noteWrap.hidden = canPay; // a request has room for a note (a ride, a birthday, a question), a card payment doesn't need one
+      if (el.previewWrap) el.previewWrap.hidden = true; // pages built before requests went by email still carry the WhatsApp text box
       if (el.dateNote) { var prob = dateProblem(state.date); el.dateNote.hidden = !prob; el.dateNote.className = "pf-hint bad"; el.dateNote.textContent = prob; }
-      el.preview.textContent = message();
+      if (el.preview) el.preview.textContent = message();
       /* two steps: the booking and its total first, then who's booking and the payment */
       if (el.step1) el.step1.hidden = state.step !== 1;
       if (el.step2) el.step2.hidden = state.step !== 2;
-      if (el.nextSub) el.nextSub.textContent = L(canPay ? "Next: your details, then a secure card page. Nothing is charged yet." : "Next: send it to us on WhatsApp. Nothing is charged now.");
+      if (el.nextSub) el.nextSub.textContent = L(canPay ? "Next: your details, then a secure card page. Nothing is charged yet." : "Next: your details, then send the request. Nothing is charged now.");
       if (el.stickyCta) el.stickyCta.firstChild.textContent = L(state.step === 1 ? "Continue" : (canPay ? "Book" : "Request"));
       renderSummary(p, pr, r);
       syncSticky();
@@ -690,6 +803,7 @@
       var lines = [];
       var ch = chosen();
       lines.push(["b", p.name + (ch.length ? " · " + (p.choose && p.choose.fixed ? p.choose.fixed + " + " : "") + ch.map(choiceLabel).join(" + ") : "")]);
+      if (addOn()) lines.push(["", L("Add-on: ") + AO.label]);
       if (isFlight) {
         var legs = p.legs || "both", fi = el.flightIn ? el.flightIn.value.trim().toUpperCase() : "", fo = el.flightOut ? el.flightOut.value.trim().toUpperCase() : "";
         if (legs !== "out") lines.push(["", "Arrives " + (state.date ? longDate(state.date) : "") + (fi ? " on " + fi : "")]);
@@ -697,6 +811,7 @@
       } else lines.push(["", (state.date ? longDate(state.date) : L("Date to confirm")) + (state.time ? atTime(state.time) : "")]);
       lines.push(["", p.perParty ? L("2 people") : guestsLine(state.adults, state.children, ", ")]);
       if (V.pickups && r === "visitor") { var pk = pickupOf(); if (pk) lines.push(["", pk.key === "own" ? L("Making my own way") : L("Pickup: ") + (state.pickupHotel && state.pickupHotel !== pk.label ? state.pickupHotel : pk.label)]); }
+      if (rideText()) lines.push(["", L("Pickup: ") + rideText() + L(", transfer to be priced")]);
       if (cruise()) { var pt0 = portOf(); lines.push(["", L("Off a ship") + (pt0 ? ", " + pt0.name : "") + (state.aboard ? L(", all-aboard ") + clockText(state.aboard) : "")]); }
       if (r === "resident") lines.push(["", "Resident rate, Jamaican ID at the gate"]);
       lines.forEach(function (l) { var e = document.createElement(l[0] ? "b" : "span"); e.textContent = l[1]; el.sum.appendChild(e); });
@@ -725,7 +840,7 @@
       if (V.pickups && rateOf(p) === "visitor" && state.pickup !== "own" && !state.pickupHotel && instant()) { if (el.hotelIn) el.hotelIn.focus(); throw new Error(L("Where should the driver collect you? Pick your hotel or area from the list, or choose I'll make my own way.")); }
     }
     var ICON_CARD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>';
-    var ICON_CHAT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>';
+    var ICON_MAIL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>';
 
     /* option rows */
     function selectProduct(id, scroll) {
@@ -757,6 +872,82 @@
       });
     });
 
+    /* ---- day pass pages: ask for the overnight rate, one night or two. A request by email, like a pass request: the same form entry
+       (exp-enquiries, type "stay"), so the team gets its card and the guest a copy with a reference. No price is shown or sent. ---- */
+    var stay = $("#rf-stay", root);
+    if (stay) {
+      var stForm = $("#rf-stay-f", stay), stNights = 0, stBusy = false, stRef = "";
+      var stEl = { date: $("#st-date", stay), adults: $("#st-adults", stay), children: $("#st-children", stay), name: $("#st-name", stay), email: $("#st-email", stay), phone: $("#st-phone", stay), alert: $("#st-alert", stay), send: $("#st-send", stay), what: $("#st-what", stay) };
+      var stSay = function (msg, wa) {
+        stEl.alert.textContent = ""; stEl.alert.hidden = !msg; if (!msg) return;
+        stEl.alert.appendChild(document.createTextNode(msg + " "));
+        if (wa) { var a = document.createElement("a"); a.href = "#"; a.textContent = "Send by WhatsApp"; a.addEventListener("click", function (e) { e.preventDefault(); stWhatsApp(); }); stEl.alert.appendChild(a); }
+      };
+      var stNeed = function (field, msg) { if (!field.value.trim()) { field.focus(); throw new Error(msg); } };
+      /* the request as text: the same shape as a pass request, so the team's card and the guest's copy read it the same way */
+      var stRead = function (contact) {
+        stNeed(stEl.date, "Pick your check-in date first.");
+        if (stEl.date.value < todayISO()) { stEl.date.focus(); throw new Error("That date has passed. Pick another check-in date."); }
+        var a = parseInt(stEl.adults.value, 10), c = stEl.children ? parseInt(stEl.children.value, 10) || 0 : 0;
+        if (!(a >= 1)) { stEl.adults.focus(); throw new Error("How many adults are staying?"); }
+        if (contact) {
+          stNeed(stEl.name, "We need a name for the request."); stNeed(stEl.email, "We reply by email, so we need an address.");
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(stEl.email.value.trim())) { stEl.email.focus(); throw new Error("That email doesn't look right."); }
+          stNeed(stEl.phone, "A WhatsApp or phone number, in case we need to reach you quickly.");
+        }
+        if (!stRef) stRef = ref();
+        var nights = stNights === 2 ? "two nights" : "one night", when = "Date: " + longDate(stEl.date.value) + ", check-in, " + nights, guests = guestsLine(a, Math.max(0, c), ", "), nm = stEl.name.value.trim();
+        var lines = ["Golden Experiences request " + stRef, V.name, "Overnight stay, " + nights, when, "Guests: " + guests, "Total: rate on request"];
+        if (nm) lines.push("Name: " + nm);
+        lines.push("Sent from goldenvacays.com/experiences/" + V.slug);
+        return { text: lines.join("\n"), when: when, guests: guests, nights: nights };
+      };
+      var stBody = function (r, via) {
+        return new URLSearchParams({ "form-name": "exp-enquiries", ref: stRef, venue: V.name, product: "Overnight stay, " + r.nights, hours: "", rate: "", when: r.when, guests: r.guests, pickup: "", choice: "", cruise: "",
+          total: "Rate on request", hotel: "", page: location.pathname, name: stEl.name.value.trim(), email: stEl.email.value.trim(), phone: stEl.phone.value.trim(), ship: "", note: "", type: "stay", why: "", via: via, lang: LANG, message: r.text });
+      };
+      var stWhatsApp = function () {
+        try {
+          var r = stRead(false); stSay("");
+          track("exp_stay_request", { venue: V.slug, nights: stNights, code: stRef, via: "whatsapp" });
+          if (!PREVIEW) { try { fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: stBody(r, "whatsapp").toString(), keepalive: true }).catch(function () {}); } catch (e) {} }
+          if (!PREVIEW && window.GV_WA_EXIT) window.GV_WA_EXIT({ ref: stRef, where: "exp-stay", total: "", context: r.text });
+          window.open(waUrl(r.text), "_blank", "noopener");
+        } catch (e) { stSay(e.message); }
+      };
+      $$("[data-nights]", stay).forEach(function (b) {
+        b.addEventListener("click", function () {
+          stNights = +b.getAttribute("data-nights");
+          $$("[data-nights]", stay).forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+          stEl.what.textContent = stNights === 2 ? "Two nights" : "One night";
+          stEl.date.min = todayISO(); stForm.hidden = false; stSay("");
+          try { stEl.date.focus({ preventScroll: true }); } catch (e) { stEl.date.focus(); }
+          stForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          track("exp_stay_open", { venue: V.slug, nights: stNights });
+        });
+      });
+      $("#st-wa", stay).addEventListener("click", function (e) { e.preventDefault(); stWhatsApp(); });
+      stForm.addEventListener("input", function () { if (!stEl.alert.hidden) stSay(""); }); // a message about a field goes once they type again
+      stForm.addEventListener("submit", function (e) {
+        e.preventDefault(); if (stBusy) return;
+        var r; try { r = stRead(true); } catch (err) { stSay(err.message); return; }
+        stSay(""); track("exp_stay_request", { venue: V.slug, nights: stNights, code: stRef, via: "email" });
+        if (PREVIEW) { stSay("In the live site this sends the request to the team's inbox and emails the guest a copy with reference " + stRef + ". Nothing is charged."); return; }
+        stBusy = true; stEl.send.disabled = true; stEl.send.textContent = "Sending…";
+        fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: stBody(r, "email").toString() })
+          .then(function (res) {
+            if (!res.ok) throw new Error("not sent");
+            track("generate_lead", { lead_source: "experiences_stay", where: V.slug });
+            var box = document.createElement("div"), mail = stEl.email.value.trim(); box.className = "rf-stay-ok"; box.setAttribute("role", "status");
+            box.innerHTML = '<b>We have your request.</b><span>Your reference is <b class="r-ref"></b>. A copy is on its way to <b class="r-mail"></b>. One of our travel professionals replies within working hours with the rate. Nothing has been charged.</span>';
+            $(".r-ref", box).textContent = stRef; $(".r-mail", box).textContent = mail;
+            stForm.parentNode.replaceChild(box, stForm); $$("[data-nights]", stay).forEach(function (x) { x.disabled = true; });
+            box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          })
+          .catch(function () { stBusy = false; stEl.send.disabled = false; stEl.send.textContent = "Ask for the rate"; stSay("That didn't send. Check your connection and try again, or send the same request by WhatsApp.", true); });
+      });
+    }
+
     /* ---- build your day (venue.buildDay): tiles pick activities, we pick the package; the panel below does the rest ---- */
     var BDT = V.buildDay, bdBox = $("#bd", root);
     if (BDT && bdBox) {
@@ -766,8 +957,13 @@
       var bdPlan = function () {
         var sig = SIG.filter(function (k) { return bdSel[k]; }), kart = !!bdSel.kart, cat = !!bdSel.cat;
         if (!sig.length && !kart && !cat) return { msg: "Tap what you want to do" };
-        if (kart && (sig.length || cat)) return { msg: "The push kart is booked on its own", note: "Book your tours here, then add the push kart as a second booking." };
-        if (kart) return { id: "push-kart", name: "Push kart", picks: [] };
+        if (kart && !sig.length && !cat) return { id: "push-kart", name: "Push kart", picks: [] };
+        /* the push kart goes on top of any tour or combo (V.addOn): the other tiles pick the package, the kart is added to it */
+        var plan = bdBase(sig, cat);
+        if (kart && plan.id) { if (!addOnFits(products[plan.id])) return { msg: "The push kart is booked on its own", note: "Book your tours here, then add the push kart as a second booking." }; plan.extra = products[AO.product]; }
+        return plan;
+      };
+      var bdBase = function (sig, cat) {
         if (cat) {
           if (sig.length === 1 && CAT_ONE.indexOf(sig[0]) >= 0) return { id: "tour-catamaran", name: "One tour + sunset catamaran", picks: sig, singles: [tileOf(sig[0]).product] };
           return { msg: "The catamaran comes with one tour", note: "Pick one of ATV, zipline or horseback with it." };
@@ -781,15 +977,16 @@
       var bdRender = function (apply) {
         var plan = bdPlan(), p = plan.id ? products[plan.id] : null, pr = priceOf(p), res = rateOf(p) === "resident";
         $$("[data-bd]", bdBox).forEach(function (b) { b.setAttribute("aria-pressed", bdSel[b.getAttribute("data-bd")] ? "true" : "false"); });
-        $("#bd-name", bdBox).textContent = p ? plan.name : plan.msg;
+        var extra = p && plan.extra ? plan.extra : null;
+        $("#bd-name", bdBox).textContent = p ? plan.name + (extra ? " + " + AO.label.toLowerCase() : "") : plan.msg;
         var picks = plan.picks && plan.picks.length ? plan.picks.join(" + ") + (plan.id === "super-deal" ? " + ATV" : plan.id === "tour-catamaran" ? " + catamaran" : "") : "";
         $("#bd-note", bdBox).textContent = p ? [picks, p.hours].filter(Boolean).join(" · ") : (plan.note || "");
         var tw = $("#bd-times", bdBox); tw.hidden = !(p && p.times && p.times.length); if (!tw.hidden) $("#bd-times-t", bdBox).textContent = p.times.join(" · ");
         var pw = $("#bd-prices", bdBox); pw.hidden = !p;
         if (p) {
-          $("#bd-pv", bdBox).textContent = p.visitor ? usd(p.visitor.usd) : "";
+          $("#bd-pv", bdBox).textContent = p.visitor ? usd(p.visitor.usd + (extra ? extra.visitor.usd : 0)) : "";
           $(".bd-pv", bdBox).hidden = !p.visitor;
-          $("#bd-pr", bdBox).textContent = p.resident ? jmd(p.resident.jmd) : "";
+          $("#bd-pr", bdBox).textContent = p.resident ? jmd(p.resident.jmd + (extra && extra.resident ? extra.resident.jmd : 0)) : "";
           $("#bd-pr-w", bdBox).hidden = !p.resident;
           pw.classList.toggle("is-res", res);
         }
@@ -800,8 +997,21 @@
         }
         var sv = $("#bd-save", bdBox); sv.textContent = save; sv.hidden = !save;
         $("#bd-go", bdBox).hidden = !p;
+        /* the other combos under the card: every combo but the one showing above */
+        var more = $("#bd-more", bdBox);
+        if (more) {
+          var left = 0;
+          $$("[data-combo]", more).forEach(function (c) {
+            var id = c.getAttribute("data-combo"), hide = !!p && id === plan.id, pp = $(".bd-res-p", c);
+            c.hidden = hide; if (!hide) left++;
+            if (pp) pp.classList.toggle("is-res", rateOf(products[id]) === "resident");
+          });
+          more.hidden = !left;
+        }
         if (apply && p) {
+          var hadAddOn = state.addOn; if (AO) state.addOn = !!extra; // the kart tile is the add-on's switch here
           if (state.product !== plan.id) selectProduct(plan.id);
+          else if (hadAddOn !== state.addOn) render();
           if (p.choose && plan.picks.length) { state.choices[plan.id] = plan.picks.slice(0, p.choose.pick); renderChoices(); render(); if (instant()) loadAvailability(); }
         }
       };
@@ -811,8 +1021,24 @@
           bdRender(true); track("exp_build_day", { venue: V.slug, pick: k, on: !!bdSel[k] });
         });
       });
+      /* "Choose this" on another combo: light the tiles that make it up. What the guest already tapped stays where the combo allows it. */
+      var bdChoose = function (id) {
+        var p = products[id]; if (!p || !p.choose) return;
+        var from = p.choose.from.filter(function (k) { return tileOf(k); }), keep = from.filter(function (k) { return bdSel[k]; });
+        from.forEach(function (k) { if (keep.length < p.choose.pick && keep.indexOf(k) < 0) keep.push(k); });
+        var keepKart = !!bdSel.kart && addOnFits(p);
+        bdSel = {}; keep.slice(0, p.choose.pick).forEach(function (k) { bdSel[k] = true; });
+        if (keepKart) bdSel.kart = true;
+        if (p.choose.fixed && tileOf(p.choose.fixed)) bdSel[p.choose.fixed] = true;
+        if (id === "tour-catamaran") bdSel.cat = true;
+        bdRender(true);
+        var card = $("#bd-res", bdBox); if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }
+      };
+      $$("[data-combo-go]", bdBox).forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-combo-go"); bdChoose(id); track("exp_build_day", { venue: V.slug, combo: id }); }); });
       $("#bd-go", bdBox).addEventListener("click", function () { var t = $("#panel", root); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(function () { try { if (!state.date) openDate(0); } catch (e) {} }, 450); });
       $$("input[name=rate]", root).forEach(function (r) { r.addEventListener("change", function () { bdRender(false); }); });
+      /* the Add button in the booking box and the kart tile say the same thing, as long as a tour is lit beside the tile */
+      if (AO && tileOf("kart") && tileOf("kart").product === AO.product) addOnTileSync = function () { if (SIG.some(function (k) { return bdSel[k]; }) || bdSel.cat) { bdSel.kart = !!state.addOn; bdRender(false); } };
       /* start on the Super Deal, the one most people book */
       bdSel.ATV = true; bdSel.Zipline = true; bdSel.Horseback = true;
       setTimeout(function () { bdRender(false); }, 0);
@@ -849,7 +1075,8 @@
         for (var i = 0; i < first.getUTCDay(); i++) h += "<span></span>";
         for (var d = 1; d <= daysIn; d++) {
           var ds = iso(new Date(Date.UTC(y, m, d))), why = opts.problem(ds), off = !!why, isSel = sel && ds === input.value, isToday = ds === today;
-          h += '<button type="button" class="cal-d' + (isSel ? " sel" : "") + (isToday ? " today" : "") + '" data-d="' + ds + '"' + (off ? ' disabled aria-disabled="true" title="' + why.replace(/"/g, "&quot;") + '"' : "") + ">" + d + "</button>";
+          var tag = !off && opts.badge ? opts.badge(ds) : "";
+          h += '<button type="button" class="cal-d' + (isSel ? " sel" : "") + (isToday ? " today" : "") + (tag ? " has-tag" : "") + '" data-d="' + ds + '"' + (off ? ' disabled aria-disabled="true" title="' + why.replace(/"/g, "&quot;") + '"' : "") + ">" + d + (tag ? "<small>" + tag + "</small>" : "") + "</button>";
         }
         h += "</div>";
         var legend = opts.legend ? opts.legend() : "";
@@ -876,9 +1103,11 @@
       label(); cals.push(api); return api;
     }
     function daysPl(n) { return LANG === "es" ? DAYS_PL_ES[n] : LONG_DAYS[n] + "s"; }
-    makeCal(el.date, { label: isFlight ? "Arrival date" : L("Date"), title: isFlight ? "Arrival date" : "", placeholder: L("Pick a date"), problem: function (ds) { return ds < today ? L("That date has passed.") : (isFlight ? "" : dateProblem(ds)); }, legend: function () {
+    makeCal(el.date, { label: isFlight ? "Arrival date" : L("Date"), title: isFlight ? "Arrival date" : "", placeholder: L("Pick a date"), problem: function (ds) { return ds < today ? L("That date has passed.") : (isFlight ? "" : dateProblem(ds)); },
+      badge: function (ds) { var p = product(), o = p && p.visitor && !p.perParty && rateOf(p) === "visitor" ? earlyOff(ds) : 0; return o ? "-" + o + "%" : ""; }, legend: function () {
       if (isFlight) return "";
       var bits = [];
+      if (EARLY) bits.push(Lf("Early booking: the saving is under each date, from {days} days ahead", { days: EARLY[0].days }));
       if (V.closedWeekdays && V.closedWeekdays.length) bits.push(Lf("Closed on {days}", { days: V.closedWeekdays.map(daysPl).join(L(" and ")) }));
       if (V.childDays && state.children > 0) bits.push(Lf("With children: {days} only", { days: V.childDays.map(daysPl).join(L(" and ")) }));
       var p = product(); if (p && p.until) bits.push(Lf("This offer ends {date}", { date: longDate(p.until) }));
@@ -886,6 +1115,8 @@
     } });
     if (el.date2) makeCal(el.date2, { label: "Departure date", title: "Departure date", placeholder: "Pick a date", problem: function (ds) { return ds < today ? "That date has passed." : (state.date && ds < state.date ? "Before your arrival." : ""); } });
     [el.flightIn, el.flightOut, el.first, el.last, el.email, el.phone, el.ship].forEach(function (i) { if (i) i.addEventListener("input", render); });
+    var aoBtn = $("#addon-btn", root);
+    if (aoBtn) aoBtn.addEventListener("click", function () { state.addOn = !state.addOn; if (addOnTileSync) addOnTileSync(); render(); track("exp_addon", { venue: V.slug, addon: AO ? AO.product : "", on: state.addOn, product: state.product }); });
     $$("[data-step]", root).forEach(function (b) { b.addEventListener("click", function () { var k = b.getAttribute("data-step"), d = +b.getAttribute("data-d"); state[k] = Math.max(k === "adults" ? 1 : 0, Math.min(MAX_GUESTS, state[k] + d)); el[k].value = state[k]; render(); }); });
     /* ---- pickup hotel picker ---- */
     function servedKey(key) { return V.pickups && V.pickups.some(function (pk) { return pk.key === key; }) ? key : null; }
@@ -921,7 +1152,7 @@
       if (el.pickupNote) {
         var t = "";
         if (mode === "own") t = L("No pickup. The meeting point comes with your details.");
-        else if (mode === "hotel" && state.pickupHotel && pk) t = pk.key === "own" ? Lf("No pickup from {place} on this one, so it's priced without pickup. Make your own way, or ask us on WhatsApp about a transfer.", { place: state.pickupHotel }) : pk.request ? Lf("Pickup from {place} is priced by hand, so this one goes to us on WhatsApp and we confirm the transfer price before anything is charged.", { place: pk.label }) : pk.label + (pk.add ? Lf(", +{amount} per person", { amount: usd(pk.add) }) : L(", pickup included")) + ".";
+        else if (mode === "hotel" && state.pickupHotel && pk) t = pk.key === "own" ? Lf("No pickup from {place} on this one, so it's priced without pickup. Make your own way, or ask us on WhatsApp about a transfer.", { place: state.pickupHotel }) : pk.request ? Lf("Pickup from {place} is priced by hand, so this one comes to us as a request and we confirm the transfer price before anything is charged.", { place: pk.label }) : pk.label + (pk.add ? Lf(", +{amount} per person", { amount: usd(pk.add) }) : L(", pickup included")) + ".";
         else if (mode === "other" && pk) t = (LANG === "es" && REGIONS[pk.key] ? REGIONS[pk.key].label : pk.label.replace(/ hotel$/i, "")) + (pk.add ? Lf(", +{amount} per person", { amount: usd(pk.add) }) : L(", pickup included")) + L(". Give us the villa or Airbnb name and we confirm the pickup point.");
         else t = V.pickupNote ? V.pickupNote : L(V.pickups.some(function (x) { return x.add; }) ? "Pickup from Negril hotels is included. Lucea and Montego Bay pickups are priced per person." : "Hotel pickup from Negril and Montego Bay is included.");
         el.pickupNote.textContent = t;
@@ -995,7 +1226,7 @@
     /* the bottom bar shows whenever the real button is off screen (a sticky panel taller than the window keeps it below the fold on laptops) */
     var sticky = $("#sticky-bar", root), seen = {};
     function stepBtn() { return state.step === 1 && el.next ? el.next : el.cta; }
-    function syncSticky() { if (!sticky) return; var b = stepBtn(); sticky.hidden = !!seen[b.id]; }
+    function syncSticky() { if (!sticky) return; var b = stepBtn(); sticky.hidden = !!state.done || !!seen[b.id]; }
     if (sticky && "IntersectionObserver" in window) { var io = new IntersectionObserver(function (es) { es.forEach(function (x) { seen[x.target.id] = x.isIntersecting; }); syncSticky(); }, { threshold: 0.5 }); [el.next, el.cta].forEach(function (b) { if (b) io.observe(b); }); }
     if (el.stickyCta) el.stickyCta.addEventListener("click", function () {
       var b = stepBtn(), r = b.getBoundingClientRect();
@@ -1008,21 +1239,68 @@
     if (el.back) el.back.addEventListener("click", function () { var box = $("#exp-alert", root); if (box) box.remove(); goStep(1); });
     if (el.cruiseLink) el.cruiseLink.addEventListener("click", function () { state.cruiseOpen = true; render(); track("exp_cruise_open", { venue: V.slug }); });
 
-    /* every WhatsApp request is also logged as a Netlify form entry (exp-enquiries), so the site keeps its own list of what came through */
+    /* A request goes to the team by email. It is posted as a Netlify form entry (exp-enquiries); the team's email and the guest's
+       own copy are sent from that entry (netlify/functions/submission-created.mjs), and the site keeps its own list of what came through.
+       The same entry is written when the guest picks WhatsApp instead (via "whatsapp": the team is told, no copy goes out). */
+    function whyRequest(cardError) { /* why this one isn't a card payment, for the team's email */
+      var p = product();
+      if (cardError) return "card-error";
+      if (instant() && live && state.availOk === false) return "live-off";
+      if (shipBlock()) return "ship-block";
+      if (shipAsk()) return "ship-ask";
+      if (pickupByHand()) return "port-pickup";
+      if (rateOf(p) === "resident") return "resident";
+      return V.booking === "request" || (p && p.request) ? "on-request" : "";
+    }
+    function enquiryBody(text, via, cardError) {
+      var p = product(), pr = price(), pk = V.pickups && rateOf(p) === "visitor" ? pickupOf() : null, ch = chosen(), a = state.adults, c = state.children;
+      var rows = text.split("\n"), val = function (label) { var k = L(label), m = rows.filter(function (l) { return l.indexOf(k) === 0; })[0]; return m ? m.slice(k.length) : ""; };
+      var val1 = function (el1) { return el1 ? el1.value.trim() : ""; };
+      return new URLSearchParams({ "form-name": "exp-enquiries", ref: state.ref, venue: V.name, product: p ? p.name + (addOn() ? " + " + AO.label : "") : "", hours: (p && p.hours) || "", rate: rateOf(p),
+        when: rows.filter(function (l) { return /^(Date|Arrives|Departs|Fecha):/.test(l); }).join(" · "),
+        guests: p && p.perParty ? "2 people" : a + (a === 1 ? " adult" : " adults") + (c ? ", " + c + (c === 1 ? " child" : " children") : ""),
+        pickup: pk ? (pk.key === "own" ? "own way" : (state.pickupHotel || pk.label) + (pk.request ? ", transfer to be priced" : "")) : rideText() ? rideText() + ", transfer to be priced" : "",
+        choice: ch.length ? (p.choose.fixed ? p.choose.fixed + " + " : "") + ch.map(choiceLabel).join(" + ") : "", cruise: val("Cruise: "),
+        total: (pr.lead || "") + (pr.note ? " (" + pr.note.replace(/\.$/, "") + ")" : ""), hotel: (savedHotel(X) || {}).name || "", page: location.pathname,
+        name: [val1(el.first), val1(el.last)].filter(Boolean).join(" "), email: val1(el.email), phone: val1(el.phone), ship: val1(el.ship), note: noteText(),
+        type: V.panel || "", why: whyRequest(cardError), via: via, lang: LANG, message: text });
+    }
     function logEnquiry(text) {
       if (PREVIEW) return;
-      try {
-        var p = product(), pr = price(), pk = V.pickups ? pickupOf() : null;
-        var body = new URLSearchParams({ "form-name": "exp-enquiries", ref: state.ref, venue: V.name, product: p ? p.name : "", rate: rateOf(p), when: (text.match(/^(Date|Arrives|Departs|Fecha):.*$/m) || [""])[0], guests: state.adults + " adults" + (state.children ? ", " + state.children + " children" : ""), pickup: pk ? (pk.key === "own" ? "own way" : (state.pickupHotel || pk.label)) : "", total: pr.lead || "", hotel: (savedHotel(X) || {}).name || "", page: location.pathname, message: text });
-        fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString(), keepalive: true }).catch(function () {});
-      } catch (e) {}
+      try { fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: enquiryBody(text, "whatsapp").toString(), keepalive: true }).catch(function () {}); } catch (e) {}
     }
     function sendWhatsApp() {
       var text = message();
-      track("exp_request", { venue: V.slug, product: state.product, rate: rateOf(product()), instant: false, code: state.ref });
+      track("exp_request", { venue: V.slug, product: state.product, rate: rateOf(product()), instant: false, code: state.ref, via: "whatsapp" });
       logEnquiry(text);
       if (!PREVIEW && window.GV_WA_EXIT) window.GV_WA_EXIT({ ref: state.ref || "", where: "exp-panel", total: (price() || {}).lead || "", context: text });
       window.open(waUrl(text), "_blank", "noopener");
+    }
+    function contactOk() {
+      need(el.first, L("We need a first name for the request.")); need(el.last, L("And a last name.")); need(el.email, L("We reply by email, so we need an address."));
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.email.value.trim())) { el.email.focus(); throw new Error(L("That email doesn't look right.")); }
+      need(el.phone, L("A WhatsApp or phone number, in case we need to reach you quickly."));
+    }
+    /* cardError: the guest got here because the card page didn't open, so the team is told why an on-the-spot tour arrived as a request */
+    function sendRequest(cardError) {
+      if (state.sending || state.done) return; // a second tap while it's on its way sends nothing twice
+      checkStep1(); contactOk();
+      var text = message();
+      track("exp_request", { venue: V.slug, product: state.product, rate: rateOf(product()), instant: false, code: state.ref, via: "email" });
+      if (PREVIEW) { alertBox("In the live site this sends the request to the team's inbox and emails the guest a copy with reference " + state.ref + ". Nothing is charged."); return; }
+      state.sending = true; el.cta.disabled = true; $("#cta-label", el.cta).textContent = L("Sending…");
+      fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: enquiryBody(text, "email", cardError).toString() })
+        .then(function (r) { if (!r.ok) throw new Error("not sent"); track("generate_lead", { lead_source: "experiences_request", where: V.slug }); showSent(); })
+        .catch(function () { state.sending = false; el.cta.disabled = false; render(); alertBox(L("That didn't send. Check your connection and try again, or send the same request by WhatsApp."), "wa"); });
+    }
+    function showSent() {
+      var box = document.createElement("div"), mail = el.email.value.trim();
+      box.className = "reserved"; box.setAttribute("role", "status");
+      box.innerHTML = L('<span class="kicker">Request sent</span><h3 class="hh"></h3><p>Your reference is <b class="r-ref"></b>. A copy is on its way to <b class="r-mail"></b>. One of our travel professionals replies within working hours to confirm it. Nothing has been charged.</p>');
+      $("h3", box).textContent = L("We have your request.");
+      $(".r-ref", box).textContent = state.ref; $(".r-mail", box).textContent = mail;
+      var gone = $("#exp-alert", root); if (gone) gone.remove();
+      state.done = true; el.step2.innerHTML = ""; el.step2.appendChild(box); syncSticky(); box.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     function need(field, msg) { if (!field || !field.value.trim()) { field && field.focus(); throw new Error(msg); } }
     function pay(mode) {
@@ -1045,6 +1323,7 @@
       if (V.pickups && rateOf(p) === "visitor" && state.pickup !== "own" && !state.pickupHotel) { if (el.hotelIn) el.hotelIn.focus(); throw new Error(L("Where should the driver collect you? Pick your hotel or area from the list, or choose I'll make my own way.")); }
       var body = { slug: V.slug, product: p.id, date: state.date, time: wantsTime ? state.time : "", date2: date2, flightIn: flightIn, flightOut: flightOut, adults: state.adults, children: state.children, pickup: state.pickup, pickupHotel: state.pickup === "own" ? "" : state.pickupHotel, choices: chosen(), ref: state.ref, ship: el.ship ? el.ship.value.trim() : "", port: cruise() && portOf() ? portOf().slug : "", aboard: cruise() ? (state.aboard || "") : "", customer: { first: el.first.value.trim(), last: el.last.value.trim(), email: el.email.value.trim(), phone: el.phone.value.trim() } };
       if (LANG !== "en") body.lang = LANG; // the checkout sends a Spanish page's guest back to the Spanish booked page, in Spanish
+      if (addOn()) body.addOn = AO.product; // priced again by the checkout, never taken from here
       if (mode === "arrival") { reserve(body); return; }
       track("exp_checkout", { venue: V.slug, product: p.id, total: price().total, code: state.ref });
       track("begin_checkout", { currency: price().cur || "USD", value: price().total, items: [{ item_id: p.id, item_name: p.name, item_brand: V.name, item_category: "Experiences", price: price().total, quantity: 1 }] });
@@ -1056,7 +1335,7 @@
           if (x.j && x.j.url) { window.location.href = x.j.url; return; }
           throw new Error((x.j && x.j.error) || "The payment page didn't open.");
         })
-        .catch(function (e) { el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same booking by WhatsApp and we'll confirm it by hand."), true); });
+        .catch(function (e) { el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same booking to us as a request and we'll confirm it by hand."), "request"); });
     }
     function reserve(body) {
       var p0 = product() || {};
@@ -1073,17 +1352,17 @@
           box.innerHTML = L('<span class="kicker">Reserved</span><h3 class="hh"></h3><p>Your reference is <b class="r-ref"></b>. The details are on their way to <b class="r-mail"></b>, and one of our travel professionals will send your pickup details shortly.</p>');
           $("h3", box).textContent = Lf("You're booked in. You pay {total} when you arrive.", { total: lead });
           $(".r-ref", box).textContent = x.j.ref || state.ref; $(".r-mail", box).textContent = (body.customer && body.customer.email) || L("your email");
-          el.step2.innerHTML = ""; el.step2.appendChild(box); box.scrollIntoView({ behavior: "smooth", block: "center" });
+          state.done = true; el.step2.innerHTML = ""; el.step2.appendChild(box); syncSticky(); box.scrollIntoView({ behavior: "smooth", block: "center" });
         })
-        .catch(function (e) { el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same booking by WhatsApp and we'll confirm it by hand."), true); });
+        .catch(function (e) { el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same booking to us as a request and we'll confirm it by hand."), "request"); });
     }
-    function alertBox(text, offerWa) {
+    function alertBox(text, offer) { /* offer: "request" adds a link that sends the booking as a request, "wa" one that opens WhatsApp */
       var box = $("#exp-alert", root), anchor = stepBtn();
       if (box && box.nextSibling !== anchor) { box.remove(); box = null; }
       if (!box) { box = document.createElement("div"); box.id = "exp-alert"; box.className = "pf-hint bad"; box.setAttribute("role", "alert"); box.style.cssText = "padding:12px 14px;border-radius:12px;background:#FFF4E5;color:#8A6D12;font-size:13px;line-height:1.45"; anchor.parentNode.insertBefore(box, anchor); }
       box.innerHTML = "";
       box.appendChild(document.createTextNode(text + " "));
-      if (offerWa) { var a = document.createElement("a"); a.href = "#"; a.textContent = L("Send by WhatsApp"); a.style.cssText = "text-decoration:underline;color:inherit;font-weight:800"; a.addEventListener("click", function (e) { e.preventDefault(); sendWhatsApp(); }); box.appendChild(a); }
+      if (offer) { var a = document.createElement("a"); a.href = "#"; a.textContent = L(offer === "request" ? "Send it as a request" : "Send by WhatsApp"); a.style.cssText = "text-decoration:underline;color:inherit;font-weight:800"; a.addEventListener("click", function (e) { e.preventDefault(); if (offer !== "request") { sendWhatsApp(); return; } try { sendRequest(true); } catch (err) { alertBox(err.message); } }); box.appendChild(a); }
       box.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     if (el.payWhen) el.payWhen.addEventListener("change", function () { render(); });
@@ -1094,8 +1373,7 @@
         if (state.step === 1 && el.next) { checkStep1(); goStep(2); return; } // Enter in a step-one field moves on, it never tries to pay
         if (payOnArrival()) { pay("arrival"); return; }
         if (instant() && (!live || state.availOk !== false)) { pay(); return; }
-        if (!isFlight) { var prob = dateProblem(state.date); if (prob) { alertBox(prob); return; } }
-        sendWhatsApp();
+        sendRequest();
       } catch (err) { alertBox(err.message); }
     });
 
@@ -1125,6 +1403,7 @@
       renderTimes(); render();
     });
     if (el.ship) el.ship.addEventListener("input", function () { renderTimes(); render(); });
+    if (el.ride) el.ride.addEventListener("input", render);
 
     /* Tripadvisor: live rating and three reviews, below the panel. Loaded only when the visitor scrolls near it (each load is billed),
        never cached, hidden if nothing comes back. Every Tripadvisor thing links back to Tripadvisor, as their linking policy asks. */
@@ -1181,6 +1460,47 @@
   }
 
   /* ================= booked page ================= */
+  /* a place page: an area, a hotel or a cruise port (/experiences/area/..., /experiences/near/...) */
+  function initPlace(root) {
+    var X = window.GV_EXP || {};
+    /* "Show all 12 day passes": the rest of a shelf's tickets, and the first of them gets the focus */
+    $$("[data-shelf-more]", root).forEach(function (b) { b.addEventListener("click", function () {
+      var sh = b.closest ? b.closest(".rf-shelf") : null; if (!sh) return;
+      var first = null; $$(".rf-held3, .rf-held", sh).some(function (t) { if (t.offsetParent) return false; first = t; return true; });
+      sh.classList.add("open"); b.parentNode.hidden = true;
+      var a = first ? $("h3 a", first) : null; if (a) { try { a.focus({ preventScroll: true }); } catch (e) { a.focus(); } }
+      track("exp_shelf_all", { shelf: sh.id });
+    }); });
+    /* an area page's hotel box: type a hotel and go to its own page (a resort or a cruise port), or to the hub sorted from a smaller
+       hotel's door. The same matching as the hub's box, so typos and half names are forgiven. Nothing lists until something is typed. */
+    var box = $("[data-place-box]", root); if (!box || !X.hotels) return;
+    var HOTELS = hotelsOf(X), hIn = $("input", box), hList = $(".hotel-list", box), cursor = -1;
+    function go(hh) { store("gv_hotel", hh.slug); track("exp_hotel", { hotel: hh.slug, from: "area" }); location.href = (X.base || "/experiences") + (hh.port || hh.resort ? "/near/" + hh.slug : "/?hotel=" + encodeURIComponent(hh.slug)); }
+    function closeList() { hList.hidden = true; hList.innerHTML = ""; cursor = -1; }
+    function openList(q) {
+      hList.innerHTML = ""; cursor = -1;
+      if (!String(q || "").trim()) { hList.hidden = true; return; }
+      var hits = matchPlaces(HOTELS, q, { limit: 6 });
+      if (!hits.length) { var li = document.createElement("li"); li.className = "none"; li.textContent = "Not on our list yet. Tell us on WhatsApp and we'll price from there."; hList.appendChild(li); }
+      hits.forEach(function (hh) { var li = document.createElement("li"); li.setAttribute("role", "option"); li.innerHTML = "<span></span><small></small>"; li.firstChild.textContent = hh.name; li.lastChild.textContent = placeLabel(hh, X.regions); li.addEventListener("mousedown", function (e) { e.preventDefault(); go(hh); }); hList.appendChild(li); });
+      hList.hidden = false;
+    }
+    hIn.addEventListener("input", function () { openList(hIn.value); });
+    hIn.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== hIn) closeList(); }, 150); });
+    hIn.addEventListener("keydown", function (e) {
+      var items = $$("li[role=option]", hList);
+      if (e.key === "ArrowDown") { e.preventDefault(); cursor = Math.min(items.length - 1, cursor + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); cursor = Math.max(0, cursor - 1); }
+      else if (e.key === "Enter") { e.preventDefault(); var pick = items[cursor >= 0 ? cursor : 0]; if (pick) pick.dispatchEvent(new MouseEvent("mousedown")); return; }
+      else if (e.key === "Escape") { closeList(); return; }
+      items.forEach(function (li, i) { li.setAttribute("aria-selected", i === cursor ? "true" : "false"); });
+    });
+    /* the button: the first match when it is a sure one, otherwise back to the box with the list open */
+    $$("[data-place-go]", box).forEach(function (b) { b.addEventListener("click", function () {
+      var q = hIn.value, hits = String(q || "").trim() ? matchPlaces(HOTELS, q, { limit: 6 }) : [];
+      if (hits.length && !hits.near) go(hits[0]); else { hIn.focus(); openList(q); }
+    }); });
+  }
   function initBooked(root) {
     var main = $("#booked", root); if (!main) return;
     var q = new URLSearchParams(location.search), sid = q.get("session_id");
@@ -1221,10 +1541,17 @@
     root = root || document;
     if (root !== document) { if (root.getAttribute("data-inited")) return; root.setAttribute("data-inited", "1"); }
     var X = window.GV_EXP || {};
+    var mBtn = $(".rf-menu-btn"), mNav = $(".rf-menu");
+    if (mBtn && mNav) {
+      var mSet = function (on) { mNav.hidden = !on; mBtn.setAttribute("aria-expanded", on ? "true" : "false"); };
+      mBtn.addEventListener("click", function () { mSet(mNav.hidden); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !mNav.hidden) { mSet(false); mBtn.focus(); } });
+      document.addEventListener("click", function (e) { if (!mNav.hidden && !mNav.contains(e.target) && !mBtn.contains(e.target)) mSet(false); });
+    }
     if (X.page === "hub") initHub(root);
     else if (X.page === "venue") { initPhotos(root); initVenue(root); }
     else if (X.page === "booked") initBooked(root);
-    else if (X.page === "near" && X.hotel) { store("gv_hotel", X.hotel); }
+    else if (X.page === "near") { if (X.hotel) store("gv_hotel", X.hotel); initPlace(root); }
   }
   window.GV_EXP_INIT = init;
   if (!PREVIEW) init(document);

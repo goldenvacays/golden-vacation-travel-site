@@ -41,18 +41,22 @@ const TODAY = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10) /* to
 /* a short fingerprint of the section's CSS and JS goes on their URLs, so a browser never keeps an old copy after a deploy */
 /* near.css (the near-hotel and area pages, the hub's hotel list, the tour pages' "Staying nearby?") carries its own fingerprint */
 const NEAR_STAMP = crypto.createHash("md5").update(fs.readFileSync(path.join(ROOT, "public/assets/near.css"), "utf8")).digest("hex").slice(0, 8);
-const STAMP = crypto.createHash("md5").update(["public/assets/experiences.css", "public/assets/experiences.js"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n")).digest("hex").slice(0, 8);
+const STAMP = crypto.createHash("md5").update(["public/assets/experiences.css", "public/assets/experiences.js", "public/assets/reef.css"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n")).digest("hex").slice(0, 8);
 
 /* ---------- helpers ---------- */
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-const usd = (n) => `US$${fmt(n)}`;
+/* US dollars keep their cents when there are any (a child price such as US$76.30); whole amounts print as before */
+const usd = (n) => { const c = Math.round(n * 100), w = Math.floor(Math.abs(c) / 100), f = Math.abs(c) % 100; return `${c < 0 ? "-" : ""}US$${String(w).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${f ? `.${String(f).padStart(2, "0")}` : ""}`; };
 const jmd = (n) => `J$${fmt(n)}`;
 const jmdOf = (n) => `≈ J$${fmt(Math.round((n * S.jmdRate) / 100) * 100)}`;
 const noDash = (s) => String(s).replace(/—/g, ",").replace(/–/g, "to");
 const usedImages = new Set();
 const img = (file) => { usedImages.add(file); return `${IMG}/${file}`; };
 const small = (file) => file.replace(/\.jpg$/, "-s.jpg");
+/* the photo on a tour's ticket: its first photo, small, unless the tour names a crop made for tickets (cardPhoto.file, used as it
+   is, and cardPhoto.of: which of its photos the crop is cut from, so the words come from that photo, in either language) */
+const cardPhoto = (v) => (v.cardPhoto ? { file: v.cardPhoto.file, alt: (v.photos[v.cardPhoto.of] || v.photos[0]).alt } : { file: small(v.photos[0].file), alt: v.photos[0].alt });
 const pic = (file, alt, extra = "") => `<img src="${img(file)}" alt="${esc(alt)}"${/loading=/.test(extra) ? "" : ' loading="lazy"'} decoding="async"${extra}>`; // a hero image passes loading="eager" itself; the first loading attribute is the one browsers honour
 const wa = (text) => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text)}`;
 const waHome = wa("Hi Golden Vacation! I'm looking at your tours and day passes and I'd like some help choosing. Ref GV-EXP");
@@ -100,7 +104,7 @@ function esVenue(v) {
   const groups = v.groups ? v.groups.filter((g) => products.some((p) => p.group === g.key)) : null;
   return {
     ...v,
-    tags: take("tags", v.tags, e.tags), facts: take("facts", v.facts, e.facts), blurb: take("blurb", v.blurb, e.blurb), card: take("card", v.card, e.card), optionNoun: take("optionNoun", v.optionNoun, e.optionNoun),
+    word: e.word || v.word, wordSize: e.word ? e.wordSize : v.wordSize, tags: take("tags", v.tags, e.tags), facts: take("facts", v.facts, e.facts), blurb: take("blurb", v.blurb, e.blurb), card: take("card", v.card, e.card), optionNoun: take("optionNoun", v.optionNoun, e.optionNoun),
     photos: v.photos.map((ph, i) => ({ ...ph, alt: take(`photo ${i + 1}`, ph.alt, (e.photos || [])[i]) })),
     groups: groups && groups.length > 1 ? groups.map((g) => ({ ...g, ...((e.groups || {})[g.key] || {}) })) : null,
     rates: null, products,
@@ -108,14 +112,21 @@ function esVenue(v) {
     childDaysText: take("childDaysText", v.childDaysText, e.childDaysText), shipDayNote: take("shipDayNote", v.shipDayNote, e.shipDayNote),
     pickups: v.pickups ? v.pickups.map((pk) => ({ ...pk, label: take(`pickup ${pk.key}`, pk.label, (e.pickups || {})[pk.key]) })) : v.pickups,
     pickupNote: take("pickupNote", v.pickupNote, e.pickupNote), pickupNotListed: take("pickupNotListed", v.pickupNotListed, e.pickupNotListed), pickupAreas: take("pickupAreas", v.pickupAreas, e.pickupAreas), pickupShort: take("pickupShort", v.pickupShort, e.pickupShort),
+    addOn: v.addOn ? { ...v.addOn, label: take("addOn.label", v.addOn.label, (e.addOn || {}).label, true), time: take("addOn.time", v.addOn.time, (e.addOn || {}).time) } : v.addOn,
     often: (v.often || []).map((o) => ({ ...o, why: take(`often ${o.slug}`, o.why, (e.often || {})[o.slug]) })),
     enquiries: v.enquiries ? (e.enquiries ? { ...v.enquiries, ...e.enquiries } : (ES_MISSING.add(`${v.slug}: enquiries`), v.enquiries)) : v.enquiries,
   };
 }
 
 const ICONS = {
+  sun: '<circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"></path>',
+  kids: '<circle cx="8" cy="7.5" r="3"></circle><path d="M2.5 20v-1.5a5.5 5.5 0 0 1 11 0V20"></path><circle cx="17.5" cy="11" r="2.2"></circle><path d="M14.5 20v-1a3 3 0 0 1 6 0v1"></path>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"></path><path d="M9 12l2 2 4-4"></path>',
+  wa: '<path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 19z"></path><path d="M9.3 8.8c-.3 1 .3 2.5 1.8 4s3 2.1 4 1.8l.8-1.2-1.8-1-1 .7c-.7-.3-1.6-1.2-1.9-1.9l.7-1-1-1.8z"></path>',
+  bed: '<path d="M3 18V7M3 13h18v5M21 13v-1.5a3 3 0 0 0-3-3h-6v4.5"></path><circle cx="7.5" cy="10.5" r="1.8"></circle>',
   arrow: '<path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path>',
   pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path>',
   chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>',
   menu: '<path d="M3 12h18M3 6h18M3 18h18"></path>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path>',
@@ -201,7 +212,8 @@ const driveLabel = (m) => m == null ? "" : m < 60 ? `about ${m} min` : `about ${
 /* what the browser needs per tour: where it is, its drive anchors, ship days, and its pickups (key, extra per adult and child,
    the edge and exceptions, resorts only, by request), so a card can say what pickup from the guest's own hotel costs */
 const venueDriveData = X.venues.map((v) => ({ slug: v.slug, lat: v.lat, lng: v.lng, drive: v.drive || {}, sd: v.shipDay === false ? 0 : 1,
-  pk: (v.pickups || []).filter((p) => p.key !== "own").map((p) => ({ k: p.key, a: p.add || 0, ...(p.addChild != null ? { c: p.addChild } : {}), ...(p.except ? { x: p.except } : {}), ...(p.lngMax != null ? { lx: p.lngMax } : {}), ...(p.lngMin != null ? { ln: p.lngMin } : {}), ...(p.resortsOnly ? { r: 1 } : {}), ...(p.request ? { q: 1 } : {}) })) }));
+  pk: (v.pickups || []).filter((p) => p.key !== "own").map((p) => ({ k: p.key, a: p.add || 0, ...(p.addChild != null ? { c: p.addChild } : {}), ...(p.except ? { x: p.except } : {}), ...(p.lngMax != null ? { lx: p.lngMax } : {}), ...(p.lngMin != null ? { ln: p.lngMin } : {}), ...(p.resortsOnly ? { r: 1 } : {}), ...(p.request ? { q: 1 } : {}) })),
+  ...(v.panel === "pass" && v.resortPass === true ? { ride: 1 } : {}), ...(v.pickupIncluded ? { pi: v.pickupIncluded } : {}) }));
 
 /* ---------- ship days ----------
    Cruise guests get every tour checked against their port: the drive there and back, and whether a start time
@@ -276,7 +288,7 @@ const bookingWord = (v) => v.booking === "instant" ? "Book on the spot" : v.book
 const bookingTone = (v) => v.booking === "instant" ? "gold" : "white";
 
 /* ---------- chrome ---------- */
-function head({ title, description, pathname, image, jsonld = [], noindex = false, bodyClass = "", near = false, alternates = null }) {
+function head({ title, description, pathname, image, jsonld = [], noindex = false, bodyClass = "", near = false, alternates = null, word = false }) {
   const url = `${S.origin}${pathname}`;
   const og = `${S.origin}${image ? img(image) : `${ASSETS}/img/${H.meta.ogImage}`}`;
   const ld = jsonld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join("\n");
@@ -305,37 +317,35 @@ addEventListener('load',function(){setTimeout(function(){var s=document.createEl
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${og}">
-<meta name="theme-color" content="#0E0F0E">
+<meta name="theme-color" content="#0E3B43">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<style>@font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(/assets/fonts/archivo.woff2) format('woff2-variations')}</style>
-<link rel="stylesheet" href="/getaways/assets/getaways.css">
-<link rel="stylesheet" href="/assets/home.css">
-<link rel="stylesheet" href="${ASSETS}/experiences.css?v=${STAMP}">${near ? `\n<link rel="stylesheet" href="${ASSETS}/near.css?v=${NEAR_STAMP}">` : ""}
+<link rel="preload" href="/assets/fonts/dm-sans-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin>${word ? `\n<link rel="preload" href="/assets/fonts/unbounded-900.woff2" as="font" type="font/woff2" crossorigin>` : ""}
+<style>@layer legacy;@import url("/getaways/assets/getaways.css") layer(legacy);@import url("/assets/home.css") layer(legacy);@import url("${ASSETS}/experiences.css?v=${STAMP}") layer(legacy);${near ? `@import url("${ASSETS}/near.css?v=${NEAR_STAMP}") layer(legacy);` : ""}</style>
+<link rel="stylesheet" href="${ASSETS}/reef.css?v=${STAMP}">
 ${ld}
 ${ga}
 <script>window.GV_CONFIG=${JSON.stringify({ base: BASE, whatsapp: S.whatsapp, jmdRate: S.jmdRate })};</script>
 </head>
-<body${bodyClass ? ` class="${bodyClass}"` : ""}>`;
+<body class="${bodyClass ? `${bodyClass} ` : ""}reef">`;
 }
 
 function nav(pill = "") {
   const es = LANG === "es", wh = es ? waHomeEs : waHome;
   const links = (es ? NAV_ES : NAV).map(([l, h]) => `<a href="${h}"${h === (es ? "/jamaica/es/#do" : `${BASE}/`) ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("");
-  return `<header class="nav wrap" role="banner">
-  <div class="nav-l"><a class="wordmark hh" href="/" aria-label="${es ? "Golden Vacation, inicio" : "Golden Vacation, home"}">GOLDEN VACATION</a></div>
-  <nav class="nav-links" aria-label="${es ? "Principal" : "Main"}">${links}</nav>
-  <div class="nav-r">
+  return `<header class="nav rf-nav" role="banner">
+  <a class="wordmark rf-mark" href="${es ? "/jamaica/es/#do" : `${BASE}/`}">Golden Experiences</a>
+  <nav class="rf-links" aria-label="${es ? "Principal" : "Main"}">${links}</nav>
+  <div class="rf-nav-r">
     ${pill ? `${pill}\n    ` : ""}${currency()}
-    <a class="icon-btn icon-btn-black mob" href="${wh}" aria-label="${es ? "Escríbenos por WhatsApp" : "WhatsApp us"}" data-where="nav">${icon("chat", 20)}</a>
-    <button class="icon-btn menu-btn mob" type="button" aria-label="${es ? "Menú" : "Menu"}" aria-expanded="false" aria-controls="menu">${icon("menu", 24, 2.4)}</button>
-    ${btn("WhatsApp", wh, "black", "sm", "chat", ' data-where="nav"').replace('class="btn', 'class="desk btn')}
+    <a class="rf-wa" href="${wh}" data-where="nav">${icon("wa", 18, 2)}${es ? "WhatsApp" : "WhatsApp us"}</a>
+    <button class="rf-menu-btn" type="button" aria-label="${es ? "Menú" : "Menu"}" aria-expanded="false" aria-controls="menu">${icon("menu", 19, 2.2)}</button>
   </div>
 </header>
-<nav id="menu" class="menu mob" aria-label="${es ? "Menú" : "Menu"}">${links}${currency()}</nav>`;
+<nav id="menu" class="rf-menu" aria-label="${es ? "Menú" : "Menu"}" hidden>${links}${pill}<a class="rf-menu-wa" href="${wh}" data-where="menu">${icon("wa", 18, 2)}${es ? "Escríbenos por WhatsApp" : "WhatsApp us"}</a></nav>`;
 }
 
 function footer() {
@@ -418,7 +428,7 @@ const ISLAND = (() => {
     e.n += 1; e.feat = e.feat || featured(v);
     at.set(k, e);
   }
-  return { W, H: +H.toFixed(1), d, dots: [...at.values()] };
+  return { W, H: +H.toFixed(1), d, dots: [...at.values()], proj };
 })();
 
 const islandSvgHub = () => `<div class="hub-map" aria-hidden="true">
@@ -428,8 +438,13 @@ const islandSvgHub = () => `<div class="hub-map" aria-hidden="true">
   </svg>
 </div>`;
 
-/* the grid leads with the featured tours (hub.featured, in that order), then the rest in catalogue order */
-const gridOrder = () => [...X.venues.filter(featured).sort((a, b) => X.hub.featured.indexOf(a.slug) - X.hub.featured.indexOf(b.slug)), ...X.venues.filter((v) => !featured(v))];
+/* the grid leads with the hub's own first row (hub.lead, in that order: a mix of tours, areas and a day pass), then the other popular
+   tours (hub.featured, in that order), then the rest in catalogue order. "Popular" on a ticket still comes from hub.featured alone. */
+const gridOrder = () => {
+  const at = (list, v) => (list || []).indexOf(v.slug), led = (v) => at(X.hub.lead, v) >= 0;
+  const rest = X.venues.filter((v) => !led(v));
+  return [...X.venues.filter(led).sort((a, b) => at(X.hub.lead, a) - at(X.hub.lead, b)), ...rest.filter(featured).sort((a, b) => at(X.hub.featured, a) - at(X.hub.featured, b)), ...rest.filter((v) => !featured(v))];
+};
 /* A card a guest can compare at a glance: the name, one line of what it is, then a foot carrying the price
    and the single fact that decides it. The region moved into that foot, because "where" is one of the things
    being compared, and the other two facts moved to the tour's own page: five stacked levels of text in a
@@ -442,7 +457,7 @@ function venueCard(v) {
   const where = `${esc(AREAS[v.area])}`;
   const fact = v.facts && v.facts.length ? esc(noDash(v.facts[0])) : `${n} ${n === 1 ? "option" : "options"}`;
   return `<a class="vcard${featured(v) ? " feat" : ""}" href="${BASE}/${v.slug}" data-slug="${v.slug}" data-cats="${esc(v.categories.join(" "))}" data-area="${v.area}" data-doors="${esc(doors)}" data-booking="${v.booking}">
-    <span class="vcard-photo">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="tag tag-gold top-tag">Most booked</span>` : ""}<span class="tag tag-white drive-tag" hidden></span></span>
+    <span class="vcard-photo">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="tag tag-gold top-tag">Popular</span>` : ""}<span class="tag tag-white drive-tag" hidden></span></span>
     <span class="vcard-t">
       <span class="h hh">${esc(v.name)}</span>
       <small>${esc(v.card)}</small>
@@ -462,169 +477,266 @@ function venueCard(v) {
 const TA_MAP = JSON.parse(fs.readFileSync(path.join(ROOT, "data/tripadvisor-map.json"), "utf8"));
 const taKey = (v) => { const t = TA_MAP[v.slug]; return t && !t.skip ? String(t.locationId || v.slug) : ""; };
 const HUB_GROUPS = [
-  ["negril", "Negril", "JamWest's home park, its water park and the sunset catamaran.", "negril"],
-  ["ocho", "Ocho Rios", "Mystic Mountain and Poko Loko, minutes from the cruise pier.", "ocho"],
-  ["trelawny", "Falmouth and Trelawny", "The two Ocean resorts and JamWest's park at Braco.", "falmouth"],
+  ["negril", "Negril", "JamWest's home park, its water park and the sunset catamaran, plus passes at Royalton Negril and the two Couples resorts.", "negril"],
+  ["lucea", "Lucea and Green Island", "Day and evening passes at the two Princess resorts at Green Island, between Negril and Lucea.", "lucea"],
+  ["ocho", "Ocho Rios", "Mystic Mountain and Poko Loko, minutes from the cruise pier, plus passes at the two Couples resorts.", "ocho"],
+  ["trelawny", "Falmouth and Trelawny", "The two Ocean resorts, Royalton Blue Waters and JamWest's park at Braco.", "falmouth"],
   ["mobay", "Montego Bay and Rose Hall", "Day passes at the three Rose Hall resorts, fifteen minutes from Montego Bay.", "mobay"],
 ];
 const HUB_TABS = [["all", "All", "grid"], ["passes", "Day passes", "ticket"], ["tours", "Tours and adventure", "bolt"], ["water", "On the water", "wave"], ["night", "Evenings", "moon"], ["family", "Family days", "users"]];
 const BOOK_LINE = { instant: ["bolt", "Book now, confirmed straight away"], request: ["clock", "We confirm the date first"], enquiry: ["chat", "We reply first, then you book"] };
 const isDayOut = (v) => v.panel !== "flight";
+/* a day pass at an all-inclusive resort (resortPass in the data), as against a park's own pass. Hana, Dec 2026: these sell to locals,
+   cruise passengers and guests at villas, B&Bs and room-only hotels. A guest at an all-inclusive rarely buys one, and nobody adds a
+   second pass to a pass. So: no pass under "Often booked with this" on a pass page, and tours lead for guests at an all-inclusive. */
+const isResortPass = (v) => !!v && v.panel === "pass" && v.resortPass === true;
+/* a ticket's pickup tag, in a few words. A resort day pass has no pickup of its own but we send a car at a price, so its tag reads
+   "Pickup available" (Hana, 5 Dec 2026). pickupIncluded: the regions where pickup comes with the ticket though its page has no
+   pickup picker (the water park); pickupChip: that tour's own words for the tag before a hotel is known. */
+const PICK_WORDS = { yes: "Pickup included", add: "Pickup available", no: "No hotel pickup" };
+const rideOnAsk = (v) => isResortPass(v);
 function pickDefault(v) {
   const pk = (v.pickups || []).filter((p) => p.key !== "own");
-  if (!pk.length) return ["no", "No pickup, ask us for a ride"];
-  return [pk.some((p) => !p.add && !p.request) ? "yes" : "add", v.pickupShort || "Pickup on request"];
+  const kind = pk.length ? (pk.some((p) => !p.add && !p.request) ? "yes" : "add") : (v.pickupIncluded || []).length ? "yes" : rideOnAsk(v) ? "add" : "no";
+  return [kind, v.pickupChip || PICK_WORDS[kind]];
 }
+/* short names for an area: on the island's tags, and in "Montego Bay is about 1 h 25 away" */
+const HUB_SHORT = { negril: "Negril", lucea: "Lucea", ocho: "Ocho Rios", trelawny: "Falmouth", mobay: "Montego Bay" };
+/* A ticket: a tall photo with its leaf corner that carries where it is and the name, then two or three tags of what is there
+   (venue.chips), the pickup tag, the price and the button. Hana's pick of 5 Dec 2026 ("3 but add 1 the tag"). The place and the
+   name are real text laid over the photo by the stylesheet (.rf-card-t), so they still read in order and the name is the link.
+   The one-line description stays in the markup for the hub's wide tickets (30 min or less, on a laptop), the only place with
+   room for it. The pickup tag starts as the tour's own and turns into the guest's once a hotel is picked. */
 function hubCard(v, more = false) {
-  const fp = fromPrice(v), href = `${BASE}/${v.slug}`, [bi, bt] = BOOK_LINE[v.booking] || BOOK_LINE.request, [pk, pt] = pickDefault(v), ta = taKey(v);
+  const own = isResortPass(v) ? RESORT_HOTELS.find((h) => samePlace(h, v)) : null; // the resort this pass is at: its own guests aren't shown it
+  const fp = fromPrice(v), href = `${BASE}/${v.slug}`, [pk, pt] = pickDefault(v);
+  const grp = HUB_GROUPS.find(([k]) => k === v.area), where = grp ? grp[1] : (AREAS[v.area] || v.area);
   const price = fp ? `<span class="ecard-p"><small>${fp.same ? "Per person" : "From"}</small><b>${fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)}</b></span>` : `<span class="ecard-p"><b>On request</b></span>`;
-  return `<article class="ecard${more ? " eh-more" : ""}" data-slug="${v.slug}" data-cats="${esc(v.categories.join(" "))}" data-area="${v.area}" data-doors="${esc((v.doors || []).join(" "))}" data-booking="${v.booking}">
-      <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(small(v.photos[0].file), v.photos[0].alt)}${featured(v) ? `<span class="tag tag-gold ecard-top">Most booked</span>` : ""}<span class="tag drive-tag ecard-drive" hidden></span></a>
-      <h3 class="hh"><a href="${href}">${esc(v.name)}</a></h3>
-      <p class="ecard-b">${esc(noDash(v.card))}</p>
-      <ul class="ecard-sell">
-        ${ta ? `<li class="ecard-rate" data-ta="${ta}" hidden>${icon("star", 16, 2.2)}<span>${v.slug === "jamwest-catamaran" ? "JamWest on Tripadvisor" : "Tripadvisor"} <b></b> <small></small></span></li>` : ""}
-        <li class="ecard-pick ${pk}" data-def="${esc(pt)}" data-def-kind="${pk}"><span class="i-yes">${icon("check", 16, 2.6)}</span><span class="i-car">${icon("car", 16, 2.2)}</span><span class="t">${esc(pt)}</span></li>
-        <li class="ecard-book">${icon(bi, 16, 2.2)}<span>${bt}</span></li>
-      </ul>
-      <div class="ecard-foot">${price}<span class="ecard-f">${v.facts && v.facts.length ? esc(noDash(v.facts[0])) : ""}</span>${btn(v.booking === "instant" ? "Book now" : "See the options", href, "gold", "sm", "arrow")}</div>
+  return `<article class="ecard rf-card${more ? " eh-more" : ""}" data-slug="${v.slug}" data-cats="${esc(v.categories.join(" "))}" data-area="${v.area}" data-an="${esc(HUB_SHORT[v.area] || where)}" data-doors="${esc((v.doors || []).join(" "))}" data-booking="${v.booking}"${isResortPass(v) ? ` data-rp="1"${own ? ` data-at="${own.slug}"` : ""}` : ""}>
+      <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(cardPhoto(v).file, cardPhoto(v).alt)}${featured(v) ? `<span class="rf-card-top">Popular</span>` : ""}${isResortPass(v) ? PASS_TAG : ""}<span class="ecard-drive rf-card-drive" hidden></span></a>
+      <div class="rf-card-b">
+        <span class="ecard-drive rf-card-drive rf-card-drive2" hidden></span>
+        <div class="rf-card-t"><p class="rf-card-w">${icon("pin", 14, 2.2)}${esc(where)}${isResortPass(v) ? `<span class="sr">, a resort day pass</span>` : ""}</p><h3><a href="${href}">${esc(v.name)}</a></h3></div>
+        <p class="ecard-b">${esc(noDash(v.card))}</p>
+        <ul class="ecard-sell">${cardChips(v).map(chipHtml).join("")}<li class="ecard-pick ${pk}" data-def="${esc(pt)}" data-def-kind="${pk}"><span class="t">${esc(pt)}</span></li></ul>
+        <div class="ecard-foot">${price}<a class="rf-card-go" href="${href}">${v.booking === "instant" ? "Book now" : "See the options"}</a></div>
+      </div>
     </article>`;
 }
-/* the hub's map view: one pin per area with its lowest price, tap it and the tours there show in a sheet below */
-function mapView(days) {
-  const byArea = new Map();
-  for (const v of days) {
-    if (v.lat == null || v.lng == null) continue;
-    const e = byArea.get(v.area) || { area: v.area, vs: [] };
-    e.vs.push(v); byArea.set(v.area, e);
+
+/* ---------- the island in the hub's top panel ----------
+   One pin an area with how many days out are there, a tag with its lowest price that opens the area's page, and a line from each
+   tag to its pin. Two layouts are worked out here, one for phones (346 wide) and one for wider screens (470 wide), and the page
+   scales whichever applies to the room it has. A tag's width comes from the letter widths of DM Sans, measured once in a browser
+   (site-test/reef/measure_chars.py), so the builder needs no browser. Once a hotel is picked the script swaps each price for the
+   drive time and marks the guest's own area "You're here": where that label can sit without covering a pin is worked out here too. */
+const DM_PACK = {
+  500: { 0.17: "'", 0.2: ",", 0.21: ".", 0.24: "l", 0.25: "Iij", 0.26: " ", 0.33: "1", 0.35: "f", 0.38: "r", 0.41: "t", 0.47: "z", 0.51: "Js", 0.52: "x", 0.53: "Tek", 0.54: "7FLv", 0.55: "Zao≈-", 0.56: "c", 0.57: "Egy", 0.58: "2", 0.59: "3PShnu$", 0.6: "Y", 0.61: "5BKRbdpq", 0.62: "48X", 0.63: "69", 0.67: "U", 0.68: "AV", 0.69: "0DH", 0.7: "N", 0.72: "C", 0.75: "&", 0.76: "G", 0.78: "OQw", 0.85: "M", 0.91: "m", 0.98: "W" },
+  700: { 0.2: "'", 0.23: " ", 0.25: ",.", 0.27: "Iijl", 0.36: "1", 0.37: "f", 0.41: "r", 0.43: "t", 0.49: "z", 0.53: "s", 0.54: "7Je", 0.55: "≈", 0.56: "FLTov", 0.57: "ax", 0.58: "EZck-", 0.59: "2", 0.6: "3Sgy$", 0.61: "P", 0.62: "5hnu", 0.63: "68Rbdpq", 0.64: "9BY", 0.65: "4K", 0.67: "X", 0.69: "U", 0.7: "0", 0.71: "ADHV", 0.73: "N", 0.74: "C", 0.78: "GOQ&", 0.82: "w", 0.89: "M", 0.94: "m", 1.02: "W" },
+};
+const DM_W = Object.fromEntries(Object.entries(DM_PACK).map(([wt, by]) => [wt, Object.fromEntries(Object.entries(by).flatMap(([w, cs]) => [...cs].map((c) => [c, +w])))]));
+const textW = (s, wt, px) => [...String(s)].reduce((t, c) => t + (DM_W[wt][c] ?? 0.62), 0) * px;
+const ISLE_SPECS = {
+  p: { W: 346, H: 242, mapL: 2, mapW: 342, mapT: 89, topY: 28, botY: 197, f1: 12, f2: 11, padX: 7, tagH: 41, gap: 3, r: 11, hf: 12, hpx: 8, hh: 24 },
+  d: { W: 470, H: 258, mapL: 10, mapW: 440, mapT: 96.4, topY: 30, botY: 211, f1: 13.5, f2: 12.5, padX: 11, tagH: 46, gap: 8, r: 12, hf: 13, hpx: 10, hh: 27 },
+};
+function isleLayout(areas, Sp) {
+  const mapH = (Sp.mapW * ISLAND.H) / ISLAND.W;
+  const out = areas.map((a) => ({ key: a.key, row: a.pct[1] >= 0.2 ? "bot" : "top", px: Sp.mapL + Sp.mapW * a.pct[0], py: Sp.mapT + mapH * a.pct[1],
+    w: Math.ceil(Math.max(textW(a.short, 700, Sp.f1), textW(`From ${usd(a.from)}`, 500, Sp.f2), textW("about 1 h 25", 500, Sp.f2)) + 2 * Sp.padX + 1) }));
+  /* two pins that would sit on each other move apart, one up and one down */
+  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+    const A = out[i], B = out[j], dx = A.px - B.px, dy = A.py - B.py, need = 2 * Sp.r + 1;
+    if (Math.abs(dx) < need && Math.hypot(dx, dy) < need) { const push = (Math.sqrt(need * need - dx * dx) - Math.abs(dy)) / 2, s = dy <= 0 ? -1 : 1; A.py += s * push; B.py -= s * push; }
   }
-  const lon = (lng, lat) => { const ring = JM.ring, lons = ring.map((q) => q[0]), lats = ring.map((q) => q[1]); const minLon = Math.min(...lons), maxLat = Math.max(...lats), minLat = Math.min(...lats); const kx = Math.cos((((minLat + Math.max(...lats)) / 2) * Math.PI) / 180); const sc = ISLAND.W / ((Math.max(...lons) - minLon) * kx); return [((lng - minLon) * kx * sc) / ISLAND.W * 100, ((maxLat - lat) * sc) / ISLAND.H * 100]; };
-  const areas = [...byArea.values()].map((e) => {
-    const lat = e.vs.reduce((t, v) => t + v.lat, 0) / e.vs.length, lng = e.vs.reduce((t, v) => t + v.lng, 0) / e.vs.length;
-    const prices = e.vs.map((v) => fromPrice(v)).filter((f) => f && f.usd != null).map((f) => f.usd);
-    return { ...e, xy: lon(lng, lat), from: prices.length ? Math.min(...prices) : null };
-  }).sort((a, b) => a.xy[0] - b.xy[0]);
-  const pins = areas.map((a, i) => `<button type="button" class="mv-pin${i === 0 ? " on" : ""}" data-area="${a.area}" style="left:${a.xy[0].toFixed(2)}%;top:${a.xy[1].toFixed(2)}%" aria-pressed="${i === 0}"><b>${esc(String(AREAS[a.area]).replace(/\s*\(.*\)$/, ""))}</b><span>${a.from != null ? `from ${usd(a.from)}` : ""}${a.vs.length > 1 ? ` · ${a.vs.length}` : ""}</span></button>`).join("");
-  const sheets = areas.map((a, i) => `<div class="mv-list" data-area="${a.area}"${i === 0 ? "" : " hidden"}><div class="mv-h"><b>${esc(AREAS[a.area])}</b><small>${a.vs.length} ${a.vs.length === 1 ? "day out" : "days out"}</small></div><div class="mv-cards">${a.vs.map((v) => { const fp = fromPrice(v); return `<a class="mv-card" href="${venueHref(v.slug)}"><span class="mv-ph">${pic(small(v.photos[0].file), v.photos[0].alt)}</span><span class="mv-t"><b>${esc(v.name)}</b><small>${esc(noDash((v.facts || [])[0] || ""))}</small><span>${fp && fp.usd != null ? `from <b>${usd(fp.usd)}</b>` : fp && fp.jmd ? `from <b>${jmd(fp.jmd)}</b>` : ""}</span></span></a>`; }).join("")}</div></div>`).join("");
-  return `<div class="mv" id="mv" hidden role="dialog" aria-modal="true" aria-label="Tours on the map">
-  <div class="mv-top"><b class="hh">Tours on the map</b><button type="button" class="btn btn-black btn-sm" id="mv-close">List${icon("arrow", 16)}</button></div>
-  <div class="mv-map"><div class="mv-canvas"><svg viewBox="0 0 ${ISLAND.W} ${ISLAND.H}" aria-hidden="true"><path d="${ISLAND.d}"/></svg>${pins}</div></div>
-  <div class="mv-sheet">${sheets}</div>
-</div>
-<button type="button" class="mv-open" id="mv-open">${icon("pin", 16)}Map</button>`;
+  /* a row of tags: each wants to sit over its pin, none may overlap and all stay inside (least squares, neighbours pooled) */
+  const pack = (row) => {
+    const ts = out.filter((t) => t.row === row).sort((a, b) => a.px - b.px);
+    if (!ts.length) return;
+    let c = 0;
+    const offs = ts.map((t) => { const o = c; c += t.w + Sp.gap; return o; });
+    const blocks = ts.map((t, i) => ({ sum: t.px - t.w / 2 - offs[i], n: 1 }));
+    for (let i = 0; i < blocks.length - 1;) {
+      if (blocks[i].sum / blocks[i].n > blocks[i + 1].sum / blocks[i + 1].n) { blocks.splice(i, 2, { sum: blocks[i].sum + blocks[i + 1].sum, n: blocks[i].n + blocks[i + 1].n }); i = Math.max(0, i - 1); } else i++;
+    }
+    const us = blocks.flatMap((b) => Array(b.n).fill(b.sum / b.n)), maxU = Math.max(0, Sp.W - ts[ts.length - 1].w - offs[offs.length - 1]);
+    ts.forEach((t, i) => {
+      t.left = Math.min(Math.max(us[i], 0), maxU) + offs[i]; t.top = row === "top" ? Sp.topY : Sp.botY;
+      const lx = Math.min(Math.max(t.px, t.left + 10), t.left + t.w - 10);
+      t.line = row === "top" ? [lx, Sp.topY + Sp.tagH - 1, t.px, t.py] : [t.px, t.py, lx, Sp.botY + 1];
+    });
+  };
+  pack("top"); pack("bot");
+  /* "You're here": under the pin if nothing is in the way, otherwise beside it, wherever it covers least */
+  const hw = Math.ceil(textW("You're here", 700, Sp.hf) + 2 * Sp.hpx + 1);
+  const hit = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+  for (const t of out) {
+    const others = out.filter((o) => o.key !== t.key).flatMap((o) => [[o.px - Sp.r - 2, o.py - Sp.r - 2, 2 * Sp.r + 4, 2 * Sp.r + 4], [o.left, o.top, o.w, Sp.tagH]]);
+    const cands = [];
+    for (let dx = -hw + 14; dx <= -14; dx += 4) cands.push([t.px + dx, t.py + Sp.r + 6, 0]);
+    for (let dy = -Sp.hh - 2; dy <= 8; dy += 4) cands.push([t.px + Sp.r + 6, t.py + dy, 1], [t.px - Sp.r - 6 - hw, t.py + dy, 1]);
+    let best = null;
+    for (const [x, y, pref] of cands) {
+      const xx = Math.min(Math.max(x, 0), Sp.W - hw), yy = Math.min(Math.max(y, 0), Sp.H - Sp.hh), box = [xx, yy, hw, Sp.hh];
+      const score = others.reduce((s, o) => s + hit(box, o), 0) * 10 + (Math.abs(xx - x) + Math.abs(yy - y)) * 4 + pref * 3 + Math.abs(xx + hw / 2 - t.px) * 0.02;
+      if (!best || score < best[0]) best = [score, xx, yy];
+    }
+    t.here = [best[1], best[2]];
+  }
+  return out;
+}
+function hubIsland(days) {
+  const areas = HUB_GROUPS.map(([key, name, , region]) => {
+    const vs = days.filter((v) => v.area === key && v.lat != null && v.lng != null);
+    if (!vs.length) return null;
+    const p = ISLAND.proj(vs.reduce((t, v) => t + v.lng, 0) / vs.length, vs.reduce((t, v) => t + v.lat, 0) / vs.length);
+    const prices = vs.map((v) => fromPrice(v)).filter((f) => f && f.usd != null).map((f) => f.usd), ap = AREA_BY_REGION[region];
+    return { key, region, n: vs.length, short: HUB_SHORT[key] || name, from: prices.length ? Math.min(...prices) : null, pct: [p[0] / ISLAND.W, p[1] / ISLAND.H], href: ap ? `${BASE}/area/${ap.slug}` : `${BASE}/` };
+  }).filter((a) => a && a.from != null);
+  const P = isleLayout(areas, ISLE_SPECS.p), D = isleLayout(areas, ISLE_SPECS.d), f = (n) => +n.toFixed(1);
+  const xy = (a, b) => `--x1:${f(a[0])};--y1:${f(a[1])};--x2:${f(b[0])};--y2:${f(b[1])}`;
+  const lines = (L) => L.map((t) => `<line data-ha="${t.key}" x1="${f(t.line[0])}" y1="${f(t.line[1])}" x2="${f(t.line[2])}" y2="${f(t.line[3])}"/>`).join("");
+  const sp = ISLE_SPECS;
+  return `<div class="rf-isle" id="rf-isle">
+      <div class="rf-isle-in">
+        <p class="rf-isle-cap" data-def="Or tap where you're staying. Numbers are days out.">Or tap where you're staying. Numbers are days out.</p>
+        <svg class="rf-isle-land" viewBox="0 0 ${ISLAND.W} ${ISLAND.H}" preserveAspectRatio="none" aria-hidden="true" style="--x1:${sp.p.mapL};--y1:${sp.p.mapT};--w1:${sp.p.mapW};--x2:${sp.d.mapL};--y2:${sp.d.mapT};--w2:${sp.d.mapW};--k:${f((ISLAND.H / ISLAND.W) * 1000) / 1000}"><path d="${ISLAND.d}" vector-effect="non-scaling-stroke"/></svg>
+        <svg class="rf-isle-ln rf-isle-p" viewBox="0 0 ${sp.p.W} ${sp.p.H}" aria-hidden="true">${lines(P)}</svg>
+        <svg class="rf-isle-ln rf-isle-d" viewBox="0 0 ${sp.d.W} ${sp.d.H}" aria-hidden="true">${lines(D)}</svg>
+        ${areas.map((a, i) => `<span class="rf-pin" data-ha="${a.key}" aria-hidden="true" style="${xy([P[i].px, P[i].py], [D[i].px, D[i].py])}">${a.n}</span>`).join("")}
+        ${areas.map((a, i) => `<a class="rf-it" data-a="${a.key}" data-r="${a.region}" href="${a.href}" style="${xy([P[i].left, P[i].top], [D[i].left, D[i].top])}"><b>${esc(a.short)}</b><span class="rf-sr">, ${a.n} ${a.n === 1 ? "day out" : "days out"}, </span><span class="rf-it-p"><span class="usd-v">From ${usd(a.from)}</span><span class="jmd-v">${jmdOf(a.from)}</span></span><span class="rf-it-d"></span></a>`).join("")}
+        ${areas.map((a, i) => `<span class="rf-here" data-ha="${a.key}" hidden style="${xy(P[i].here, D[i].here)}">You're here</span>`).join("")}
+      </div>
+    </div>`;
 }
 
 function hubPage() {
   const hb = X.hub;
   const heroImg = "jamwest-zipline-rider.jpg";
-  const days = gridOrder().filter(isDayOut), lounges = X.venues.filter((v) => !isDayOut(v));
+  const all = gridOrder().filter(isDayOut), lounges = X.venues.filter((v) => !isDayOut(v));
   const vb = (s) => venueBySlug[s];
   const zip = (vb("jamwest") && vb("jamwest").products.find((p) => p.id === "zipline")) || null;
-  /* each photo links to its tour; the zipline one opens the JamWest page with the zipline picked (?option=, read by experiences.js) */
-  const fig = (file, alt, cap, extra, eager, href, label) => `<figure class="eh-fig${extra}">${pic(file, alt, `${eager ? ' loading="eager"' : ""} srcset="${img(small(file))} 800w, ${img(file)} 1280w" sizes="(min-width: 900px) 26vw, 46vw"`)}<figcaption>${cap}</figcaption>${href ? `<a class="eh-fig-a" href="${esc(href)}" aria-label="${esc(label)}"></a>` : ""}</figure>`;
-  const priceOf = (s) => { const f = vb(s) && fromPrice(vb(s)); return f && f.usd != null ? dual(f.usd) : ""; };
-  const mosaic = `<div class="eh-mosaic">
-      ${fig("jamwest-zipline-rider.jpg", "A rider on the JamWest zipline", `JamWest zipline · from ${zip ? dual(zip.visitor.usd) : priceOf("jamwest")}`, " eh-fig-tall", true, `${BASE}/jamwest${zip ? `?option=${zip.id}` : ""}`, "See the JamWest zipline")}
-      ${vb("poko-loko") ? fig(vb("poko-loko").photos[0].file, vb("poko-loko").photos[0].alt, `Poko Loko · ${priceOf("poko-loko")}`, "", false, `${BASE}/poko-loko`, "See Poko Loko") : ""}
-      ${vb("jamwest-catamaran") ? fig(vb("jamwest-catamaran").photos[0].file, vb("jamwest-catamaran").photos[0].alt, `Sunset catamaran · ${priceOf("jamwest-catamaran")}`, "", false, `${BASE}/jamwest-catamaran`, "See the sunset catamaran") : ""}
-    </div>`;
-  const shortcuts = [...HUB_GROUPS.map(([k, name]) => `<button type="button" data-jump="${k}">${icon("pin", 16)}${esc(name === "Falmouth and Trelawny" ? "Falmouth" : name === "Montego Bay and Rose Hall" ? "Montego Bay" : name)}</button>`),
-    `<button type="button" data-ports>${icon("ship", 16)}Off a cruise ship</button>`, `<button type="button" data-local aria-pressed="false">${icon("home", 16)}I live in Jamaica</button>`].join("");
-  const trust = [["star", "Published prices, in US$ and J$"], ["car", "Pickup shown for your hotel"], ["chat", "Booked by people in Jamaica"], ["check", S.iata && /IATA/.test(S.iata) ? S.iata.replace(/\s*·\s*/, ", ") : "IATA-accredited, 85500310"]].map(([i, t]) => `<li>${icon(i, 18, 2.2)}${esc(t)}</li>`).join("");
-  const tabs = HUB_TABS.map(([k, l, i], n) => `<button type="button" data-cat="${k}" aria-pressed="${n === 0}">${icon(i, 24, 2.2)}${esc(l)}</button>`).join("");
-  /* the groups: a group gets the port card when it has room for it and a cruise port in its area */
-  const groups = HUB_GROUPS.concat(days.filter((v) => !HUB_GROUPS.some(([k]) => k === v.area)).map((v) => [v.area, AREAS[v.area] || v.area, "", v.area]).filter((g, i, a) => a.findIndex((x) => x[0] === g[0]) === i)).map(([k, name, sub, region]) => {
-    const vs = days.filter((v) => v.area === k);
-    if (!vs.length) return "";
-    const area = AREA_BY_REGION[region], port = (X.ports || []).find((p) => p.region === region);
-    const portCard = vs.length === 2 && port ? `<a class="eh-port" href="${BASE}/near/${port.slug}"><span class="eh-port-i">${icon("ship", 26)}</span><span class="eh-port-t"><b class="hh">In port at ${esc(port.name.replace(/ cruise port$/, ""))} for the day?</b><span>Both fit a ship day. We plan to have you back at the pier by ${esc(SHIP.backBy)}, or an hour before your all-aboard.</span></span><span class="eh-port-a">Days out from the pier${icon("arrow", 16, 2.4)}</span></a>` : "";
-    return `<section class="eh-group" data-group="${k}" aria-labelledby="g-${k}">
-    <div class="eh-group-h"><h3 class="hh" id="g-${k}">${esc(name)}</h3>${sub ? `<span class="eh-group-s">${esc(sub)}</span>` : ""}${area ? `<a class="eh-group-a" href="${BASE}/area/${area.slug}">${esc(cap(area.name))}${icon("arrow", 16, 2.4)}</a>` : ""}${vs.length > 2 ? `<button type="button" class="eh-all" aria-expanded="false" data-n="${vs.length}">See all ${vs.length}</button>` : ""}</div>
-    <div class="eh-grid">${vs.map((v, i) => hubCard(v, i >= 2)).join("\n")}${portCard}</div>
-  </section>`;
-  }).join("\n");
-  const loungeCards = lounges.map((v) => { const fp = fromPrice(v); return `<a class="eh-lcard" href="${BASE}/${v.slug}">${pic(small(v.photos[0].file), v.photos[0].alt)}<span><b>${esc(v.name)}</b><small>${v.area === "kingston" ? "Kingston airport" : "Montego Bay airport"}${fp && fp.usd != null ? ` · from ${dual(fp.usd)}` : ""}</small></span>${icon("arrow", 18, 2.4)}</a>`; }).join("");
-  const why = [["Published prices", "The rate the tour publishes, in US$ or J$, with nothing added at the gate."], ["Pickup you can see", "Every card says whether pickup from your hotel is included, costs extra or isn't offered."], ["People in Jamaica", `Real people on WhatsApp. ${S.hours}`]].map(([t, p]) => `<div class="eh-why-i"><b>${esc(t)}</b><p>${esc(p)}</p></div>`).join("");
-  const faqs = hb.questions.map(([q, a]) => `<div class="faq-i"><b>${esc(q)}</b><p>${esc(a)}</p></div>`).join("");
+  const days = all, FIRST = 8; /* eight cards first, "Show all" opens the rest */
+  /* the small tour tickets under the headline on phones: the hero's own tour (JamWest) is left out, the rest of the tours follow */
+  const TIX_FIRST = ["jamwest-catamaran", "poko-loko", "mystic-mountain"], TIX_NAME = { "jamwest-catamaran": "Sunset catamaran" };
+  const tixVs = [...TIX_FIRST.map(vb).filter(Boolean), ...all.filter((v) => !isResortPass(v) && v.slug !== "jamwest" && !TIX_FIRST.includes(v.slug))];
+  const tix = tixVs.map((v, i) => {
+    const fp = fromPrice(v), ph = v.slug === "jamwest-catamaran" ? v.photos.find((p) => /sunset/i.test(p.alt)) || v.photos[0] : v.photos[0];
+    const price = fp && fp.usd != null ? (fp.same ? `${dual(fp.usd)} per person` : `From ${dual(fp.usd)}`) : fp ? `From ${jmd(fp.jmd)}` : "";
+    return `<a class="rf-tk${i % 2 ? " alt" : ""}" href="${BASE}/${v.slug}" data-slug="${v.slug}"><span class="rf-tk-ph">${pic(small(ph.file), ph.alt, i < 3 ? ' loading="eager"' : "")}<span class="rf-tk-d" hidden></span></span><b>${esc(TIX_NAME[v.slug] || v.short || v.name)}</b><span class="rf-tk-p">${price}</span></a>`;
+  }).join("");
+  const ticks = [["Prices, in US$ and J$"], ["Pickup shown for your hotel"], ["Booked by people in Jamaica"], [S.iata && /IATA/.test(S.iata) ? S.iata.replace(/\s*·\s*/, ", ").replace("IATA-accredited", "IATA accredited") : "IATA accredited, 85500310"]].map(([t]) => `<li>${icon("check", 16, 2.6)}<span>${esc(t)}</span></li>`).join("");
+  const tabs = HUB_TABS.map(([k, l], n) => `<button type="button" data-cat="${k}" aria-pressed="${n === 0}">${esc(l)}</button>`).join("");
+  const loungeCards = lounges.map((v) => { const fp = fromPrice(v); return `<a class="rf-lg" href="${BASE}/${v.slug}">${pic(small(v.photos[0].file), v.photos[0].alt)}<span><b>${esc(v.name)}</b><small>${v.area === "kingston" ? "Kingston airport" : "Montego Bay airport"}</small>${fp && fp.usd != null ? `<i>From ${dual(fp.usd)}</i>` : ""}</span></a>`; }).join("");
+  const faqs = hb.questions.map(([q, a]) => `<div class="rf-qa"><h3>${esc(q)}</h3><p>${esc(a)}</p></div>`).join("");
+  const lead = "Ziplines, ATV trails, resort day passes, Jamaica's floating bar and so much more";
   const jsonld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Golden Vacation & Travel", item: S.origin }, { "@type": "ListItem", position: 2, name: "Golden Experiences", item: `${S.origin}${BASE}/` }] },
     { "@context": "https://schema.org", "@type": "ItemList", name: "Golden Experiences in Jamaica", itemListElement: gridOrder().map((v, i) => ({ "@type": "ListItem", position: i + 1, name: v.name, url: `${S.origin}${BASE}/${v.slug}` })) },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: hb.questions.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ];
-  return `${head({ title: "Golden Experiences | Jamaica tours, day passes and airport lounges", description: "Day passes at Ocean and the Rose Hall resorts, JamWest and Mystic Mountain tours, the Negril catamaran, Poko Loko and airport lounges. Prices in US$ and J$.", pathname: `${BASE}/`, image: heroImg, jsonld, bodyClass: "exp exp-hub", near: true })}
+  return `${head({ title: "Golden Experiences | Jamaica tours, day passes and airport lounges", description: "Day passes at Ocean and the Rose Hall resorts, JamWest and Mystic Mountain tours, the Negril catamaran, Poko Loko and airport lounges. Prices in US$ and J$.", pathname: `${BASE}/`, image: heroImg, jsonld, bodyClass: "exp exp-hub", near: true, word: true })}
+<div class="rf-page">
 ${nav()}
-<main>
-<section class="eh-hero" aria-labelledby="eh-h1">
-  <div class="wrap eh-hero-in">
-    <div class="eh-hero-t">
-      ${kicker("Golden Experiences · Jamaica")}
-      <h1 class="hh" id="eh-h1">See the island, not just the resort.</h1>
-      <p class="eh-sub"><span class="eh-sub-1">Ziplines, ATV trails, resort day passes and Jamaica's floating bar. </span>Tell us where you're staying and we'll show you what's closest, what it costs and whether pickup is included.</p>
-      <div class="eh-q">
-        <label class="eh-q-l" for="hotel-in">Where are you staying?</label>
-        <div class="eh-q-row">
-          <span class="eh-q-in">${icon("pin", 20)}<input type="search" id="hotel-in" placeholder="Type your hotel or cruise port" autocomplete="off" aria-autocomplete="list" aria-controls="hotel-list"><button type="button" id="hotel-clear" class="eh-q-x" aria-label="Clear hotel" hidden>${icon("x", 16, 2.6)}</button><button type="button" class="eh-q-go" data-go aria-label="Show my days out">${icon("arrow", 20, 2.6)}</button></span>
-          <button type="button" class="btn btn-gold eh-q-btn" data-go>Show my days out${icon("arrow", 18)}</button>
-          <ul class="hotel-list" id="hotel-list" role="listbox" hidden></ul>
-        </div>
-        <div class="eh-short" role="group" aria-label="Or start with">${shortcuts}</div>
+<main class="rf-hub">
+<section class="rf-top rf-htop" aria-labelledby="eh-h1">
+  <div class="rf-w rf-hin">
+    <div class="rf-hw">
+      <span class="rf-cable" aria-hidden="true"></span>
+      <span class="rf-ring rf-hring" aria-hidden="true"></span>
+      <h1 class="rf-word rf-hword" id="eh-h1">See <br class="rf-br1">the<br>island</h1>
+      <div class="rf-zm">
+        <img class="rf-rider" src="${IMG}/reef-rider.webp" alt="A guest laughing on the JamWest zipline" width="407" height="646" loading="eager" decoding="async">
+        <a class="rf-ztag" href="${BASE}/jamwest${zip ? `?option=${zip.id}` : ""}"><span class="rf-zline" aria-hidden="true"></span><span class="rf-zbox"><b>JamWest zipline</b><span class="rf-zp">From ${zip ? dual(zip.visitor.usd) : dual(fromPrice(vb("jamwest")).usd)}</span></span></a>
       </div>
     </div>
-    ${mosaic}
-    <ul class="eh-trust">${trust}</ul>
+    <div class="rf-tix" id="rf-tix">${tix}</div>
+    <div class="rf-h2c">
+      <div class="rf-hl">
+        <p class="rf-hlead" id="rf-hlead" data-def="${esc(lead)}">${esc(lead)}</p>
+        <div class="eh-q rf-box">
+          <label class="rf-box-f" for="hotel-in">${icon("pin", 20, 2)}<span class="rf-box-t"><span class="rf-box-l">Where are you staying?</span><input type="search" id="hotel-in" placeholder="Type your hotel, area or cruise port" autocomplete="off" aria-autocomplete="list" aria-controls="hotel-list"></span></label>
+          <button type="button" id="hotel-clear" class="rf-box-x" aria-label="Clear hotel" hidden>${icon("x", 16, 2.6)}</button>
+          <button type="button" class="rf-box-go" data-go>Show me where to go</button>
+          <button type="button" class="rf-box-ch" id="hotel-change">Change hotel</button>
+          <ul class="hotel-list" id="hotel-list" role="listbox" hidden></ul>
+        </div>
+        <div class="rf-chips" role="group" aria-label="Or start with"><button type="button" class="rf-chip" data-ports>${icon("ship", 16, 2)}Off a cruise ship</button><button type="button" class="rf-chip" data-local aria-pressed="false">${icon("home", 16, 2)}I live in Jamaica</button></div>
+      </div>
+      ${hubIsland(all)}
+    </div>
   </div>
+  <div class="rf-w rf-ticks-w"><ul class="rf-ticks">${ticks}</ul></div>
 </section>
 
-<section class="eh-cat wrap" id="all" aria-labelledby="eh-cat-h">
-  <div class="eh-cat-head">${kicker(`Jamaica · ${days.length} days out`)}<h2 class="hh" id="eh-cat-h">Choose your style.</h2></div>
-  <div class="eh-tabs" role="group" aria-label="What kind of day">${tabs}</div>
-  <div class="eh-mode" id="hotel-note" hidden><span class="eh-mode-t"></span><button type="button" class="eh-mode-x" id="hotel-change">Change hotel</button></div>
+<section class="rf-w rf-cat" id="all" aria-labelledby="eh-cat-h">
+  <div class="rf-cat-head">
+    <div class="rf-cat-t">
+      <p class="rf-kick"><span class="rf-kick-def">${all.length} days out across Jamaica</span><span class="rf-kick-near" id="hotel-note" hidden><span class="eh-mode-t"></span></span></p>
+      <h2 class="rf-h2 rf-cat-h" id="eh-cat-h" data-def="Choose your style." data-near="Nearest first.">Choose your style.</h2>
+    </div>
+    <div class="eh-tabs rf-tabs" role="group" aria-label="What kind of day">${tabs}</div>
+  </div>
   <div id="eh-groups">
-  ${groups}
+    <section class="eh-group" data-group="all" aria-label="Every day out">
+      <div class="eh-grid rf-grid">${days.map((v, i) => hubCard(v, i >= FIRST)).join("\n")}</div>
+      ${days.length > FIRST ? `<div class="rf-all"><button type="button" class="eh-all rf-all-b" aria-expanded="false" data-n="${days.length}" data-label="Show all ${days.length} days out">Show all ${days.length} days out</button></div>` : ""}
+    </section>
   </div>
-  ${mapView(days)}
   <div id="eh-near" hidden>
-    <section class="eh-band" data-band="30"><div class="eh-group-h"><h3 class="hh">30 min or less</h3><span class="eh-group-s">Easy for a morning or an afternoon.</span></div><div class="eh-grid eh-grid-2"></div></section>
-    <section class="eh-band" data-band="60"><div class="eh-group-h"><h3 class="hh">Within the hour</h3><span class="eh-group-s">A short drive, then the whole day or evening there.</span></div><div class="eh-grid"></div></section>
-    <section class="eh-band" data-band="far"><details class="eh-far"><summary><span class="eh-far-t"></span><span class="eh-far-s">Show${icon("chev", 18, 2.6)}</span></summary><div class="eh-grid"></div></details></section>
-    <a class="eh-near-link" id="eh-near-link" href="${BASE}/"><span class="eh-near-i">${icon("pin", 22)}</span><span class="eh-near-t"><b></b><small>The map, airport pickup prices and the resorts next door</small></span>${icon("arrow", 20, 2.4)}</a>
+    <section class="eh-band" data-band="30"><div class="rf-band-h"><h3 class="rf-h3">30 min or less</h3><span>Easy for a morning or an afternoon.</span></div><div class="eh-grid rf-grid"></div></section>
+    <section class="eh-band" data-band="60"><div class="rf-band-h"><h3 class="rf-h3">Within the hour</h3><span>A short drive, then the whole day or evening there.</span></div><div class="eh-grid rf-grid"></div></section>
+    <section class="eh-band" data-band="far"><details class="eh-far rf-far"><summary><span class="rf-far-t"><b class="eh-far-t"></b><small class="eh-far-x"></small></span><span class="eh-far-s rf-far-b"><span class="eh-far-st rf-far-show">Show them</span><span class="rf-far-hide">Show fewer</span></span></summary><div class="eh-grid rf-grid"></div></details></section>
+    <section class="eh-band" data-band="pass"><details class="eh-far rf-far"><summary><span class="rf-far-t"><b class="eh-far-t"></b><small>You're staying all-inclusive, so these come last.</small></span><span class="eh-far-s rf-far-b"><span class="rf-far-show">Show them</span><span class="rf-far-hide">Show fewer</span></span></summary><div class="eh-grid rf-grid"></div></details></section>
+    <div class="rf-near-foot"><a class="rf-near-link" id="eh-near-link" href="${BASE}/"><b></b></a><p>Drive times are rounded and say about. Traffic and the road decide the rest.</p></div>
   </div>
-  <div class="empty" id="vempty" hidden>
+  <div class="rf-empty" id="vempty" hidden>
     <b>Nothing here fits that yet.</b>
     <p>We book more of this island than what's listed. Clear the filters, or tell us what you're after and we'll price it.</p>
-    <div class="btns"><button class="btn btn-outline btn-sm" type="button" id="clear-filters">Clear filters</button>${btn("Ask on WhatsApp", waHome, "black", "sm", "chat")}</div>
+    <div class="rf-empty-b"><button class="rf-btn-line" type="button" id="clear-filters">Clear filters</button><a class="rf-btn-lime" href="${waHome}">${icon("wa", 18, 2)}Ask on WhatsApp</a></div>
   </div>
+  <ul class="rf-ticks rf-ticks-2">${ticks}</ul>
 </section>
 
-${loungeCards ? `<section class="eh-lounge" aria-labelledby="eh-lounge-h"><div class="wrap eh-lounge-in"><div class="eh-lounge-t"><h2 class="hh" id="eh-lounge-h">Flying home?</h2><p>Fast track through the airport and a lounge before your flight.</p></div><div class="eh-lounge-c">${loungeCards}</div></div></section>` : ""}
+${loungeCards ? `<section class="rf-w rf-fly" aria-labelledby="eh-lounge-h"><div class="rf-fly-in"><div class="rf-fly-t"><h2 id="eh-lounge-h">Flying home?</h2><p>Fast track through the airport and a lounge before your flight.</p></div><div class="rf-fly-c">${loungeCards}</div></div></section>` : ""}
 
 ${hubDirectory()}
 
-<section class="eh-why wrap" aria-label="Why book with us">${why}</section>
-
-<section class="faqs wrap" id="questions">
-  <div class="faq-grid">
-    <div class="faq-side">${kicker("Questions")}<h2 class="hh">Before you book</h2><p class="sec-sub">Straight answers. If yours isn't here, ask on WhatsApp.</p>${btn("Ask on WhatsApp", waHome, "black", "", "chat")}</div>
-    <div class="faq">${faqs}</div>
-  </div>
+<section class="rf-w rf-qs" id="questions" aria-labelledby="rf-qs-h">
+  <div class="rf-qs-side"><h2 class="rf-h2" id="rf-qs-h">Before you book</h2><p class="rf-sub">Straight answers. If yours isn't here, ask on WhatsApp.</p></div>
+  <div class="rf-qs-list">${faqs}</div>
 </section>
 
-<section class="wrap pt-door" style="display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding-top:4px;padding-bottom:56px">
-  <div style="display:flex;flex-direction:column;gap:8px;max-width:620px">${kicker("For tour operators")}<h2 class="hh" style="font-size:clamp(24px,3vw,32px)">Run tours or excursions in Jamaica?</h2><p class="sec-sub">Get them in front of visitors, cruise passengers and locals, sold at your published prices.</p></div>
-  ${btn("List your tours", `${BASE}/partners`, "outline", "", "arrow")}
-</section>
+<section class="rf-w rf-ops"><p><b>Run tours or excursions in Jamaica?</b> Get them in front of visitors, cruise passengers and locals, sold at your published prices.</p><a href="${BASE}/partners">List your tours${icon("arrow", 16, 2.4)}</a></section>
 
-<section class="eh-cta">
-  <div class="wrap eh-cta-in">
-    <div>${kicker("Not sure which one")}<h2 class="hh">Tell us the date, the group and the budget.</h2><p>We'll say which one is worth it and which one isn't. ${esc(S.hours)}</p></div>
-    <div class="eh-cta-btns">${btn("WhatsApp us", waHome, "white", "lg", "chat")}<a class="cta-call" href="tel:+1${S.phone.replace(/\D/g, "")}">Or call ${esc(S.phone)}</a></div>
-  </div>
-</section>
+<section class="rf-w rf-ask"><div><b>Not sure which day out fits?</b><p>One of our travel professionals replies on WhatsApp within working hours.</p></div><a class="rf-btn-lime" href="${waHome}" data-where="hub-ask">${icon("wa", 18, 2)}Ask on WhatsApp</a></section>
 </main>
 ${footer()}
+</div>
 ${scripts({ page: "hub", whatsapp: S.whatsapp, hotels: HOTELS.map((h) => [h.name, h.slug, h.region, h.lat, h.lng, h.port ? 1 : 0, h.small ? 0 : 1]), venues: venueDriveData, regions: X.regions, base: BASE, shipDay: SHIP_CFG, areaPages: Object.fromEntries(AREA_PAGES.map((a) => [a.region, a.slug])) })}
 </body></html>`;
 }
+
+/* ---------- the new look ("Reef", Dec 2026): pieces every page shares ----------
+   One big word opens each tour and day pass page, in water letters, the same size on every page. So a word is five letters or
+   fewer, and its width (in em, Unbounded 900 at -0.03em, measured in a browser) is listed here: the page sizes the word from it.
+   Every resort day pass says "Chill". */
+const WORD_EM = { Ride: 2.696, Chill: 2.651, Roar: 2.974, Play: 2.737, Sail: 2.297, Slide: 3.012, Float: 3.288, Glide: 3.124, Fly: 1.869, Rush: 3.144, Bask: 3.199, Relax: 3.416,
+  Raft: 2.837, Drift: 2.98, Tube: 3.1, Dive: 2.688, Rev: 2.271, Trek: 2.827, Zip: 1.924, Sube: 3.136, Ruge: 3.131, Zarpa: 3.782, Flota: 3.265, Baja: 2.836 };
+function wordOf(v) {
+  const w = v.word || (isResortPass(v) ? "Chill" : "");
+  if (!w) throw new Error(`${v.slug}: give it a "word" (five letters or fewer) in data/experiences.json`);
+  if (w.length > 5) throw new Error(`${v.slug}: the word "${w}" is longer than five letters`);
+  if (!WORD_EM[w]) throw new Error(`${v.slug}: measure the word "${w}" and add it to WORD_EM (site-test/reef/measure_words.py)`);
+  /* A word fills the line, so a short one comes out taller than the rest. "wordSize" (0.5 to 1) sets it that much smaller:
+     the page is told the word is wider than it is, and sizes it down to fit. Rev at 0.855 stands as tall as Chill. */
+  const size = v.wordSize == null ? 1 : Number(v.wordSize);
+  if (!(size >= 0.5 && size <= 1)) throw new Error(`${v.slug}: wordSize must be between 0.5 and 1`);
+  return [w, +(WORD_EM[w] / size).toFixed(3)];
+}
+/* which small icon goes with a quick fact, read from its words */
+const factIcon = (t) => /pickup|\bride\b/i.test(t) ? "car" : /refund/i.test(t) ? "shield" : /child|kid|famil|adults only|18 years/i.test(t) ? "kids" : /closed|open daily|every day|fridays|mondays|sundays/i.test(t) ? "calendar"
+  : /flight|gate|fast track/i.test(t) ? "plane" : /night|until 2am/i.test(t) ? "moon" : /hour|session|\d(am|pm)|\bmin\b/i.test(t) ? "clock" : /day|evening/i.test(t) ? "sun" : "check";
 
 /* ---------- venue page ---------- */
 function optionRow(v, p, i, only = false) {
@@ -634,17 +746,60 @@ function optionRow(v, p, i, only = false) {
   const notes = (p.notes || []).map((n) => `<li>${esc(noDash(n))}</li>`).join("");
   const choose = p.choose ? `<div class="op-choose" data-pick="${p.choose.pick}">${p.choose.fixed ? `<span class="fixed">${esc(p.choose.fixed)}<small>${L("always in")}</small></span>` : ""}<span class="op-choose-l">${esc(p.choose.label)}${p.choose.pick > 1 ? ` (${p.choose.pick})` : ""}</span><span class="op-choose-c">${p.choose.from.map((c) => `<button type="button" class="chip" data-choice="${esc(c)}">${esc((p.choose.labels && p.choose.labels[c]) || c)}</button>`).join("")}</span></div>` : "";
   const times = p.times && p.times.length ? `<span class="op-times">${icon("clock", 14)}${esc(p.times.map(showTime).join(" · "))}</span>` : "";
+  /* the price on the card's right, who it is for under it, and the other rate (a child, a resident) beside the hours */
+  const child = p.visitor && (p.usdChild || p.visitor.usdChild), pp = p.perParty ? L(" for two") : "";
+  let main = L("Price on request"), per = "", alt = "";
+  if (p.visitor && p.resident) { main = dual(p.visitor.usd); per = L("visitor"); alt = `${jmd(p.resident.jmd)} ${L("resident")}`; }
+  else if (p.visitor) { main = dual(p.visitor.usd); per = `${child ? L("per adult") : L("per person")}${pp}`; alt = child ? `${usd(p.visitor.usdChild)} ${L("per child")}` : ""; }
+  else if (p.resident) { main = jmd(p.resident.jmd); per = p.resident.jmdChild ? L("per adult") : L("per person"); alt = p.resident.jmdChild ? `${jmd(p.resident.jmdChild)} ${L("per child")}` : ""; }
+  const hoursIcon = /evening|night|pm to \d+(:\d+)?\s?am/i.test(`${p.name} ${p.hours}`) ? "moon" : v.panel === "pass" ? "sun" : "clock";
   return `<label class="op${only ? " op-only" : ""}"${attrs}>
     <input type="radio" name="product" value="${p.id}"${i === 0 ? " checked" : ""}${only ? ' tabindex="-1"' : ""}>
     <span class="op-body">
       <span class="op-head"><span class="op-name">${esc(p.name)}</span>${badge}</span>
-      <span class="op-hours">${esc(noDash(p.hours))}</span>
+      <span class="op-prices"><b>${main}</b>${per ? `<small>${per}</small>` : ""}</span>
       <span class="op-desc">${esc(noDash(p.desc))}</span>
+      <span class="op-meta"><span class="op-hours">${p.hours ? `${icon(hoursIcon, 16, 2)}${esc(noDash(p.hours))}` : ""}</span>${alt ? `<span class="op-alt">${alt}</span>` : ""}</span>
       ${times}
-      <span class="op-prices">${priceLine(p)}</span>
       <span class="op-more">${choose}${notes ? `<ul class="op-notes">${notes}</ul>` : ""}</span>
     </span>
   </label>`;
+}
+
+/* an add-on (v.addOn: { product, label, time, with: [option ids] }): one more activity on the same booking and the same payment,
+   priced per person on top of whichever option it goes with. Its price is the named option's own price (visitor, child, resident),
+   so there is one place to change it. The booking box (experiences.js) and the card checkout (_exp-shared.mjs) both add it up
+   themselves: keep the two in step. It never takes an early booking saving, the same as a pickup charge. */
+const addOnOf = (v) => {
+  const a = v.addOn; if (!a) return null;
+  const find = (id) => v.products.find((x) => x.id === id);
+  const p = find(a.product);
+  if (!p) throw new Error(`${v.slug}: the add-on names "${a.product}", which is not one of its options`);
+  if (!live(p)) return null; // an add-on whose own option has ended goes with it
+  if (!p.visitor || p.perParty || p.request || p.choose) throw new Error(`${v.slug}: the add-on "${a.product}" must be a plain option with a visitor price`);
+  if (v.rates && !p.resident) throw new Error(`${v.slug}: the add-on "${a.product}" needs a resident price too`);
+  const fits = (a.with || []).filter((id) => { const q = find(id); if (!q || id === a.product || q.perParty) throw new Error(`${v.slug}: the add-on can't go with "${id}"`); return live(q); });
+  if (p.visitor.usdChild == null && fits.some((id) => find(id).visitor && find(id).visitor.usdChild != null)) throw new Error(`${v.slug}: the add-on "${a.product}" needs a child price, because options it goes with have one`);
+  return fits.length ? { product: a.product, label: a.label || p.name, time: a.time || "", with: fits } : null;
+};
+
+/* early booking: a tour whose price drops the further ahead it is booked (v.early.tiers, each { days, off }, nearest step first).
+   The booking box (experiences.js) and the card checkout (_exp-shared.mjs) both count the days themselves, so the page only explains it. */
+const earlyTiers = (v) => {
+  const t = v.early && v.early.tiers;
+  if (!t || !t.length) return null;
+  t.forEach((x, i) => { if (!(Number.isInteger(x.days) && x.days > 0 && Number.isInteger(x.off) && x.off > 0 && x.off < 100) || (i && (x.days <= t[i - 1].days || x.off <= t[i - 1].off))) throw new Error(`${v.slug}: early booking steps must rise, in days and in the saving`); });
+  return t;
+};
+function earlyBlock(v) {
+  const t = earlyTiers(v);
+  if (!t) return "";
+  return `
+      <div class="early" id="early">
+        <b class="early-h">${icon("clock", 16, 2.4)}Book ahead and save</b>
+        <ul class="early-g">${t.map((x, i) => `<li><b>${x.off}% off</b><small>${x.days} days ${i ? "or more" : "or more ahead"}</small></li>`).join("")}</ul>
+        <p class="early-n">Counted from the day you book to the day of your tour. The saving comes off as soon as you pick a date.</p>
+      </div>`;
 }
 
 function listBlock(title, items, iconName, cls) {
@@ -680,8 +835,16 @@ function panel(v) {
       <p class="pf-hint" id="child-note" hidden></p>
       <p class="pf-hint" id="guests-note" hidden>${L("Up to 16 guests here. More than 16?")} <a href="mailto:${esc(S.email)}?subject=${encodeURIComponent(`${L("Group booking:")} ${v.name}`)}">${L("Email us")}</a> ${L("and we'll price it.")}</p>
     </div>`;
+  /* an add-on: one white row under the guest counters with an Add button. The script shows it only on the options it goes with,
+     fills in the price for the rate and the party, and flips the button to Added. The button's name for a screen reader is its own
+     word plus the add-on's name ("Add Push kart"). */
+  const AO = addOnOf(v);
+  const addOnRow = AO ? `<div class="pf rf-addon" id="pf-addon" hidden><div class="rf-add"><span class="rf-add-t"><b id="addon-name">${esc(AO.label)}</b><small id="addon-unit"></small></span><button type="button" class="chip rf-add-b" id="addon-btn" aria-pressed="false" aria-labelledby="addon-btn-t addon-name">${icon("check", 14, 3)}<span id="addon-btn-t">${L("Add")}</span></button></div></div>` : "";
   /* tours without a bookable pickup say so where the pickup picker would sit, so nobody goes looking for it */
   const noPickup = isTour && !v.pickups ? `<p class="pf-hint" id="no-pickup-note">${v.pickupPriced ? Lf("Hotel pickup from {where} is priced by hotel. Ask us on WhatsApp and we add it to your booking.", { where: esc(v.pickupPriced.where) }) : L("No hotel pickup on this one. Ask us on WhatsApp if you need a ride.")}</p>` : "";
+  /* a resort day pass has no pickup of its own, but we send a car at a price: the guest types where from and the price comes with
+     our reply. It rides on the request as its pickup line. */
+  const ride = rideOnAsk(v) ? `<div class="pf" id="pf-ride-wrap"><label class="pf-f"><span class="pf-l">${L("Need a ride?")}</span><span class="pf-in">${icon("car", 18)}<input type="text" id="pf-ride" maxlength="120" placeholder="${L("Hotel or address to pick you up from")}" autocomplete="off"></span></label><p class="pf-hint">${L("Optional. Pickup is priced by where you are staying, and the price comes with our reply.")}</p></div>` : "";
   /* pickup: the guest picks their hotel from the resort list (the area, and any transfer charge, follow from it);
      "somewhere else" opens a free-text line plus the area list; "my own way" skips pickup */
   const pickup = v.pickups ? `<div class="pf" id="pf-pickup-wrap">
@@ -695,25 +858,36 @@ function panel(v) {
      (picked on the hub, or arrived from a port page). Tours with a pickup picker take the port through that picker instead. */
   const cruisePick = isFlight || portPickups ? "" : `<div class="pf" id="pf-cruise-wrap" hidden><span class="pf-l">${L("Off a cruise ship?")}</span><div class="chip-row port-chips" id="pf-ports">${(X.ports || []).map((pt) => `<button type="button" class="chip chip-sm" data-port="${pt.slug}" aria-pressed="false">${esc(L(pt.name.replace(" cruise port", " port")))}</button>`).join("")}</div><p class="pf-hint">${L("Tell us your port and we only show what gets you back to the pier in time.")}</p></div>`;
   const aboard = v.panel === "flight" ? "" : `${cruisePick}<div class="pf" id="pf-aboard-wrap" hidden><span class="pf-l">${L("All-aboard time")}</span><div class="chip-row aboard-chips" id="pf-aboard">${[["", "Not sure"], ["960", "4:00pm"], ["1020", "5:00pm"], ["1080", "6:00pm"], ["1140", "7:00pm or later"]].map(([m, l]) => `<button type="button" class="chip chip-sm" data-aboard="${m}" aria-pressed="${m === "" ? "true" : "false"}">${L(l)}</button>`).join("")}</div><p class="pf-hint" id="ship-note"></p><button type="button" class="link-btn" id="ship-clear">${L("Not off a ship today? Clear this")}</button></div>`;
-  const contact = `<div class="pf pf-contact" id="pf-contact"${instant ? "" : " hidden"}><span class="pf-l">${L("Who's booking")}</span>
+  /* who's booking: asked on every path. A paid booking needs it for the confirmation, and a request goes to the team by email
+     with the guest's own copy, so it needs it too. The note box only shows on a request (the client decides). */
+  const contact = `<div class="pf pf-contact" id="pf-contact"><span class="pf-l">${L("Who's booking")}</span>
       <div class="pf two"><label class="pf-f"><span class="pf-in"><input type="text" id="pf-first" placeholder="${L("First name")}" autocomplete="given-name"></span></label><label class="pf-f"><span class="pf-in"><input type="text" id="pf-last" placeholder="${L("Last name")}" autocomplete="family-name"></span></label></div>
       <label class="pf-f"><span class="pf-in"><input type="email" id="pf-email" placeholder="${L("Email for the confirmation")}" autocomplete="email"></span></label>
       <label class="pf-f"><span class="pf-in"><input type="tel" id="pf-phone" placeholder="${L("WhatsApp or phone")}" autocomplete="tel"></span></label>
       <label class="pf-f" id="pf-ship-wrap"><span class="pf-in">${icon("ship", 18)}<input type="text" id="pf-ship" placeholder="${L("On a cruise? Ship name")}"></span></label>
-    </div>`;
+    </div>
+    <div class="pf pf-note" id="pf-note-wrap"${instant ? " hidden" : ""}><label class="pf-f"><span class="pf-l">${L("Anything we should know?")}</span><span class="pf-in pf-area"><textarea id="pf-note" rows="2" maxlength="600" placeholder="${L("A ride, a birthday, a question. Optional.")}"></textarea></span></label></div>`;
+  /* the box opens with what is being booked (one tap back to the options) and closes its first step with the receipt */
+  const many = v.products.filter((p) => !p.until || p.until >= TODAY).length > 1;
+  const pkg = `<div class="pf rf-pkg"><span class="rf-pkg-t"><span class="pf-l">${Lf("Your {noun}", { noun: esc(v.optionNoun) })}</span><b id="rf-pkg-name"></b><small id="rf-pkg-sub"></small></span>${many ? `<a class="rf-pkg-a" href="#options">${L("Change")}</a>` : ""}</div>`;
+  const receipt = `<div class="rf-receipt"><div class="rf-rows" id="rf-rows"></div><div class="rf-total"><span>${L("Total")}</span><b id="total-lead">${usd(0)}</b></div><p class="rf-total-n">${L("Tax and service included.")} <span id="total-caption"></span><small id="total-sub" hidden></small></p></div>`;
   /* two steps: first the booking itself with its total (the guest settles on that), then their details and the payment */
   return `<aside class="panel" id="panel" data-panel="${v.panel}" data-booking="${v.booking}">
-    <div class="panel-head">${kicker(L(instant ? "Book on the spot" : v.booking === "request" ? "Request a date" : "Send an enquiry"))}<div class="panel-total"><b id="total-lead">${usd(0)}</b><small id="total-sub"></small></div><p class="panel-caption" id="total-caption"></p></div>
+    <div class="panel-head"><h2 class="rf-box-h">${L(instant ? "Book on the spot" : v.booking === "request" ? "Request a date" : "Send an enquiry")}</h2><p class="rf-box-sub">${L(instant ? "Paid by card on a secure page and confirmed straight away." : v.booking === "request" ? "We confirm availability, then you pay." : "We reply within working hours. Nothing is charged now.")}</p></div>
     <form id="book" novalidate>
       <div class="bstep" id="step-1">
+      ${pkg}
       ${rate}
       ${date}
       ${times}
       ${guests}
+      ${addOnRow}
       ${noPickup}
+      ${ride}
       ${pickup}
       ${aboard}
-      <button class="btn btn-black btn-lg btn-full" type="button" id="next"><span id="next-label">${L("Continue")}</span>${icon("arrow", 18)}</button>
+      ${receipt}
+      <button class="btn btn-black btn-lg btn-full" type="button" id="next"><span id="next-label">${L("Continue")}</span></button>
       <p class="pf-sub" id="next-sub"></p>
       </div>
       <div class="bstep" id="step-2" hidden>
@@ -721,10 +895,9 @@ function panel(v) {
       <div class="sum" id="sum"></div>
       ${contact}
       ${/^jamwest/.test(v.slug) ? `<div class="pf pay-when" id="pay-when" hidden><span class="pf-l">${L("How you'd like to pay")}</span><div class="pw-opts" role="radiogroup" aria-label="${L("How you'd like to pay")}"><label class="pw"><input type="radio" name="paywhen" value="card" checked><span><b>${L("Card now")}</b><small>${L("On the secure card page")}</small></span></label><label class="pw"><input type="radio" name="paywhen" value="arrival"><span><b>${L("Pay on arrival")}</b><small>${L("Nothing charged now")}</small></span></label></div></div>` : ""}
-      <div class="pf pf-preview" id="pf-preview"${instant ? " hidden" : ""}><span class="pf-l">${L("This is what we'll get")}</span><pre id="msg-preview"></pre></div>
-      <button class="btn btn-black btn-lg btn-full" type="submit" id="cta">${instant ? icon("card", 18) : icon("chat", 18)}<span id="cta-label">${cta}</span></button>
+      <button class="btn btn-black btn-lg btn-full" type="submit" id="cta">${instant ? icon("card", 18) : icon("mail", 18)}<span id="cta-label">${cta}</span></button>
       <p class="pf-sub" id="cta-sub">${ctaSub}</p>
-      <p class="pf-alt" id="cta-alt"${instant ? "" : " hidden"}>${L("Rather talk to a person first?")} <a href="#" id="cta-wa">${L("Send this as a WhatsApp request instead")}</a>.</p>
+      <p class="pf-alt" id="cta-alt"><span id="cta-alt-q">${L(instant ? "Rather talk to a person first?" : "Prefer WhatsApp?")}</span> <a href="#" id="cta-wa">${L("Send this as a WhatsApp request instead")}</a>.</p>
       <p class="pf-fine">${L("Nothing is charged until you see the total. Tax and service included. A person reads every request.")}</p>
       </div>
     </form>
@@ -743,6 +916,18 @@ function buildDayParts(v) {
       <span class="bd-ph${t.photo ? "" : " bd-nop"}">${t.photo ? pic(small(t.photo), t.label) : ""}<span class="bd-tick">${icon("check", 14, 3)}</span></span>
       <span class="bd-t"><b>${esc(t.label)}</b><small>${esc(t.addon ? `Add-on · ${t.time}` : t.time)}</small></span>
     </button>`;
+  /* the other combos (packages that join tours together), listed under the one the tiles add up to. The script hides whichever is
+     showing in the card above, and "Choose this" lights the tiles for that combo. The page opens on the Super Deal, so that one starts hidden. */
+  const combos = B ? v.products.filter(live).filter((p) => p.choose) : [];
+  const firstLine = (t) => { const m = String(t || "").match(/^.*?[.!?](?=\s|$)/); return m ? m[0] : String(t || ""); };
+  const more = combos.length > 1 ? `<div class="bd-more" id="bd-more">
+        <p class="bd-more-h">Other combos</p>
+        ${combos.map((p) => `<div class="bd-res bd-opt" data-combo="${p.id}"${p.id === "super-deal" ? " hidden" : ""}>
+          <div class="bd-res-t"><span class="bd-res-h"><b>${esc(p.name)}</b></span><small>${esc(noDash(firstLine(p.desc)))}</small>${p.hours ? `<small class="bd-times">${icon("clock", 14, 2)}<span>${esc(noDash(p.hours))}</span></small>` : ""}</div>
+          <div class="bd-res-p">${p.visitor ? `<span class="bd-pv"><b>${usd(p.visitor.usd)}</b><small>visitor</small></span>` : ""}${p.resident ? `<span class="bd-pr"><b>${jmd(p.resident.jmd)}</b><small>resident</small></span>` : ""}</div>
+          <button type="button" class="btn btn-outline btn-sm bd-pick" data-combo-go="${p.id}">Choose this${icon("arrow", 16)}</button>
+        </div>`).join("\n        ")}
+      </div>` : "";
   const picker = B ? `<div class="bd" id="bd">
       <div class="sec-head"><div><h2 class="hh">${esc(B.title)}</h2><p class="sec-sub">${esc(B.sub)}</p></div></div>
       <div class="bd-grid">${[...B.tiles.filter((t) => t.photo), ...B.tiles.filter((t) => !t.photo)].map(tile).join("")}</div>
@@ -751,6 +936,7 @@ function buildDayParts(v) {
         <div class="bd-res-p" id="bd-prices" hidden><span class="bd-pv"><b id="bd-pv"></b><small>visitor</small></span><span class="bd-pr" id="bd-pr-w"><b id="bd-pr"></b><small>resident</small></span></div>
         <button type="button" class="btn btn-gold btn-sm" id="bd-go" hidden>Pick a date${icon("arrow", 16)}</button>
       </div>
+      ${more}
     </div>` : "";
   const day = v.day ? `<div class="vday"><div class="sec-head"><div><h2 class="hh">How the day works</h2></div></div><ol class="vday-l${v.day.length === 4 ? " four" : ""}">${v.day.map(([ic, t, d], i) => `<li><span class="vday-i">${icon(ic, 22, 2)}</span><span class="vday-t"><small>Step ${i + 1}</small><b>${esc(t)}</b><span>${esc(d)}</span></span></li>`).join("")}</ol></div>` : "";
   return { stats, picker, day, tiles: B ? B.tiles.map((t) => ({ key: t.key, product: t.product, alone: !!t.alone, addon: !!t.addon, label: t.label })) : null };
@@ -774,12 +960,7 @@ function venuePage(v) {
     return `${g.label ? `<div class="op-group"><b>${esc(g.label)}</b><small>${esc(noDash(g.sub))}</small></div>` : ""}${rows}`;
   }).join("\n");
   const enquiries = v.enquiries ? `<div class="enq"><div class="enq-t">${kicker(L("Price on request"))}<b class="hh">${esc(v.enquiries.title)}</b><p>${esc(v.enquiries.sub)}</p></div><ul class="enq-list">${v.enquiries.items.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(noDash(d))}</span></li>`).join("")}</ul>${btn(v.enquiries.cta, wa(LANG === "es" && v.enquiries.wa ? v.enquiries.wa : `Hi Golden Vacation! I'm interested in ${v.enquiries.title.toLowerCase()} at ${v.name}. Ref GV-EXP-ENQ`), "outline", "", "chat")}</div>` : "";
-  const often = (v.often || []).map((o) => { const t = venueBySlug[o.slug]; const fp = fromPrice(t); return `<a class="pair" href="${venueHref(t.slug)}"><span class="pair-img">${pic(small(t.photos[0].file), t.photos[0].alt)}</span><span class="pair-t"><b>${esc(t.name)}</b><small>${esc(o.why)}</small></span><span class="pair-p">${fp && fp.usd != null ? dual(fp.usd) : fp && fp.jmd ? jmd(fp.jmd) : ""}</span>${icon("arrow", 18, 2.4)}</a>`; }).join("");
-  const facts = [
-    [ICONS.pin ? "pin" : "pin", `${areaName(v.area)} · ${v.parish}`],
-    ["bolt", L(v.booking === "instant" ? (v.rates ? "Visitor rate: booked and paid on the spot" : "Booked and paid on the spot") : v.booking === "request" ? "We confirm availability, then you pay" : "We reply, confirm, then send a card link")],
-    v.adultsOnly ? ["id", L("Adults only, 18+")] : null,
-  ].filter(Boolean).map(([ic, t]) => `<span class="fact">${icon(ic, 16)}${esc(t)}</span>`).join("") + `<span class="fact fact-hotel" id="fact-hotel" hidden>${icon("car", 16)}<span id="fact-hotel-t"></span></span>`;
+  const often = (v.often || []).filter((o) => !(isResortPass(v) && isResortPass(venueBySlug[o.slug]))).map((o) => { const t = venueBySlug[o.slug]; const fp = fromPrice(t); return `<a class="pair" href="${venueHref(t.slug)}"><span class="pair-img">${pic(cardPhoto(t).file, cardPhoto(t).alt)}</span><span class="pair-t"><b>${esc(t.name)}</b><small>${esc(o.why)}</small></span><span class="pair-p">${fp && fp.usd != null ? dual(fp.usd) : fp && fp.jmd ? jmd(fp.jmd) : ""}</span>${icon("arrow", 18, 2.4)}</a>`; }).join("");
   const es = LANG === "es", here = es ? `${ES_BASE}/${v.slug}` : `${BASE}/${v.slug}`; // this page's own address
   const jsonld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Golden Vacation & Travel", item: S.origin }, es ? { "@type": "ListItem", position: 2, name: "Jamaica en español", item: `${S.origin}/jamaica/es/` } : { "@type": "ListItem", position: 2, name: "Golden Experiences", item: `${S.origin}${BASE}/` }, { "@type": "ListItem", position: 3, name: v.name, item: `${S.origin}${here}` }] },
@@ -793,9 +974,10 @@ function venuePage(v) {
   const cfg = {
     page: "venue", whatsapp: S.whatsapp, origin: S.origin, jmdRate: S.jmdRate, today: TODAY, ...esCfg,
     hotels: HOTELS.map((h) => [portName(h), h.slug, h.region, h.lat, h.lng, h.port ? 1 : 0, h.small ? 0 : 1]), regions, shipDay: SHIP_CFG,
-    venue: { slug: v.slug, name: v.name, panel: v.panel, booking: v.booking, calendar: v.calendar || null, area: areaName(v.area), adultsOnly: !!v.adultsOnly, blackout: v.blackout || [], closedWeekdays: v.closedWeekdays || [], ...(v.childDays ? { childDays: v.childDays, childDaysText: v.childDaysText || "" } : {}), rates: v.rates || null, pickups: v.pickups || null, pickupNote: v.pickupNote || "", pickupAreas: v.pickupAreas || "", pickupNotListed: v.pickupNotListed || "", lat: v.lat, lng: v.lng, drive: v.drive || {}, sd: v.shipDay === false ? 0 : 1,
+    venue: { slug: v.slug, name: v.name, panel: v.panel, booking: v.booking, calendar: v.calendar || null, area: areaName(v.area), adultsOnly: !!v.adultsOnly, blackout: v.blackout || [], closedWeekdays: v.closedWeekdays || [], ...(v.childDays ? { childDays: v.childDays, childDaysText: v.childDaysText || "" } : {}), ...(earlyTiers(v) ? { early: { tiers: v.early.tiers } } : {}), rates: v.rates || null, pickups: v.pickups || null, pickupNote: v.pickupNote || "", pickupAreas: v.pickupAreas || "", pickupNotListed: v.pickupNotListed || "", lat: v.lat, lng: v.lng, drive: v.drive || {}, sd: v.shipDay === false ? 0 : 1,
       photos: v.photos.map((p) => [img(p.file), p.alt]), // the photo viewer: full-size file and caption, hero first
       buildDay: BD && BD.tiles ? BD.tiles : null,
+      addOn: addOnOf(v),
       products: v.products.filter(live).map((p) => ({ id: p.id, name: p.name, hours: p.hours, times: p.times || [], audience: p.audience, visitor: p.visitor || null, resident: p.resident || null, perParty: p.perParty || 0, choose: p.choose || null, legs: p.legs || null, request: !!p.request, until: p.until || null, sd: shipDayOf(p, v) })) },
   };
   // Bing wants titles under 70 characters and descriptions of 160 or less: fit() takes the first that fits,
@@ -807,44 +989,70 @@ function venuePage(v) {
   const fromLine = fromPrice(v) && fromPrice(v).usd != null ? ` From ${usd(fromPrice(v).usd)} per person.` : "";
   const metaDesc = es ? fit(160, `${v.blurb}${esFrom} Reserva en español con Golden Vacation & Travel, St Ann, Jamaica.`, `${v.blurb}${esFrom} Reserva con Golden Vacation & Travel.`, `${v.blurb}${esFrom}`, `${clauses(v.blurb, 160 - esFrom.length)}${esFrom}`) : fit(160, `${v.blurb}${fromLine} Published prices in US$ and J$, booked by Golden Vacation & Travel, St Ann, Jamaica.`, `${v.blurb}${fromLine} Prices in US$ and J$, booked by Golden Vacation & Travel.`, `${v.blurb}${fromLine} Booked by Golden Vacation & Travel.`, `${v.blurb}${fromLine}`, `${clauses(v.blurb, 160 - fromLine.length)}${fromLine}`);
   const alternates = hasEs(v.slug) ? [["en", `${BASE}/${v.slug}`], ["es", `${ES_BASE}/${v.slug}`]] : null;
-  return `${head({ title, description: metaDesc, pathname: here, image: hero.file, jsonld, bodyClass: "exp exp-venue", near: true, alternates })}
+  /* ---- the new look: the top of the page ---- */
+  const [word, wordEm] = wordOf(v);
+  const fpv = fromPrice(v);
+  const perLabel = v.products.filter(live).some((p) => p.visitor && p.visitor.usdChild != null) ? L("per adult") : L("per person");
+  const sticker = fpv ? `<p class="rf-sticker"><b>${fpv.same ? "" : `${L("From")} `}${fpv.usd != null ? dual(fpv.usd) : jmd(fpv.jmd)}</b><span>${perLabel}</span></p>` : "";
+  const areaLabel = areaName(v.area).replace(/\s*\(.*\)$/, ""), whereText = areaLabel === v.parish ? (v.area === "trelawny" && !es ? `Near Falmouth, ${v.parish}` : areaLabel) : areaLabel.includes(v.parish) ? areaLabel : `${areaLabel}, ${v.parish}`;
+  /* quick facts: how long, pickup, the fact that sets it apart, and the refund promise. No drive times here: the photo carries the one to the guest's hotel */
+  const plainFacts = (v.facts || []).filter((f) => !/pickup|\bmin from\b/i.test(f));
+  const refund = (v.before || []).find((t) => /refund/i.test(t));
+  const factList = (isLounge(v) ? plainFacts.slice(0, 3) : [plainFacts[0], pickDefault(v)[1], plainFacts[1]]).concat(refund ? [refund.replace(/\.$/, "")] : []).filter(Boolean);
+  const quickFacts = `<ul class="rf-facts">${factList.map((t) => `<li>${icon(factIcon(t), 18, 2)}<span>${esc(noDash(t))}</span></li>`).join("")}</ul>`;
+  const tagPill = featured(v) ? `<span class="rf-pill">${L("Popular")}</span>` : v.tags && v.tags[0] && v.tags[0].length <= 22 ? `<span class="rf-pill">${esc(noDash(v.tags[0]))}</span>` : "";
+  const side = v.photos.slice(1, 3).map((p, i) => `<button type="button" class="gph lb-open" data-i="${i + 1}" aria-label="${Lf("Open photo {n} of {total}", { n: i + 2, total: v.photos.length })}">${pic(small(p.file), p.alt)}</button>`).join("");
+  /* ---- the rest of the page ---- */
+  const dayHtml = v.day && LANG === "en" ? `<h2 class="rf-h2">How the day works</h2><ol class="rf-steps" style="--n:${v.day.length}">${v.day.map(([, t, d], i) => `<li><span class="rf-n" aria-hidden="true">${i + 1}</span><span class="rf-st"><b>${esc(t)}</b><span>${esc(noDash(d))}</span></span></li>`).join("")}</ol>` : "";
+  const dayInColumn = !!dayHtml && v.products.filter(live).length <= 2;   // few options: the day sits under them, beside the booking box
+  const ul = (items, ic) => `<ul class="rf-ul">${items.map((t) => `<li>${ic ? icon(ic, 17, 2.4) : '<i aria-hidden="true"></i>'}<span>${esc(noDash(t))}</span></li>`).join("")}</ul>`;
+  const has = (a) => a && a.length;
+  const incCard = has(v.included) || has(v.notIncluded) || has(v.before) ? `<section class="rf-w rf-inc-w"><div class="rf-inc">${has(v.included) ? `<div><h2>${L("What's included")}</h2>${ul(v.included, "check")}</div>` : ""}${has(v.notIncluded) ? `<div class="rf-inc-no"><h2>${L("Not included")}</h2>${ul(v.notIncluded, "x")}</div>` : ""}${has(v.before) ? `<div class="rf-inc-b"><h2>${L("Before you book")}</h2>${ul(v.before, "")}</div>` : ""}</div></section>` : "";
+  const thereHtml = has(v.gettingThere) ? `<div class="rf-there"><h2 class="rf-h3">${L("Getting there")}</h2><ul class="rf-ul">${v.gettingThere.map((t, i) => `<li>${icon(i === 0 ? "pin" : /cruise|pier|ship/i.test(t) ? "ship" : /pickup|drive|road/i.test(t) ? "car" : "pin", 17, 2.2)}<span>${esc(noDash(t))}</span></li>`).join("")}</ul></div>` : "";
+  const oftenCards = (v.often || []).filter((o) => !(isResortPass(v) && isResortPass(venueBySlug[o.slug]))).map((o) => { const t = venueBySlug[o.slug]; const fp = fromPrice(t); const pr = fp && fp.usd != null ? `${fp.same ? "" : `${L("From")} `}${dual(fp.usd)}${fp.same ? ` ${L("per person")}` : ""}` : fp && fp.jmd ? jmd(fp.jmd) : ""; return `<a class="rf-lg" href="${venueHref(t.slug)}">${pic(cardPhoto(t).file, cardPhoto(t).alt)}<span><b>${esc(t.name)}</b><small>${esc(noDash(o.why))}</small>${pr ? `<i>${pr}</i>` : ""}</span></a>`; }).join("");
+  const oftenHtml = oftenCards ? `<div class="rf-often"><h2 class="rf-h3">${L("Often booked with this")}</h2>${oftenCards}</div>` : "";
+  const nearHtml = es ? "" : stayingNearby(v);
+  const askHtml = `<section class="rf-w rf-ask"><div><b>${Lf("Questions about {name}?", { name: esc(v.short) })}</b><p>${L("One of our travel professionals replies on WhatsApp within working hours.")}</p></div><a class="rf-btn-line" href="${wa(es ? `Hola Golden Vacation, tengo una pregunta sobre ${v.name}. Ref GV-EXP` : `Hi Golden Vacation! I have a question about ${v.name}. Ref GV-EXP`)}" data-where="venue-ask">${icon("wa", 18, 2)}${L("Ask on WhatsApp")}</a></section>`;
+  return `${head({ title, description: metaDesc, pathname: here, image: hero.file, jsonld, bodyClass: "exp exp-venue", near: true, alternates, word: true })}
+<div class="rf-page">
 ${nav(langPill(v.slug))}
 <main class="venue" data-venue="${v.slug}">
-<nav class="crumbs wrap" aria-label="${es ? "Ruta" : "Breadcrumb"}">${es ? `<a href="/jamaica/es/#do">Excursiones</a>` : `<a href="${BASE}/">Golden Experiences</a>`}<span>/</span><span>${esc(v.short)}</span></nav>
-<section class="vhero wrap">
-  <div class="vhero-photo${v.photos.length > 1 ? " has-slides" : ""}"><div class="hero-track" id="hero-track">${slides}</div><div class="hero-tags">${v.tags.slice(0, 1).map((t) => tag(t, "white")).join("")}</div>${photosBtn}${dots}${arrows}</div>
-  <div class="vhero-t">
-    ${kicker(`${areaName(v.area)} · ${v.parish}`)}
-    <h1 class="hh">${esc(v.name)}</h1>
-    <p class="lead">${esc(noDash(v.blurb))}</p>
-    ${BD ? BD.stats : ""}
-    <div class="facts">${facts}</div>
-    ${gallery ? `<div class="gallery">${gallery}</div>` : ""}
+<section class="rf-top rf-vtop">
+  <nav class="rf-crumbs rf-w" aria-label="${es ? "Ruta" : "Breadcrumb"}"><a href="${es ? "/jamaica/es/#do" : `${BASE}/`}">${icon("back", 17, 2.2)}<span class="rf-c-all">${L("All experiences")}</span><span class="rf-c-home">${es ? "Excursiones" : "Golden Experiences"}</span></a><span class="rf-c-rest"><span aria-hidden="true">/</span><span>${esc(v.short)}</span></span></nav>
+  <div class="rf-w rf-hg">
+    <div class="rf-title" style="--em:${wordEm}">
+      <span class="rf-ring" aria-hidden="true"></span>
+      <p class="rf-word" aria-hidden="true">${esc(word)}</p>
+      ${sticker}
+      <h1 class="rf-name${v.name.length > 16 ? " rf-name-long" : ""}">${esc(v.name)}</h1>
+      <p class="rf-area">${icon("pin", 16, 2)}${esc(whereText)}</p>
+    </div>
+    <div class="rf-photos${side ? " rf-has-side" : ""}">
+      <div class="rf-photo"><div class="rf-frame"><div class="hero-track" id="hero-track">${slides}</div>${dots}${arrows}</div>${tagPill}<span class="rf-drive" id="fact-hotel" hidden>${icon("car", 17, 2)}<span id="fact-hotel-t"></span></span></div>
+      ${side ? `<div class="rf-side">${side}</div>` : ""}
+    </div>
+    ${quickFacts}
   </div>
 </section>
 
-<section class="vbody wrap">
-  <div class="vmain">
+<div class="rf-w rf-body">
+  <div class="rf-main">
     ${BD ? BD.picker : ""}
-    ${BD && BD.tiles ? `<details class="bd-all" id="bd-all"><summary><span>See all ${v.products.filter(live).length} packages</span>${icon("chev", 18, 2.4)}</summary>` : ""}<div class="opts-sec" id="options">
-      <div class="sec-head"><div><h2 class="hh">${BD && BD.tiles ? "All packages" : onlyOne ? L("What you get") : Lf("Choose your {noun}", { noun: esc(v.optionNoun) })}</h2>${v.rates ? `<p class="sec-sub">Two rates, both printed. Visitor rate: ${esc(noDash(v.rates.visitor.note))} Resident rate: ${esc(noDash(v.rates.resident.note))}</p>` : ""}</div></div>
+    ${BD && BD.tiles ? `<details class="bd-all" id="bd-all"><summary><span>See all ${v.products.filter(live).length} packages</span>${icon("chev", 18, 2.4)}</summary>` : ""}<section class="opts-sec rf-opts" id="options">
+      <h2 class="rf-h2">${BD && BD.tiles ? "All packages" : onlyOne ? L("What you get") : Lf("Choose your {noun}", { noun: esc(v.optionNoun) })}</h2>${v.rates ? `<p class="rf-sub">Two rates, both printed. Visitor rate: ${esc(noDash(v.rates.visitor.note))} Resident rate: ${esc(noDash(v.rates.resident.note))}</p>` : ""}${es ? "" : earlyBlock(v)}
       <div class="ops" id="ops">
 ${options}
       </div>
-    </div>${BD && BD.tiles ? "</details>" : ""}
+    </section>${BD && BD.tiles ? "</details>" : ""}
     ${enquiries}
-    ${BD ? BD.day : ""}
-    <div class="info-grid">
-      ${listBlock(L("What's included"), v.included, "check", "inc")}
-      ${listBlock(L("Not included"), v.notIncluded, "x", "exc")}
-      ${listBlock(L("Getting there"), v.gettingThere, "pin", "go")}
-      ${listBlock(L("Before you book"), v.before, "alert", "warn")}
-    </div>
-    ${often ? `<div class="often"><div class="sec-head"><b class="hh">${L("Often booked with this")}</b><small>${L("Only if it helps")}</small></div><div class="pairs">${often}</div></div>` : ""}
-    ${es ? "" : stayingNearby(v)}
+    ${dayInColumn ? `<section class="rf-day rf-day-col">${dayHtml}</section>` : ""}
   </div>
   ${panel(v)}
-</section>
+</div>
+${dayHtml && !dayInColumn ? `<section class="rf-w rf-day rf-day-row">${dayHtml}</section>` : ""}
+${incCard}
+${thereHtml || oftenHtml || nearHtml ? `<section class="rf-w rf-more">${thereHtml}${oftenHtml}${nearHtml}</section>` : ""}
+${askHtml}
 <div id="ta-sentinel" class="ta-sentinel" aria-hidden="true"></div>
 <section class="ta-sec" id="ta-sec" hidden aria-label="${L("Reviews on Tripadvisor")}">
   <div class="wrap ta-in">
@@ -863,9 +1071,10 @@ ${options}
     <div class="ta-foot"><div class="ta-btns"><a class="btn btn-black btn-sm" id="ta-more" href="#" target="_blank" rel="noopener nofollow">${L("More on Tripadvisor")}${icon("arrow", 16)}</a><a class="btn btn-outline btn-sm" id="ta-write" href="#" target="_blank" rel="noopener nofollow" hidden>${L("Write a review")}</a></div><p>${L("Reviews are written by Tripadvisor travellers about the tour, not about us.")} <span id="ta-sample" hidden>${L("Sample data shown until the Tripadvisor key is in.")}</span></p></div>
   </div>
 </section>
-<div class="sticky-bar" id="sticky-bar"><div><b id="sticky-total">${usd(0)}</b><small id="sticky-sub">${L("per person")}</small></div><button type="button" class="btn btn-black btn-sm" id="sticky-cta">${L(v.booking === "instant" ? "Book" : "Request")}${icon("arrow", 16)}</button></div>
+<div class="sticky-bar" id="sticky-bar"><div class="rf-bar"><div class="rf-bar-p"><b id="sticky-total"></b><small id="sticky-sub"></small></div><div class="rf-bar-d" id="rf-bar-d"><b></b><span></span></div><button type="button" class="rf-bar-btn" id="sticky-cta">${L("Continue")}</button></div></div>
 </main>
 ${footer()}
+</div>
 ${scripts(cfg)}
 </body></html>`;
 }
@@ -933,6 +1142,9 @@ function priceBlock(v) {
 }
 const ctaOf = (v) => (v.panel === "tour" ? "See times and book" : v.panel === "pass" ? "See the passes" : "See the options");
 const cardFacts = (v, n) => (v.facts || []).filter((f) => !/pickup|\bmin from\b/i.test(f)).slice(0, n);
+/* a ticket's tags: what is there, in two or three words each (venue.chips), or its first two facts when it has none yet */
+const cardChips = (v) => (v.chips && v.chips.length ? v.chips : cardFacts(v, 2)).slice(0, 3);
+const chipHtml = (t) => `<li>${esc(noDash(t))}</li>`;
 const factsHtml = (list) => (list.length ? `<div class="nr-facts">${list.map((f) => `<span>${esc(noDash(f))}</span>`).join("")}</div>` : "");
 /* pickup from this hotel: a tour's pickups are keyed by the region they run from */
 function pickupOf(v, h) {
@@ -950,6 +1162,15 @@ function pickupText(v, h, who) {
   if (p) return [true, p.add ? `Pickup from ${from} available.` : `Pickup from ${from} included.`];
   if (pricedPickup(v, h)) return [false, `Pickup from ${who} available, priced by hotel.`, "priced"];
   return [false, h.port ? "No pickup from the pier." : h.isArea ? `No hotel pickup in ${h.areaName}.` : `No hotel pickup from ${who}.`];
+}
+
+/* the kind of a ticket's pickup tag from one place: included, available (at a price, or a car we send), or none */
+function pickKindAt(v, h) {
+  const p = pickupOf(v, h);
+  if (p) return p.add ? "add" : "yes";
+  if (pricedPickup(v, h)) return "add";
+  if (!h.port && (v.pickupIncluded || []).includes(h.region)) return "yes";
+  return rideOnAsk(v) ? "add" : "no";
 }
 
 /* the transfer zone a hotel prices in, the same way the transfers page decides it */
@@ -990,7 +1211,7 @@ function mapGroups(rows) {
   for (const r of rows) { const k = `${r.v.lat},${r.v.lng}`; if (!at.has(k)) at.set(k, []); at.get(k).push(r); }
   return [...at.values()].map((rs) => {
     const key = rs.map((r) => r.v.slug).sort().join(" "), min = Math.min(...rs.map((r) => r.min));
-    return { lat: rs[0].v.lat, lng: rs[0].v.lng, label: GROUP_NAMES[key] ? GROUP_NAMES[key].map : andList(rs.map((r) => r.v.short)), full: GROUP_NAMES[key] ? GROUP_NAMES[key].full : andList(rs.map((r) => r.v.name)), desc: GROUP_NAMES[key] ? GROUP_NAMES[key].desc : andList(rs.map((r) => r.v.name)), time: driveLabel(min), timeShort: shortTime(min), min, place: placeOf(rs[0].v) };
+    return { kind: rs.every((r) => isResortPass(r.v)) ? (rs.length > 1 ? "Day passes" : "Day pass") : "", lat: rs[0].v.lat, lng: rs[0].v.lng, label: GROUP_NAMES[key] ? GROUP_NAMES[key].map : andList(rs.map((r) => r.v.short)), full: GROUP_NAMES[key] ? GROUP_NAMES[key].full : andList(rs.map((r) => r.v.name)), desc: GROUP_NAMES[key] ? GROUP_NAMES[key].desc : andList(rs.map((r) => r.v.name)), time: driveLabel(min), timeShort: shortTime(min), min, place: placeOf(rs[0].v) };
   }).sort((a, b) => a.min - b.min);
 }
 const groupIsMany = (g) => /^Day passes | and /.test(g.full);
@@ -1066,19 +1287,15 @@ function bandHtml(b, h, who, ask) {
     const pickNote = !h.port && b.rows.some((r) => (r.v.pickups || []).some((p) => X.regions[p.key])) && !b.rows.some((r) => pickupOf(r.v, h))
       ? `Pickup runs from ${andList([...new Set(b.rows.flatMap((r) => (r.v.pickups || []).filter((p) => X.regions[p.key]).map((p) => X.regions[p.key].label.replace(/\s*\(.*\)$/, ""))))])} hotels, not from ${esc(who)}.` : "";
     body = `<div class="nr-panel">${b.place || pickNote ? `<div class="nr-panel-h">${b.place ? `<h3>${esc(b.place)}</h3>` : ""}${pickNote ? `<p>${pickNote}</p>` : ""}</div>` : ""}${b.rows.map((r) => { const v = r.v, fp = fromPrice(v); return `<a class="nr-row${b.off ? " off" : ""}" href="${href(v)}">
-      <span class="nr-row-t"><b>${esc(v.name)}</b><small>${esc(noDash(v.card))}</small></span>
+      <span class="nr-row-t"><b>${esc(v.name)}${isResortPass(v) ? `<i class="nr-row-pass">Day pass</i>` : ""}</b><small>${esc(noDash(v.card))}</small></span>
       <span class="nr-row-d">${icon("clock", 15)}${esc(r.note || cap(driveLabel(r.min)))}</span>
       <span class="nr-row-p"><span><small>${fp && !fp.same ? "From" : "Per person"}</small><b>${fp ? (fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)) : "On request"}</b></span>${icon("arrow", 18, 2.4)}</span>
-    </a>`; }).join("\n")}</div>`;
+    </a>`; }).join("\n")}${b.more ? `\n<a class="nr-row" href="${b.more.href}"><span class="nr-row-t"><b>${esc(b.more.text)}</b><small>${esc(b.more.sub)}</small></span><span class="nr-row-p">${icon("arrow", 18, 2.4)}</span></a>` : ""}</div>`;
   }
   return `<section class="nr-band" id="${b.id}" aria-labelledby="${b.id}-h">
   <div class="nr-rail"><span class="hh" aria-hidden="true">${esc(b.big)}</span><p>${esc(b.sub)}</p></div>
   <div class="nr-body"><h2 class="sr" id="${b.id}-h">${esc(b.chip)}</h2>${body}</div>
 </section>`;
-}
-
-function jumpBar(bands, extra, change) {
-  return `<div class="nr-jump"><div class="wrap nr-jump-in" role="navigation" aria-label="On this page"><span class="nr-jump-l">By drive time</span>${bands.map((b) => `<a class="nr-chip" href="#${b.id}">${esc(b.chip)}<small>${b.rows.length}</small></a>`).join("")}${extra}${change}</div></div>`;
 }
 
 function airportHtml(h, who, rows, transfersHref) {
@@ -1132,29 +1349,128 @@ function airportAnswer(rows) {
   const cheap = rows.slice(0, 2).map((r) => `${usd(r.price)} one way from ${r.name.split(",")[0]}`);
   return `${cap(andList(dist))}. A private car for up to ${rows[0].seats} starts at ${andList(cheap)}.`;
 }
-const clip = (parts, tail, max = 155) => { const p = [...parts]; let s = `${p.join(", ")}. ${tail}`; while (s.length > max && p.length > 1) { p.pop(); s = `${p.join(", ")}. ${tail}`; } return s.length > max ? s.slice(0, max - 1).replace(/\s+\S*$/, "") + "." : s; };
+const clip = (parts, tail, max = 155) => {
+  const p = [...parts], join = (t) => `${p.join(", ")}. ${t}`;
+  while (join(tail).length > max && p.length > 1) p.pop();
+  if (join(tail).length <= max) return join(tail);
+  /* still too long with one part: the tail goes without its last clause before anything is cut, and a cut never ends on a joining word */
+  const short = tail.replace(/, [^,.]*\.$/, ".");
+  if (join(short).length <= max) return join(short);
+  return `${join(tail).slice(0, max - 1).replace(/\s+\S*$/, "").replace(/[,\s]+(?:with|and|or|from|in|on|at|to|the|a)?$/i, "")}.`;
+};
+
+/* ---------- place pages in the new look: an area, a hotel, a cruise port ----------
+   Hana, 4 Dec 2026, looking at the Montego Bay page: "this doesn't match the vibe, also day passes aren't clearly day passes".
+   She picked the "Island" version of three: the hub's top in small (the area's name in the water letters, the map in white on the
+   water with lime tags), then the hub's own tickets on the deep green, tours first and resort day passes in a lime band of
+   their own, every one tagged "Day pass". What is two hours or more away, and at a port what does not fit a ship day, keeps its
+   plain list on the pale sheet lower down, with the resorts, the airport rides and the questions. */
+const PASS_TAG = `<span class="rf-card-pass">${icon("sun", 14, 2.4)}Day pass</span>`;
+/* the map's labels are tags in DM Sans: the layout needs their sizes and paddings (the same numbers as ".rf-ptop .nm-l" in reef.css),
+   and the width each set is laid out for. The map is 300px on a 360px phone (the page's width less 60), and 632px or more wherever the
+   wide set shows: from 760px across it is the page's width less 104, and beside the words, from 1240px, the width less 588 (692px at
+   most). Both leave 20px for a scrollbar. The sets carry names of their own (nm-w, nm-n): reef.css says which shows. */
+const MAP_LOOK = { measure: (t, w, px) => textW(String(t).replace(/\u00b7/g, "."), w >= 700 ? 700 : 500, px) * 1.03, cls: { d: "nm-w", m: "nm-n" },
+  d: { k: 632 / 720, name: 13.5, time: 12.5, me: 14, meSub: 12, badge: 12.5, pad: [11, 6], edge: [45, 15] },
+  m: { k: 300 / 720, name: 12, time: 11, me: 12.5, meSub: 11, badge: 11, pad: [8, 5], edge: [39, 13] } };
+/* an area's name in the water letters: the words that go big, one a line, each measured in Unbounded 900 like a tour's word
+   (site-test/reef/measure_words.py), and the rest of the name in the small serif. "the South Coast" keeps its "the" with the small words. */
+const AREA_WORD_EM = { Montego: 5.682, Bay: 2.482, Negril: 3.675, Ocho: 3.254, Rios: 2.695, Falmouth: 6.036, Lucea: 3.811, South: 3.77, Coast: 3.863 };
+function areaWord(a) {
+  const the = /^the /.test(a.name), [big, rest = ""] = a.name.replace(/^the /, "").split(/ and (.+)/), lines = big.split(" ");
+  for (const w of lines) if (!AREA_WORD_EM[w]) throw new Error(`area page "${a.name}": measure "${w}" (site-test/reef/measure_words.py) and add it to AREA_WORD_EM`);
+  return { kick: `Things to do ${a.prep}${the ? " the" : ""}`, lines, em: Math.max(...lines.map((w) => AREA_WORD_EM[w])), rest: rest ? `and ${rest}` : "" };
+}
+const countOf = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/* "6 tours and 12 resort day passes, nearest first." */
+const countLine = (tours, passes) => { const parts = [tours ? countOf(tours, "tour") : "", passes ? countOf(passes, "resort day pass", "resort day passes") : ""].filter(Boolean); return parts.length ? `${parts.join(" and ")}, nearest first.` : ""; };
+
+/* a ticket on a place page: the hub's ticket with what is known here filled in already. The drive from this place sits on the photo
+   (and is read out beside the area, the photo link being hidden from screen readers), the pickup tag is this place's own, and a
+   resort day pass says so on its photo. */
+function placeTicket(r, h, who, held = "") {
+  const v = r.v, href = `${BASE}/${v.slug}${h.port ? `?hotel=${h.slug}` : ""}`, fp = fromPrice(v), pass = isResortPass(v);
+  const grp = HUB_GROUPS.find(([k]) => k === v.area), where = grp ? grp[1] : (AREAS[v.area] || v.area);
+  const pk = pickKindAt(v, h);
+  const price = fp ? `<span class="ecard-p"><small>${fp.same ? "Per person" : "From"}</small><b>${fp.usd != null ? dual(fp.usd) : jmd(fp.jmd)}</b></span>` : `<span class="ecard-p"><b>On request</b></span>`;
+  return `<article class="ecard rf-card${held ? ` ${held}` : ""}">
+      <a class="ecard-ph" href="${href}" tabindex="-1" aria-hidden="true">${pic(cardPhoto(v).file, cardPhoto(v).alt)}${pass ? PASS_TAG : ""}<span class="rf-card-drive">${esc(shortTime(r.min))}</span></a>
+      <div class="rf-card-b">
+        <div class="rf-card-t"><p class="rf-card-w">${icon("pin", 14, 2.2)}${esc(where)}<span class="sr">, ${esc(driveLabel(r.min))} away${pass ? ", a resort day pass" : ""}</span></p><h3><a href="${href}">${esc(v.name)}</a></h3></div>
+        <ul class="ecard-sell">${cardChips(v).map(chipHtml).join("")}<li class="ecard-pick ${pk}"><span class="t">${PICK_WORDS[pk]}</span></li></ul>
+        <div class="ecard-foot">${price}<a class="rf-card-go" href="${href}">${v.booking === "instant" ? "Book now" : "See the options"}</a></div>
+      </div>
+    </article>`;
+}
+/* a shelf of tickets under a heading. show: how many show before "Show all" (0 shows every one); link: a way out to the rest, for a
+   shelf that only carries the nearest few. lime: the band the resort day passes sit in. A row is four tickets on a laptop and three on
+   a small one, where the fourth of a row of four waits with the rest (rf-held3) so the row does not end on a lone ticket: a shelf of
+   exactly four gets the button for that width alone (rf-shelf-more3). Under four tickets the heading sits in the row (rf-shelf-n). */
+function shelf({ id, title, sub, rows, h, who, lime = false, show = 0, moreText = "", link = null }) {
+  if (!rows.length) return "";
+  const n = show && rows.length > show ? show : rows.length;
+  const held = (i) => (i >= n ? "rf-held" : i === 3 && n === 4 ? "rf-held3" : "");
+  const more = n < rows.length ? "rf-shelf-more" : n === 4 && !link ? "rf-shelf-more rf-shelf-more3" : "";
+  return `<section class="rf-shelf${lime ? " rf-shelf-lime" : ""}${rows.length < 4 ? ` rf-shelf-n${rows.length}` : ""}" id="${id}" aria-labelledby="${id}-h">
+  <div class="rf-shelf-h"><h2 class="rf-h2" id="${id}-h">${esc(title)}</h2><p>${esc(sub)}</p></div>
+  <div class="rf-shelf-g">${rows.map((r, i) => placeTicket(r, h, who, held(i))).join("\n")}</div>${more ? `\n  <p class="${more}"><button type="button" class="rf-shelf-btn" data-shelf-more>${esc(moreText)}</button></p>` : ""}${link ? `\n  <p class="rf-shelf-more"><a class="rf-shelf-btn" href="${link.href}">${esc(link.text)}${icon("arrow", 17, 2.4)}</a></p>` : ""}
+</section>`;
+}
+/* the lists of a place page. Tickets for what is within reach, nearest first: tours, then resort day passes in their band
+   (passes: the rows to show there instead, with a link to the rest, on a hotel's page, where the hub carries the full list).
+   The bands of plain rows (two hours or more away, or not for a ship day) come back apart: they go on the pale sheet. */
+function placeLists({ h, who, bands, ask, text, passes = null }) {
+  const near = bands.filter((b) => b.kind !== "rows").flatMap((b) => b.rows).sort((x, y) => x.min - y.min || x.v.name.localeCompare(y.v.name));
+  const tours = near.filter((r) => !isResortPass(r.v)), pass = passes ? passes.rows : near.filter((r) => isResortPass(r.v));
+  const noRide = tours.concat(pass).some((r) => pickKindAt(r.v, h) === "no");
+  const shelves = shelf({ id: "tours", title: text.tours, sub: text.toursSub, rows: tours, h, who, show: 4, moreText: `Show all ${tours.length} tours` })
+    + shelf({ id: "day-passes", title: text.passes, sub: text.passesSub, rows: pass, h, who, lime: true, show: passes ? 0 : 4, moreText: `Show all ${pass.length} day passes`, link: passes ? passes.link : null });
+  const far = bands.filter((b) => b.kind === "rows");
+  return {
+    list: shelves ? `<div class="rf-w rf-plist">\n${shelves}${noRide ? `\n<p class="rf-shelf-ask">${esc(text.ask)} <a href="${ask}">Ask us for a ride</a></p>` : ""}\n<noscript><style>.rf-shelf .rf-held,.rf-shelf .rf-held3{display:flex!important}.rf-shelf-more button{display:none!important}</style></noscript>\n</div>` : "",
+    far: far.length ? `<div class="wrap nr-list">\n${far.map((b) => bandHtml(b, h, who, ask)).join("\n")}\n</div>` : "",
+  };
+}
+/* the top of a place page: the pale water panel, the words on the left and the map on the right (under them until there is room) */
+function placeTop({ crumbs, pre = "", h1, lead, extra, map, note }) {
+  return `<section class="rf-top rf-ptop" aria-labelledby="nr-h1">
+  <div class="rf-w rf-pwrap">
+    <nav class="rf-pcrumbs" aria-label="Breadcrumb">${crumbs}</nav>
+    <div class="rf-pt">
+      <div class="rf-pt-t">
+        ${pre}${h1}
+        ${lead ? `<p class="rf-plead">${esc(lead)}</p>` : ""}
+        ${extra}
+      </div>
+      <div class="rf-pt-m">${map}<p class="rf-pnote">${esc(note)}</p></div>
+    </div>
+  </div>
+</section>`;
+}
 
 function nearPage(h0) {
   const r = RES_BY_NAME[h0.name], h = { ...h0, name: disp(h0.name) };
-  const rows = daysOut(h);
+  /* every near page that isn't a cruise port is an all-inclusive resort's: its guests get the tours first and the passes last */
+  const everything = daysOut(h), passRows = h.port ? [] : everything.filter((x) => isResortPass(x.v));
+  const rows = h.port ? everything : everything.filter((x) => !isResortPass(x.v));
   const area = AREA_BY_REGION[h.region];
   const who = h.name;
   const ask = wa(h.port ? `Hi Golden Vacation! We're in port at ${h.name} for the day and we need a ride. Ref GV-EXP-PORT` : `Hi Golden Vacation! We're staying at ${h.name} and we need a ride to a day out. Ref GV-EXP-NEAR`);
   const waPlan = wa(h.port ? `Hi Golden Vacation! We're in port at ${h.name} for the day and we'd like a day out. Ref GV-EXP-PORT` : `Hi Golden Vacation! We're staying at ${h.name} and we'd like to add a day out. Ref GV-EXP-NEAR`);
   const bands = bandsFor(h, rows, h.name);
+  /* the passes within the hour, one row of four at most (the nearest three when fewer are that close), with a way through to the rest on the hub */
+  const closePasses = passRows.filter((x) => x.min <= 60), shownPasses = (closePasses.length >= 3 ? closePasses : passRows.slice(0, 3)).slice(0, 4);
   const air = h.port ? [] : airportRows(h);
   const transfersHref = onTransfers(h) ? `/transfers/?hotel=${h.slug}` : "/transfers/";
-  const hasPick = rows.some((x) => pickupOf(x.v, h));
-  const [A, B] = rows;
+  const [A] = rows;
   const fits = h.port ? (bands.filter((b) => !["long-day", "not-today"].includes(b.id)).flatMap((b) => b.rows)) : rows;
   const lead = h.port
     ? `${fits.length} ${fits.length === 1 ? "fits" : "fit"} a ship day. ${noDash(h.note || "")} We plan to have you back at the pier by ${SHIP.backBy}, or an hour before the all-aboard time you give us.`.replace(/\s+/g, " ")
-    : `${leadFrom(mapGroups(rows), "away")} Every price here is the published rate, in US$ and J$, ${hasPick ? "and each one says whether pickup from the hotel is included." : "and we say straight when there's no pickup from the hotel."}`.trim();
+    : `${leadFrom(mapGroups(rows), "away")} ${cap(countLine(rows.length, passRows.length))}`.trim();
   const groups = mapGroups(rows);
   const [stCls, stText] = h.port ? ["o", "Cruise port, ship days"] : statusLine(r);
-  const thumb = h.port ? null : thumbOf(h);
-  const chip = `${thumb ? pic(thumb, `${h.name}`, ' loading="eager" width="46" height="46"') : `<span class="nr-noimg">${icon(h.port ? "ship" : "pin", 20)}</span>`}<span><b>${esc(h.name)}</b><span class="nr-st ${stCls}"><i></i>${esc(stText)}</span></span>`;
-  const map = nearMap({ ring: JM.ring, anchor: { lat: h.lat, lng: h.lng, name: h.name, sub: h.port ? "Your ship" : "You're here" }, groups, esc, arrow: arrowIcon, title: `Map of the coast around ${h.name} with the days out near it` });
+  /* a hotel's map carries the passes in its lime band too, after the tours, so the tours get their labels first */
+  const map = nearMap({ ring: JM.ring, anchor: { lat: h.lat, lng: h.lng, name: h.name, sub: h.port ? "Your ship" : "You're here" }, groups: h.port ? groups : groups.concat(mapGroups(shownPasses)), esc, arrow: arrowIcon, title: `Map of the coast around ${h.name} with the days out near it`, look: MAP_LOOK });
   /* neighbours: the six closest resorts, each with its own page */
   const nb = RESORT_HOTELS.filter((o) => o.slug !== h.slug).map((o) => ({ o, d: km(h, o) })).sort((a, b) => a.d - b.d).slice(0, 6);
   const nbHtml = nb.map(({ o, d }) => { const ro = RES_BY_NAME[o.name], note = cleanNote(ro && ro.note); return `<a href="${BASE}/near/${o.slug}"><span class="nr-nb-t"><b>${esc(disp(o.name))}</b><small>${esc(d < 1 ? (note ? `Next door. ${note}` : "Next door") : note || o.area)}</small></span>${pill(ro)}${icon("arrow", 18, 2.4)}</a>`; }).join("\n");
@@ -1180,29 +1496,31 @@ function nearPage(h0) {
   const crumbsArea = area ? [{ "@type": "ListItem", position: 3, name: cap(area.name), item: `${S.origin}${BASE}/area/${area.slug}` }] : [];
   const jsonld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Golden Vacation & Travel", item: S.origin }, { "@type": "ListItem", position: 2, name: "Golden Experiences", item: `${S.origin}${BASE}/` }, ...crumbsArea, { "@type": "ListItem", position: 3 + crumbsArea.length, name: `${h.port ? "From" : "Near"} ${h.name}`, item: `${S.origin}${BASE}/near/${h.slug}` }] },
-    { "@context": "https://schema.org", "@type": "ItemList", name: `Things to do ${h.port ? "from" : "near"} ${h.name}`, itemListElement: (h.port ? fits : rows).map(({ v }, i) => ({ "@type": "ListItem", position: i + 1, name: v.name, url: `${S.origin}${BASE}/${v.slug}` })) },
+    { "@context": "https://schema.org", "@type": "ItemList", name: `Things to do ${h.port ? "from" : "near"} ${h.name}`, itemListElement: (h.port ? fits : rows.concat(passRows)).map(({ v }, i) => ({ "@type": "ListItem", position: i + 1, name: v.name, url: `${S.origin}${BASE}/${v.slug}` })) },
     faqLd(qs),
   ];
   const hero = (A || rows[0] || { v: X.venues[0] }).v.photos[0];
+  const lists = placeLists({ h, who, bands, ask,
+    passes: h.port ? null : { rows: shownPasses, link: passRows.length > shownPasses.length ? { href: `${BASE}/?hotel=${h.slug}&cat=passes`, text: `All ${passRows.length} day passes, nearest first` } : null },
+    text: h.port
+      ? { tours: "Tours that fit a ship day.", toursSub: "Nearest first, with the drive from the pier.", passes: "Resort day passes that fit.", passesSub: "A day at a resort between ship and shore: pool, beach, food and drinks included.", ask: "No pickup from the pier on the one you want?" }
+      : { tours: "Tours and adventures.", toursSub: `Nearest first, with the drive from ${h.name}.`, passes: "Resort day passes.", passesSub: "A day or an evening at another resort: pool, beach, food and drinks included. For a change of scene, or to join friends who are staying there.", ask: `No pickup from ${h.name} on the one you want?` } });
+  const top = placeTop({
+    crumbs: `<a href="${BASE}/">Golden Experiences</a><span>/</span>${area ? `<a href="${BASE}/area/${area.slug}">${esc(cap(area.name))}</a><span>/</span>` : ""}<span>${h.port ? "From" : "Near"} ${esc(h.name)}</span>`,
+    pre: h.port ? `<span class="rf-pst ${stCls}"><i></i>${esc(stText)}</span>` : `<a class="rf-pst ${stCls}" href="/resorts/${h.slug}/">${thumbOf(h) ? pic(thumbOf(h), "", ' loading="eager" width="28" height="28"') : ""}<i></i>${esc(stText)}${icon("arrow", 15, 2.6)}</a>`,
+    h1: `<h1 class="rf-ph1" id="nr-h1"><span class="rf-pk">${h.port ? "In port for the day? Things to do from" : "Things to do near"}</span> <span class="rf-pname">${esc(h.name)}</span></h1>`,
+    lead,
+    extra: `<div class="rf-pbtns"><a class="rf-pbtn" href="${waPlan}">${h.port ? "Plan my ship day" : "Plan my day out"}${icon("chat", 18)}</a><a class="rf-pbtn line" href="${BASE}/?hotel=${h.slug}">${h.port ? "Browse from this port" : "Change hotel"}</a></div>`,
+    map, note: `${X.driveNote.split(".")[0]}. Traffic and the road decide the rest.`,
+  });
   return `${head({ title, description: desc, pathname: `${BASE}/near/${h.slug}`, image: hero.file, jsonld, bodyClass: "exp exp-near", near: true })}
+<div class="rf-page">
 ${nav()}
-<main class="nr" data-hotel="${h.slug}">
-<nav class="crumbs wrap" aria-label="Breadcrumb"><a href="${BASE}/">Golden Experiences</a><span>/</span>${area ? `<a href="${BASE}/area/${area.slug}">${esc(cap(area.name))}</a><span>/</span>` : ""}<span>${h.port ? "From" : "Near"} ${esc(h.name)}</span></nav>
-<section class="nr-hero" aria-labelledby="nr-h1">
-  <div class="wrap nr-hero-in">
-    <div class="nr-hero-t">
-      ${h.port ? `<span class="nr-hotel">${chip}</span>` : `<a class="nr-hotel" href="/resorts/${h.slug}/">${chip}</a>`}
-      <h1 class="hh" id="nr-h1">${h.port ? `In port for the day? Things to do from ${esc(h.name)}.` : `Things to do near ${esc(h.name)}.`}</h1>
-      <p class="nr-lead">${esc(lead)}</p>
-      <div class="nr-btns">${btn(h.port ? "Plan my ship day" : "Plan my day out", waPlan, "gold", "", "chat")}${h.port ? btn("Browse from this port", `${BASE}/?hotel=${h.slug}`, "line", "", "arrow") : `<a class="btn btn-line" href="#getting-here">Airport pickup${icon("car", 18)}</a>`}</div>
-    </div>
-    <div class="nr-map-w">${map}<p class="nr-map-note">${esc(X.driveNote.split(".")[0])}. Traffic and the road decide the rest.</p></div>
-  </div>
-</section>
-${jumpBar(bands, air.length ? `<a class="nr-chip" href="#getting-here">Airport<small>${air.length}</small></a>` : "", `<a class="nr-change" href="${BASE}/?hotel=${h.slug}">${icon("pin", 17)}${h.port ? "Change port" : "Change hotel"}</a>`)}
-<div class="wrap nr-list">
-${bands.map((b) => bandHtml(b, h, who, ask)).join("\n")}
-</div>
+<main class="nr rf-pmain" data-hotel="${h.slug}">
+${top}
+${lists.list}
+<div class="rf-paper rf-prest">
+${lists.far}
 ${airportHtml(h, who, air, transfersHref)}
 <section class="wrap nr-also" aria-labelledby="nr-also-h">
   <div class="nr-sec-h"><h2 class="hh" id="nr-also-h">${h.port ? `Resorts near ${esc(h.name)}.` : `Also near ${esc(h.name)}.`}</h2><p>Every resort around here has its own page, with drive times from its own door.</p></div>
@@ -1210,8 +1528,10 @@ ${airportHtml(h, who, air, transfersHref)}
   ${wide ? `<div class="nr-wide">${wide}</div>` : ""}
 </section>
 ${questionsHtml(`Questions about ${h.name}.`, qs)}
+</div>
 </main>
 ${footer()}
+</div>
 ${scripts({ page: "near", whatsapp: S.whatsapp, hotel: h.slug })}
 </body></html>`;
 }
@@ -1222,17 +1542,15 @@ function areaPage(a) {
   const rows = daysOut(P);
   const bands = bandsFor(P, rows, `the middle of ${a.name}`);
   const resorts = RESORT_HOTELS.filter((h) => h.region === a.region).sort((x, y) => (x.status === "Open" ? 0 : 1) - (y.status === "Open" ? 0 : 1) || x.name.localeCompare(y.name));
-  const openN = resorts.filter((h) => h.status === "Open").length;
   const smallOnes = SMALL_HOTELS.filter((h) => h.region === a.region).sort((x, y) => x.name.localeCompare(y.name));
   const port = (X.ports || []).find((p) => p.region === a.region);
   const air = airportRows(P);
-  const [A, B] = rows;
+  const [A] = rows;
   const where = cap(a.name);
-  const waPlan = wa(`Hi Golden Vacation! We're staying ${a.prep} ${a.name} and we'd like to add a day out. Ref GV-EXP-NEAR`);
   const ask = wa(`Hi Golden Vacation! We're staying ${a.prep} ${a.name} and we need a ride to a day out. Ref GV-EXP-NEAR`);
   const groups = mapGroups(rows);
-  const lead = `${leadFrom(groups, `from the middle of ${a.name}`)} Pick your resort below for drive times from its own door. Every price is the published rate, in US$ and J$.`.trim();
-  const map = nearMap({ ring: JM.ring, anchor: { lat: c.lat, lng: c.lng, name: null }, groups, dots: resorts, esc, arrow: arrowIcon, lngSpan: 0.56, title: `Map of ${a.name} with its resorts and the days out near it` });
+  const lead = cap(countLine(rows.filter((x) => !isResortPass(x.v)).length, rows.filter((x) => isResortPass(x.v)).length));
+  const map = nearMap({ ring: JM.ring, anchor: { lat: c.lat, lng: c.lng, name: null }, groups, dots: resorts, esc, arrow: arrowIcon, lngSpan: 0.56, title: `Map of ${a.name} with its resorts and the days out near it`, look: MAP_LOOK });
   const nbHtml = resorts.map((o) => { const ro = RES_BY_NAME[o.name], note = cleanNote(ro && ro.note); return `<a href="${BASE}/near/${o.slug}"><span class="nr-nb-t"><b>${esc(disp(o.name))}</b><small>${esc(note || o.area)}</small></span>${pill(ro)}${icon("arrow", 18, 2.4)}</a>`; }).join("\n");
   const withPick = rows.filter((x) => pickupOf(x.v, P)), pricedRows = rows.filter((x) => pricedPickup(x.v, P));
   const qs = [
@@ -1248,25 +1566,29 @@ function areaPage(a) {
     faqLd(qs),
   ];
   const hero = (A || { v: X.venues[0] }).v.photos[0];
-  return `${head({ title, description: desc, pathname: `${BASE}/area/${a.slug}`, image: hero.file, jsonld, bodyClass: "exp exp-near exp-area", near: true })}
+  const lists = placeLists({ h: P, who: `${cap(a.name).replace(/^The /, "")} hotels`, bands, ask,
+    text: { tours: "Tours and adventures.", toursSub: `Nearest first, with the drive from the middle of ${a.name}.`, passes: "Resort day passes.", passesSub: "A day or an evening at a resort: pool, beach, food and drinks included. No overnight stay.", ask: "No pickup on the one you want?" } });
+  const w = areaWord(a);
+  /* the hotel box: type a hotel and go to its own page (a resort or a port), or to the hub sorted from a smaller hotel. The link under it works without the script. */
+  const box = `<div class="rf-box rf-pbox" data-place-box>
+          <label class="rf-box-f" for="place-in">${icon("pin", 20)}<span class="rf-box-t"><span class="rf-box-l">Where are you staying?</span><input type="search" id="place-in" placeholder="Type your hotel" autocomplete="off" aria-autocomplete="list" aria-controls="place-list"></span></label>
+          <button type="button" class="rf-box-go" data-place-go>Show drive times</button>
+          <ul class="hotel-list" id="place-list" role="listbox" hidden></ul>
+        </div>
+        <p class="rf-pfind"><a href="#resorts">${resorts.length === 1 ? "Or see the resort here" : `Or see all ${resorts.length} resorts here`}</a></p>`;
+  const top = placeTop({
+    crumbs: `<a href="${BASE}/">Golden Experiences</a><span>/</span><span>${esc(where)}</span>`,
+    h1: `<h1 class="rf-ph1" id="nr-h1" style="--em:${w.em}"><span class="rf-pk">${esc(w.kick)}</span> <span class="rf-word rf-pword">${w.lines.map(esc).join(" <br>")}</span>${w.rest ? ` <span class="rf-pand">${esc(w.rest)}</span>` : ""}</h1>`,
+    lead, extra: box, map, note: `${X.driveNote.split(".")[0]}, from the middle of the area. Traffic and the road decide the rest.`,
+  });
+  return `${head({ title, description: desc, pathname: `${BASE}/area/${a.slug}`, image: hero.file, jsonld, bodyClass: "exp exp-near exp-area", near: true, word: true })}
+<div class="rf-page">
 ${nav()}
-<main class="nr" data-area="${a.slug}">
-<nav class="crumbs wrap" aria-label="Breadcrumb"><a href="${BASE}/">Golden Experiences</a><span>/</span><span>${esc(where)}</span></nav>
-<section class="nr-hero" aria-labelledby="nr-h1">
-  <div class="wrap nr-hero-in">
-    <div class="nr-hero-t">
-      <a class="nr-hotel" href="#resorts"><span class="nr-noimg">${icon("pin", 20)}</span><span><b>${resorts.length} ${resorts.length === 1 ? "resort" : "resorts"}${smallOnes.length ? ` and ${smallOnes.length} smaller hotels` : ""}</b><span class="nr-st o"><i></i>${openN} open now</span></span></a>
-      <h1 class="hh" id="nr-h1">Things to do ${a.prep} ${esc(a.name)}.</h1>
-      <p class="nr-lead">${esc(lead)}</p>
-      <div class="nr-btns">${btn("Plan my day out", waPlan, "gold", "", "chat")}<a class="btn btn-line" href="#resorts">Find my resort${icon("arrow", 18)}</a></div>
-    </div>
-    <div class="nr-map-w">${map}<p class="nr-map-note">${esc(X.driveNote.split(".")[0])}, from the middle of the area. Traffic and the road decide the rest.</p></div>
-  </div>
-</section>
-${jumpBar(bands, `<a class="nr-chip" href="#resorts">Resorts<small>${resorts.length}</small></a>${air.length ? `<a class="nr-chip" href="#getting-here">Airport<small>${air.length}</small></a>` : ""}`, "")}
-<div class="wrap nr-list">
-${bands.map((b) => bandHtml(b, P, `${cap(a.name).replace(/^The /, "")} hotels`, ask)).join("\n")}
-</div>
+<main class="nr rf-pmain" data-area="${a.slug}">
+${top}
+${lists.list}
+<div class="rf-paper rf-prest">
+${lists.far}
 <section class="wrap nr-also" id="resorts" aria-labelledby="nr-also-h">
   <div class="nr-sec-h"><h2 class="hh" id="nr-also-h">Resorts ${a.prep} ${esc(a.name)}.</h2><p>Every one has its own page, with drive times from its own door.</p></div>
   <div class="nr-nb">${nbHtml}</div>
@@ -1275,45 +1597,85 @@ ${bands.map((b) => bandHtml(b, P, `${cap(a.name).replace(/^The /, "")} hotels`, 
 </section>
 ${airportHtml(P, a.name, air, "/transfers/")}
 ${questionsHtml(`Questions about ${a.name}.`, qs)}
+</div>
 </main>
 ${footer()}
-${scripts({ page: "near", whatsapp: S.whatsapp })}
+</div>
+${scripts({ page: "near", whatsapp: S.whatsapp, base: BASE, regions: X.regions, hotels: HOTELS.map((o) => [disp(o.name), o.slug, o.region, o.lat, o.lng, o.port ? 1 : 0, o.small ? 0 : 1]) })}
 </body></html>`;
 }
 
 /* ---------- links in: the hub's list of every resort, and "Staying nearby?" on each tour ---------- */
 function hubDirectory() {
-  const fold = (title, count, links, foot = "") => `<details><summary><span><b>${esc(title)}</b>${count ? `<small>${count}</small>` : ""}</span>${icon("chev", 20, 2.6)}</summary><ul>${links}</ul>${foot}</details>`;
+  const fold = (title, count, links, foot = "") => `<details class="rf-fold"><summary><span><b>${esc(title)}</b>${count ? `<small>${count}</small>` : ""}</span>${icon("chev", 18, 2.6)}</summary><ul>${links}</ul>${foot}</details>`;
   const blocks = AREA_PAGES.map((a) => {
     const hs = RESORT_HOTELS.filter((h) => h.region === a.region).sort((x, y) => x.name.localeCompare(y.name));
-    return hs.length ? fold(cap(a.name), `${hs.length} ${hs.length === 1 ? "resort" : "resorts"}`, hs.map((h) => `<li><a href="${BASE}/near/${h.slug}">${esc(disp(h.name))}</a></li>`).join(""), `<a class="eh-dir-area" href="${BASE}/area/${a.slug}">Everything ${a.prep} ${esc(a.name)}${icon("arrow", 16, 2.4)}</a>`) : "";
+    return hs.length ? fold(cap(a.name), `${hs.length} ${hs.length === 1 ? "resort" : "resorts"}`, hs.map((h) => `<li><a href="${BASE}/near/${h.slug}">${esc(disp(h.name))}</a></li>`).join(""), `<a class="rf-fold-a" href="${BASE}/area/${a.slug}">Everything ${a.prep} ${esc(a.name)}${icon("arrow", 16, 2.4)}</a>`) : "";
   }).join("");
   const ports = fold("Cruise ports", `${(X.ports || []).length} ports`, (X.ports || []).map((p) => `<li><a href="${BASE}/near/${p.slug}">${esc(p.name)}</a></li>`).join(""));
   const smalls = fold("Villas and smaller hotels", "by area", AREA_PAGES.filter((a) => SMALL_HOTELS.some((h) => h.region === a.region)).map((a) => `<li><a href="${BASE}/area/${a.slug}">${esc(cap(a.name))}</a></li>`).join(""));
-  return `<section class="eh-dir wrap" id="by-hotel" aria-labelledby="eh-dir-h">
-  <div class="eh-dir-head"><div>${kicker("By hotel")}<h2 class="hh" id="eh-dir-h">Things to do near your hotel.</h2></div><p>Every resort has its own page, with drive times from its door and pickup for that hotel.</p></div>
-  <div class="eh-dir-list">${blocks}${ports}${smalls}</div>
+  return `<section class="rf-w rf-dir" id="by-hotel" aria-labelledby="eh-dir-h">
+  <div class="rf-dir-head"><h2 class="rf-h2" id="eh-dir-h">Things to do near your hotel.</h2><p class="rf-sub">Every resort has its own page, with drive times from its door and pickup for that hotel.</p></div>
+  <div class="rf-dir-list">${blocks}${ports}${smalls}</div>
 </section>`;
+}
+/* a resort day pass points at the three kinds of guest who book one, never at the all-inclusive resorts around it */
+function passAudience(v) {
+  const region = { trelawny: "falmouth" }[v.area] || v.area, area = AREA_BY_REGION[region];
+  const port = portsThatWork(v).filter((r) => r.min <= 60)[0];
+  const tile = (href, ic, title, sub) => `<a class="rf-wt" href="${href}"><span class="rf-wi">${icon(ic, 22, 2)}</span><span class="rf-wx"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${icon("arrow", 18, 2.2)}</a>`;
+  const tiles = [
+    tile(`${BASE}/?cat=passes#locals`, "home", "Living in Jamaica", "Day passes in J$"),
+    port ? tile(`${BASE}/near/${port.pt.slug}`, "ship", `Off a ship at ${port.pt.name.replace(/ cruise port$/, "")}`, `${cap(driveLabel(port.min))} from the pier`) : "",
+    area ? tile(`${BASE}/area/${area.slug}`, "bed", "Staying room-only or at a B&B", "Everything near you") : "",
+  ].filter(Boolean);
+  return `<div class="rf-who"><div class="rf-who-t"><h2 class="rf-h3">Who it's for</h2><p>A day at ${esc(v.short)} without staying the night: the food, the drinks, the pools and the beach.</p></div><div class="rf-wg">${tiles.join("")}</div></div>`;
+}
+/* Day pass pages only (Hana, 4 Dec 2026): under "Who it's for", two ways to ask for the overnight rate at the same resort, one night or two.
+   No price is shown: the request goes to the team by email through the same form as a pass request, the guest gets a copy, and the team
+   replies with the rate. The script for it is the "stay" part of experiences.js. */
+function stayBlock(v) {
+  if (LANG !== "en" || !isResortPass(v)) return "";
+  const kids = !v.adultsOnly, at = esc(v.short || v.name);
+  const tile = (n, ic, title) => `<button type="button" class="rf-stay-b" data-nights="${n}" aria-pressed="false"><span class="rf-wi">${icon(ic, 22, 2)}</span><span class="rf-wx"><b>${title}</b><small>Ask for the rate</small></span>${icon("arrow", 18, 2.2)}</button>`;
+  const field = (id, label, attrs) => `<label class="rf-stay-fl"><span>${label}</span><input id="${id}" ${attrs}></label>`;
+  return `<div class="rf-stay" id="rf-stay">
+      <div class="rf-stay-t"><h2 class="rf-h3">Rather stay the night?</h2><p>Ask for the overnight rate at ${at}. One of our travel professionals replies within working hours.</p></div>
+      <div class="rf-wg rf-stay-o" role="group" aria-label="How many nights">${tile(1, "moon", "One night")}${tile(2, "bed", "Two nights")}</div>
+      <form class="rf-stay-f" id="rf-stay-f" hidden novalidate>
+        <div class="rf-stay-h"><b id="st-what">One night</b> at ${at}</div>
+        ${field("st-date", "Check-in date", 'type="date"')}
+        <div class="rf-stay-row">${field("st-adults", "Adults", 'type="number" min="1" max="12" value="2" inputmode="numeric"')}${kids ? field("st-children", "Children", 'type="number" min="0" max="8" value="0" inputmode="numeric"') : ""}</div>
+        ${field("st-name", "Your name", 'type="text" autocomplete="name"')}
+        ${field("st-email", "Email", 'type="email" autocomplete="email" inputmode="email"')}
+        ${field("st-phone", "WhatsApp or phone", 'type="tel" autocomplete="tel"')}
+        <div class="rf-stay-al" id="st-alert" role="alert" hidden></div>
+        <button type="submit" class="rf-btn-lime" id="st-send">Ask for the rate</button>
+        <div class="rf-stay-n">${kids ? "" : "Adults only, 18 years and older. "}We reply by email with the rate. Nothing is charged. <a href="#" id="st-wa">Prefer WhatsApp? Send it there instead.</a></div>
+      </form>
+    </div>`;
 }
 function stayingNearby(v) {
   if (isLounge(v)) return "";
+  if (isResortPass(v)) return passAudience(v) + stayBlock(v);
   const openish = (h) => /^(Open|New|Closing soon)$/.test(h.status);
   const all = RESORT_HOTELS.filter((h) => !samePlace(h, v)).map((h) => ({ h, min: driveMin(h, v) })).filter((r) => r.min != null).sort((a, b) => a.min - b.min || a.h.name.localeCompare(b.h.name));
   const pick = [...all.filter((r) => openish(r.h)), ...all.filter((r) => !openish(r.h))].slice(0, 6).sort((a, b) => a.min - b.min || a.h.name.localeCompare(b.h.name));
   if (!pick.length) return "";
   const region = { trelawny: "falmouth" }[v.area] || v.area, area = AREA_BY_REGION[region];
-  return `<div class="nr-stay">
-      <div class="nr-stay-h"><div><h2 class="hh">Staying nearby?</h2><p>Drive times to ${esc(v.short)} from the resorts closest to it.</p></div>${area ? `<a class="nr-go" href="${BASE}/area/${area.slug}">All of ${esc(cap(area.name))}${icon("arrow", 16, 2.4)}</a>` : ""}</div>
-      <div class="nr-stay-g">${pick.map(({ h, min }) => `<a href="${BASE}/near/${h.slug}"><span><b>${esc(disp(h.name))}</b><small>${icon("clock", 14)}${esc(cap(driveLabel(min)))}</small></span>${icon("arrow", 17, 2.4)}</a>`).join("")}</div>
-    </div>`;
+  return `<div class="rf-near"><h2 class="rf-h3">Staying nearby?</h2><p>Drive times to ${esc(v.short)} from the resorts closest to it.</p>
+      <div class="rf-fcs">${pick.map(({ h, min }) => `<a class="rf-fc" href="${BASE}/near/${h.slug}">${esc(disp(h.name))}<small>${esc(driveLabel(min))}</small></a>`).join("")}</div>
+      ${area ? `<a class="rf-near-a" href="${BASE}/area/${area.slug}">All of ${esc(cap(area.name))}</a>` : ""}</div>`;
 }
 
 /* ---------- booked page ---------- */
 function bookedPage(previewState = "") {
   if (LANG === "es") return bookedPageEs();
   return `${head({ title: "Your booking | Golden Experiences", description: "Booking confirmation for your Golden Experiences day out in Jamaica.", pathname: `${BASE}/booked`, noindex: true, bodyClass: "exp exp-booked" })}
+<div class="rf-page">
 ${nav()}
-<main class="booked wrap" id="booked" data-state="loading">
+<div class="rf-top rf-strip" aria-hidden="true"></div>
+<main class="rf-paper booked wrap" id="booked" data-state="loading">
   <div class="booked-card">
     <div class="state" data-for="loading">${kicker("One moment")}<h1 class="hh">Confirming your booking.</h1><p>Your card has been charged and we're confirming the booking now. This takes a few seconds.</p></div>
     <div class="state" data-for="confirmed" hidden>${kicker("Booked")}<h1 class="hh">You're in.</h1><p>Your booking is confirmed. The confirmation and your voucher are on their way to <b id="bk-email"></b>. Show it on your phone when you arrive.</p><dl class="bk-dl" id="bk-details"></dl><p class="bk-order">Booking reference <b id="bk-ref"></b><span id="bk-order-wrap"> · Park order <b id="bk-order"></b></span></p></div>
@@ -1323,10 +1685,11 @@ ${nav()}
     <div class="bk-btns">${btn("Message us on WhatsApp", wa("Hi Golden Vacation! I've just booked an experience on your website and I have a question. Ref "), "outline", "", "chat", ' id="bk-wa"')}${btn("Back to experiences", `${BASE}/`, "black")}</div>
   </div>
   <form name="exp-bookings" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="text" name="bot-field"><input type="text" name="ref"><input type="text" name="venue"><input type="text" name="product"><input type="text" name="when"><input type="text" name="guests"><input type="text" name="pickup"><input type="text" name="customer"><input type="email" name="email"><input type="text" name="phone"><input type="text" name="total"><input type="text" name="status"><input type="text" name="order"><input type="text" name="note"></form>
-  <form name="exp-enquiries" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="text" name="bot-field"><input type="text" name="ref"><input type="text" name="venue"><input type="text" name="product"><input type="text" name="rate"><input type="text" name="when"><input type="text" name="guests"><input type="text" name="pickup"><input type="text" name="total"><input type="text" name="hotel"><input type="text" name="page"><textarea name="message"></textarea></form>
+  <form name="exp-enquiries" data-netlify="true" netlify-honeypot="bot-field" hidden><input type="text" name="bot-field"><input type="text" name="ref"><input type="text" name="venue"><input type="text" name="product"><input type="text" name="hours"><input type="text" name="rate"><input type="text" name="when"><input type="text" name="guests"><input type="text" name="pickup"><input type="text" name="total"><input type="text" name="hotel"><input type="text" name="page"><input type="text" name="name"><input type="email" name="email"><input type="text" name="phone"><input type="text" name="ship"><input type="text" name="choice"><input type="text" name="cruise"><input type="text" name="type"><input type="text" name="why"><input type="text" name="via"><input type="text" name="lang"><textarea name="note"></textarea><textarea name="message"></textarea></form>
   <form name="exp-alerts" data-netlify="true" hidden><input type="text" name="ref"><input type="text" name="venue"><input type="text" name="product"><input type="text" name="when"><input type="text" name="customer"><input type="text" name="total"><input type="text" name="error"></form>
 </main>
 ${footer()}
+</div>
 ${scripts({ page: "booked", whatsapp: S.whatsapp, ...(previewState ? { previewState } : {}) })}
 </body></html>`;
 }
@@ -1335,8 +1698,10 @@ ${scripts({ page: "booked", whatsapp: S.whatsapp, ...(previewState ? { previewSt
    hidden Netlify form definitions, which live on the English page */
 function bookedPageEs() {
   return `${head({ title: "Tu reserva | Golden Experiences", description: "Confirmación de tu reserva de excursión en Jamaica con Golden Vacation & Travel.", pathname: `${ES_BASE}/booked`, noindex: true, bodyClass: "exp exp-booked" })}
+<div class="rf-page">
 ${nav()}
-<main class="booked wrap" id="booked" data-state="loading">
+<div class="rf-top rf-strip" aria-hidden="true"></div>
+<main class="rf-paper booked wrap" id="booked" data-state="loading">
   <div class="booked-card">
     <div class="state" data-for="loading">${kicker("Un momento")}<h1 class="hh">Estamos confirmando tu reserva.</h1><p>El cobro a tu tarjeta ya se hizo y estamos confirmando la reserva. Tarda unos segundos.</p></div>
     <div class="state" data-for="confirmed" hidden>${kicker("Reservado")}<h1 class="hh">¡Listo, ya tienes tu lugar!</h1><p>Tu reserva está confirmada. La confirmación y tu voucher van en camino a <b id="bk-email"></b>. Muéstralos en tu teléfono al llegar.</p><dl class="bk-dl" id="bk-details"></dl><p class="bk-order">Número de reserva <b id="bk-ref"></b><span id="bk-order-wrap"> · Pedido del parque <b id="bk-order"></b></span></p></div>
@@ -1347,6 +1712,7 @@ ${nav()}
   </div>
 </main>
 ${footer()}
+</div>
 ${scripts({ page: "booked", whatsapp: S.whatsapp, lang: "es", t: ES.client || {} })}
 </body></html>`;
 }
@@ -1396,8 +1762,10 @@ function partnersPage() {
   ];
   return `${head({ title: "List your tours with Golden Experiences | Jamaica tour operators", description: ptDesc, pathname: `${BASE}/partners`, image: X.venues[0].photos[0].file, jsonld: ptLd, bodyClass: "exp exp-partners" })}
 ${PT_CSS}
+<div class="rf-page">
 ${nav()}
-<main class="partners wrap">
+<div class="rf-top rf-strip" aria-hidden="true"></div>
+<main class="rf-paper partners wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="${BASE}/">Golden Experiences</a><span>/</span><span>List your tours</span></nav>
 <section class="pt-hero" id="pt-top">
   ${kicker("For tour operators")}
@@ -1436,6 +1804,7 @@ ${nav()}
 <section class="pt-done" id="pt-done" hidden>${kicker("Sent")}<h2 class="hh">Thanks. We have your details.</h2><p class="lead">Your reference is <b id="pt-ref-out">on its way to your email</b>. Our team will be in touch on WhatsApp or by email.</p>${btn("Back to Golden Experiences", `${BASE}/`, "outline", "", "arrow")}</section>
 </main>
 ${footer()}
+</div>
 ${scripts({ page: "partners", whatsapp: S.whatsapp })}
 <script>(function () {
   var f = document.getElementById("pt-form"), done = document.getElementById("pt-done"), out = document.getElementById("pt-ref-out");

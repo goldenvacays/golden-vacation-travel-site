@@ -231,6 +231,10 @@
 .pf-in { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--ink); background: #fff; }
 .pf-in input, .pf-in select { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; padding: 0; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); -webkit-appearance: none; appearance: none; }
 .pf-in input::placeholder { color: var(--muted); font-weight: 600; }
+/* the note on a request: the same box as the other fields, tall enough for two lines */
+.pf-in.pf-area { height: auto; align-items: stretch; padding: 12px 14px; }
+.pf-in textarea { flex: 1; min-width: 0; width: 100%; min-height: 46px; margin: 0; border: 0; background: transparent; padding: 0; font: inherit; font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--ink); resize: vertical; -webkit-appearance: none; appearance: none; }
+.pf-in textarea::placeholder { color: var(--muted); font-weight: 600; }
 .pf-in select { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230E0F0E' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right center; padding-right: 22px; }
 .pf-hint { font-size: 12px; line-height: 1.45; color: var(--muted); }
 /* the panel's own calendar: days that can't be booked are greyed and can't be tapped */
@@ -253,6 +257,18 @@
 .cal-d.sel { background: var(--ink); color: #fff; }
 .cal-d[disabled] { color: var(--ink); opacity: .22; cursor: not-allowed; text-decoration: line-through; text-decoration-thickness: 2px; background: transparent; }
 .cal-legend { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+/* early booking: the saving under each open date, and the strip above the options that explains it */
+.cal-d.has-tag { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1; }
+.cal-d small { font-size: 10px; font-weight: 800; line-height: 1; color: #0b6b34; }
+.cal-d.sel small { color: #fff; }
+.early { margin: 0 0 14px; padding: 16px 18px; border-radius: 18px; background: var(--alt); }
+.early-h { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; }
+.early-g { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.early-g li { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: #fff; }
+.early-g b { font-size: 17px; font-weight: 800; line-height: 1.1; }
+.early-g small { font-size: 12px; line-height: 1.3; color: var(--ink-2); }
+.early-n { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+@media (max-width: 560px) { .early-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pf-hint.bad { color: #B42318; font-weight: 700; }
 .pf-hint.ok { color: var(--res); font-weight: 700; }
 .pf-hint.warn { color: var(--warn); font-weight: 700; }
