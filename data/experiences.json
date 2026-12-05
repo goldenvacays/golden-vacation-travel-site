@@ -2108,7 +2108,7 @@
       "notIncluded": [
         "Transport (ask us to add a transfer)",
         "Spa treatments and premium spirits",
-        "Overnight stay (ask about adding a room)"
+        "Overnight stay"
       ],
       "before": [
         "Full refund if you cancel 72 hours or more before.",
@@ -2117,8 +2117,7 @@
         "Not available 24 to 25 December or 31 December to 1 January."
       ],
       "gettingThere": [
-        "Coral Spring, Trelawny, about 45 minutes from Montego Bay and a few minutes from Falmouth port.",
-        "Finishing at 2am? Ask about adding a room."
+        "Coral Spring, Trelawny, about 45 minutes from Montego Bay and a few minutes from Falmouth port."
       ],
       "blackout": [
         "12-24",
@@ -2128,22 +2127,22 @@
       ],
       "products": [
         {
-          "id": "evening-pass",
-          "name": "Evening pass",
-          "badge": "Best seller",
-          "hours": "6:00pm to 2:00am",
-          "desc": "Adults only, until 2am. Birthdays, anniversaries, or a Friday that deserves better.",
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "Adults only",
+          "hours": "10:00am to 6:00pm",
+          "desc": "An all-inclusive day at the resort, adults only: food, drinks, the pools and the beach.",
           "audience": "everyone",
           "visitor": {
             "usd": 167
           }
         },
         {
-          "id": "day-pass",
-          "name": "Day pass",
-          "badge": "Adults only",
-          "hours": "10:00am to 6:00pm",
-          "desc": "All-inclusive day access, adults only. Same price as the evening, which runs eight hours.",
+          "id": "evening-pass",
+          "name": "Evening pass",
+          "badge": "Best seller",
+          "hours": "6:00pm to 2:00am",
+          "desc": "Adults only, until 2am. Birthdays, anniversaries, or a Friday that deserves better.",
           "audience": "everyone",
           "visitor": {
             "usd": 167
@@ -2275,11 +2274,11 @@
       ],
       "products": [
         {
-          "id": "evening-pass",
-          "name": "Evening pass",
-          "badge": "Until 2am",
-          "hours": "6:00pm to 2:00am",
-          "desc": "The evening version, same price as the day, and it runs to 2am. Family friendly.",
+          "id": "day-pass",
+          "name": "Day pass",
+          "badge": "Kids half price",
+          "hours": "10:00am to 6:00pm",
+          "desc": "All-inclusive beach and pool day.",
           "audience": "everyone",
           "visitor": {
             "usd": 155,
@@ -2287,11 +2286,11 @@
           }
         },
         {
-          "id": "day-pass",
-          "name": "Day pass",
-          "badge": "Kids half price",
-          "hours": "10:00am to 6:00pm",
-          "desc": "All-inclusive beach and pool day.",
+          "id": "evening-pass",
+          "name": "Evening pass",
+          "badge": "Until 2am",
+          "hours": "6:00pm to 2:00am",
+          "desc": "The evening version, same price as the day, and it runs to 2am. Family friendly.",
           "audience": "everyone",
           "visitor": {
             "usd": 155,
