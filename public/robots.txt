@@ -1,4 +1,26 @@
+# Every crawler may read the site, including the AI assistants' search crawlers
+# (ChatGPT, Claude, Perplexity, Gemini, Copilot), so they can find and recommend the tours and resorts.
+# Booking functions are never crawled. A plain-text summary for AI assistants is at /llms.txt
+
 User-agent: *
+Allow: /
+Disallow: /.netlify/functions/
+
+# Named here so the choice is on record. A named group replaces the * group for that crawler,
+# which is why each one repeats the functions rule.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: Bingbot
+User-agent: DuckAssistBot
 Allow: /
 Disallow: /.netlify/functions/
 

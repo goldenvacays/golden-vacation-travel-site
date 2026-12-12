@@ -17,11 +17,52 @@
 ## Book
 
 - [Jamaica tours, day passes and airport lounges](https://goldenvacays.com/experiences/): JamWest, Mystic Mountain, the Negril catamaran, Poko Loko, resort day passes and Club MoBay / Club Kingston lounges, with US$ and J$ prices.
-- [Things to do near your resort](https://goldenvacays.com/hotel-status/#near): one page per resort listing the tours closest to it, with drive times and pickup.
+- [Things to do near your resort](https://goldenvacays.com/experiences/area/montego-bay): one page per resort and cruise port listing the tours closest to it, with drive times and pickup (see the tours section below).
 - [Jamaica airport transfers](https://goldenvacays.com/transfers/): private transfers from Montego Bay (MBJ), Kingston (KIN) and Ocho Rios (OCJ) airports, priced per vehicle, taxes included.
 - [Coming to Jamaica](https://goldenvacays.com/jamaica/): resort stays for visitors from the USA, the UK and Canada, and Jamaicans coming home; also in Spanish.
 - [Getaways from Jamaica](https://goldenvacays.com/getaways/): trips from Jamaica to Panama, Medellín, Punta Cana, Lima and more, and visa-free countries for Jamaicans.
 - [Get a quote](https://goldenvacays.com/quote/)
+
+<!-- experiences:start (written by scripts/build-llms.mjs from data/experiences.json) -->
+## Jamaica tours, day passes and airport lounges (Golden Experiences)
+
+Golden Experiences is the tours section of goldenvacays.com, sold by Golden Vacation and Travel, a Jamaican travel agency. Prices are the published per-person visitor prices in US$ (residents see J$ rates on the same pages). Hotel pickup is included where it says so. Guests book on the tour's page, or ask the team on WhatsApp (+1 876 360 1567). Full list: https://goldenvacays.com/experiences/
+
+### Montego Bay
+
+- [Iberostar Waves Rose Hall Beach](https://goldenvacays.com/experiences/iberostar-waves-rose-hall): St James, Jamaica. The closest of the three Rose Hall resorts to Montego Bay. Two pools, a kids' pool, Star Camp and towel service. Full day; 15 min from Montego Bay; Spa and day-room options. From US$116 per person. Golden replies with availability, then sends a card link.
+- [Iberostar Selection Rose Hall Suites](https://goldenvacays.com/experiences/iberostar-selection-rose-hall): St James, Jamaica. Pools, a children's area, the beach, and all-inclusive restaurants and bars. The middle of the three Rose Hall resorts. Full day; 15 min from Montego Bay; Children's area. From US$138 per person. Golden replies with availability, then sends a card link.
+- [JOIA Rose Hall by Iberostar](https://goldenvacays.com/experiences/joia-rose-hall): St James, Jamaica. Adults only. Three adults-only pools, the beach, unlimited food and drink, tennis and volleyball. Day, spa or night; Adults only, 18+; 15 min from Montego Bay. From US$187 per person. Golden replies with availability, then sends a card link.
+- [Club MoBay](https://goldenvacays.com/experiences/club-mobay): Sangster International, Montego Bay, Jamaica. Sangster International. Fast track through the airport, five departure lounges, a spa, a children's room and an adults-only room. Fast track; Timed to your flight; Children US$23 to US$48. From US$35 per person. Booked and paid by card on the page, confirmed straight away.
+
+### Trelawny (Falmouth)
+
+- [JamWest Braco](https://goldenvacays.com/experiences/jamwest-braco): Trelawny, Jamaica. JamWest's park in Braco, Trelawny: ATV and buggy trails, ziplines over the treetops, horseback and the JamCulture tour, with the sea below. 1 to 4 hours; 20 min from Falmouth; Children from US$67. Pickup included from Ocho Rios, Falmouth and Montego Bay hotels. From US$95 per person. Visitor rate booked and paid by card on the page, confirmed straight away; resident rate (Jamaican ID) booked through the team.
+- [Ocean Eden Bay](https://goldenvacays.com/experiences/ocean-eden-bay): Trelawny, Jamaica. Adults only. The evening pass runs to 2am for the same price as the day, and nothing else on the island does that. Day or evening; Adults only, 18+; All-inclusive. From US$167 per person. Golden confirms the date first, then the guest pays.
+- [Ocean Coral Spring](https://goldenvacays.com/experiences/ocean-coral-spring): Trelawny, Jamaica. All-inclusive resort access on the Trelawny coast, day or evening. Families welcome, and the evening runs to 2am. Day or evening; Families welcome; Children half price. From US$155 per person. Golden confirms the date first, then the guest pays.
+
+### Ocho Rios
+
+- [Mystic Mountain](https://goldenvacays.com/experiences/mystic-mountain): St Ann, Jamaica. Bobsled, Raggamuffin coaster and the canopy zipline above Ocho Rios, with Dunn's River Falls on the bigger passes. About 2 hours; 10 min from the Ocho Rios port; Closed Fridays. Pickup from resorts in Ocho Rios, Falmouth and Montego Bay. From US$80 per person. Booked and paid by card on the page, confirmed straight away.
+- [Poko Loko Floating Bar](https://goldenvacays.com/experiences/poko-loko): St Ann, Jamaica. Jamaica's first floating bar, off Mahogany Beach in Ocho Rios. Four sessions a day, from morning swim to midnight dancing. Three-hour sessions; Adults only, 18+; Four sessions a day. Pickup included from Couples Tower Isle to Falmouth, also from Montego Bay. From US$140 per person. Booked and paid by card on the page, confirmed straight away.
+
+### Negril
+
+- [JamWest Adventure Park](https://goldenvacays.com/experiences/jamwest): Westmoreland, Jamaica. ATV trails through the mangroves, eight zipline towers, horseback into the sea and a half-mile push kart run, 28 minutes outside Negril. 1 to 4 hours; Hotel pickup included; Children from US$45. Pickup included from Negril and Montego Bay hotels. From US$65 per person. Visitor rate booked and paid by card on the page, confirmed straight away; resident rate (Jamaican ID) booked through the team.
+- [JamWest Water Park](https://goldenvacays.com/experiences/jamwest-water-park): Westmoreland, Jamaica. Slides, bumper boats, mineral bath, aviary and petting zoo. The cheapest full day out we sell. Stay all day; Pickup from Negril included; Children US$25. From US$31 per person. Booked and paid by card on the page, confirmed straight away.
+- [JamWest Catamaran](https://goldenvacays.com/experiences/jamwest-catamaran): Westmoreland, Jamaica. Sunset cruise along Seven Mile Beach with an open bar, a snorkel stop and Rick's Cafe for the cliff jumpers as the sun goes down. 3.5 hours, sails 2:30pm; Hotel pickup included; Children Tue and Thu, US$65. Pickup included in Negril, also from Hanover and Montego Bay. From US$90 per person. Visitor rate booked and paid by card on the page, confirmed straight away; resident rate (Jamaican ID) booked through the team.
+
+### Kingston
+
+- [Club Kingston](https://goldenvacays.com/experiences/club-kingston): Norman Manley International, Kingston, Jamaica. Norman Manley International. Fast track, full bar, showers and an escort to your gate. Fast track; Escort to the gate; Children US$23 to US$48. From US$35 per person. Booked and paid by card on the page, confirmed straight away.
+
+### Find tours by where you are staying
+
+- Things to do near each Jamaica resort and cruise port, with drive times and pickup: https://goldenvacays.com/experiences/near/<resort-name> (for example https://goldenvacays.com/experiences/near/riu-ocho-rios and https://goldenvacays.com/experiences/near/falmouth-cruise-port).
+- By area: https://goldenvacays.com/experiences/area/ocho-rios, https://goldenvacays.com/experiences/area/montego-bay, https://goldenvacays.com/experiences/area/negril, https://goldenvacays.com/experiences/area/falmouth, https://goldenvacays.com/experiences/area/lucea, https://goldenvacays.com/experiences/area/south-coast
+- Cruise passengers: the Ocho Rios, Falmouth and Montego Bay port pages show which tours get guests back to the ship in time.
+- En español: https://goldenvacays.com/experiences/es/jamwest, https://goldenvacays.com/experiences/es/mystic-mountain, https://goldenvacays.com/experiences/es/poko-loko, https://goldenvacays.com/experiences/es/jamwest-catamaran
+<!-- experiences:end -->
 
 ## About
 
