@@ -187,8 +187,8 @@
     (X.venues || []).forEach(function (v) { VEN[v.slug] = v; });
     var cards = $$(".ecard", groupsBox), homes = cards.map(function (c) { return { card: c, grid: c.parentNode }; });
     var near = $("#eh-near", root), empty = $("#vempty", root), mode = $("#hotel-note", root), modeT = $(".eh-mode-t", root);
-    var band = { b30: $('[data-band="30"] .eh-grid', near), b60: $('[data-band="60"] .eh-grid', near), far: $('[data-band="far"] .eh-grid', near) };
-    var farT = $(".eh-far-t", near), nearLink = $("#eh-near-link", root);
+    var band = { b30: $('[data-band="30"] .eh-grid', near), b60: $('[data-band="60"] .eh-grid', near), far: $('[data-band="far"] .eh-grid', near), pass: $('[data-band="pass"] .eh-grid', near) };
+    var farT = $('[data-band="far"] .eh-far-t', near), passT = $('[data-band="pass"] .eh-far-t', near), passFold = $('[data-band="pass"] details', near), nearLink = $("#eh-near-link", root);
     var hIn = $("#hotel-in", root), hList = $("#hotel-list", root), hClear = $("#hotel-clear", root);
     var state = { cat: "all", local: false }, hotel = null, cursor = -1;
     function cap1(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
@@ -210,16 +210,22 @@
     function filterCards() {
       var shown = 0;
       cards.forEach(function (c) {
-        var ok = (state.cat === "all" || (c.getAttribute("data-cats") || "").split(" ").indexOf(state.cat) >= 0) && (!state.local || (c.getAttribute("data-doors") || "").split(" ").indexOf("locals") >= 0);
+        var ok = !c._own && (state.cat === "all" || (c.getAttribute("data-cats") || "").split(" ").indexOf(state.cat) >= 0) && (!state.local || (c.getAttribute("data-doors") || "").split(" ").indexOf("locals") >= 0);
         c.hidden = !ok; if (ok) shown++;
       });
+      groupsBox.classList.toggle("eh-filtered", state.cat !== "all" || state.local); /* a tab or "I live in Jamaica" is on: on phones every match shows, none waits behind "See all" */
       $$(".eh-group", groupsBox).forEach(function (g) { g.hidden = !$$(".ecard", g).some(function (c) { return !c.hidden; }); });
       $$(".eh-band", near).forEach(function (b) { b.hidden = !$$(".ecard", b).some(function (c) { return !c.hidden; }); });
       if (farT) { var n = $$(".ecard", band.far).filter(function (c) { return !c.hidden; }).length; farT.textContent = hotel && hotel.port ? n + " more, a long day or not on a ship day" : n + " more further away"; }
+      /* a guest at an all-inclusive: the day passes at other resorts wait in their own fold, open when they ask for day passes */
+      if (passT && band.pass) { var np = $$(".ecard", band.pass).filter(function (c) { return !c.hidden; }).length; passT.textContent = np === 1 ? "1 day pass at another resort" : np + " day passes at other resorts"; if (passFold) passFold.open = state.cat === "passes"; }
       if (empty) empty.hidden = shown > 0;
       $$(".eh-tabs [data-cat]", root).forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-cat") === state.cat ? "true" : "false"); });
     }
     function layout() {
+      /* someone staying at an all-inclusive rarely buys a day pass at another one: for them the tours lead, those passes go last in a fold, and their own resort's pass isn't offered */
+      var allInc = !!hotel && hotel.resort && !hotel.port && !!band.pass;
+      cards.forEach(function (c) { c._own = allInc && c.getAttribute("data-at") === hotel.slug; });
       if (!hotel) {
         homes.forEach(function (h) { h.grid.appendChild(h.card); });
         $$(".eh-port", groupsBox).forEach(function (p) { p.parentNode.appendChild(p); });
@@ -232,7 +238,7 @@
           if (t) { t.hidden = m == null && tier === "ok"; t.textContent = tier === "no" ? "Not on a ship day" : tier === "ask" ? "Long day, ask us" : cap1(driveLabel(m)); }
           return { c: c, m: m == null ? 9999 : m, tier: tier };
         }).sort(function (a, b) { return (a.tier === "no") - (b.tier === "no") || a.m - b.m; });
-        rows.forEach(function (r) { (r.tier === "ok" && r.m <= 30 ? band.b30 : r.tier === "ok" && r.m <= 60 ? band.b60 : band.far).appendChild(r.c); });
+        rows.forEach(function (r) { (allInc && r.c.getAttribute("data-rp") === "1" ? band.pass : r.tier === "ok" && r.m <= 30 ? band.b30 : r.tier === "ok" && r.m <= 60 ? band.b60 : band.far).appendChild(r.c); });
         var t30 = $('[data-band="30"] h3', near), t60 = $('[data-band="60"] h3', near);
         if (t30) t30.textContent = hotel.port ? "30 min or less from the pier" : "30 min or less";
         if (t60) t60.textContent = hotel.port ? "Within the hour, still a ship day" : "Within the hour";
@@ -435,13 +441,13 @@
       adults: $("#adults", root), children: $("#children", root), childStep: $("#child-step", root), childNote: $("#child-note", root), adultUnit: $("#adult-unit", root), childUnit: $("#child-unit", root),
       pickupWrap: $("#pf-pickup-wrap", root), pickup: $("#pf-pickup", root), pickupAreaWrap: $("#pf-pickup-area-wrap", root), pickupOtherWrap: $("#pf-pickup-other-wrap", root), pickupHotel: $("#pf-pickup-hotel", root), hotelIn: $("#pf-hotel-in", root), hotelList: $("#pf-hotel-list", root), pickupNote: $("#pickup-note", root), previewWrap: $("#pf-preview", root),
       contact: $("#pf-contact", root), first: $("#pf-first", root), last: $("#pf-last", root), email: $("#pf-email", root), phone: $("#pf-phone", root), ship: $("#pf-ship", root),
-      preview: $("#msg-preview", root), cta: $("#cta", root), ctaLabel: $("#cta-label", root), ctaSub: $("#cta-sub", root), ctaAlt: $("#cta-alt", root), ctaWa: $("#cta-wa", root),
+      preview: $("#msg-preview", root), cta: $("#cta", root), ctaLabel: $("#cta-label", root), ctaSub: $("#cta-sub", root), ctaAlt: $("#cta-alt", root), ctaAltQ: $("#cta-alt-q", root), ctaWa: $("#cta-wa", root), note: $("#pf-note", root), noteWrap: $("#pf-note-wrap", root),
       rateNote: $("#rate-note", root), flightIn: $("#pf-flight-in", root), flightOut: $("#pf-flight-out", root),
       stickyTotal: $("#sticky-total", root), stickySub: $("#sticky-sub", root), stickyCta: $("#sticky-cta", root),
       payWhen: $("#pay-when", root), step1: $("#step-1", root), step2: $("#step-2", root), next: $("#next", root), nextSub: $("#next-sub", root), back: $("#step-back", root), sum: $("#sum", root),
       cruiseLink: $("#cruise-link", root), cruiseWrap: $("#pf-cruise-wrap", root),
     };
-    var state = { product: null, rate: V.rates ? "visitor" : (V.products[0] && V.products[0].audience === "resident" ? "resident" : "visitor"), date: "", time: "", adults: 2, children: 0, pickup: V.pickups ? V.pickups[0].key : null, pickupMode: "hotel", pickupHotel: "", pickupPlace: null, choices: {}, sessions: null, availOk: null, ref: ref(), aboard: 0, cruisePort: null, step: 1, cruiseOpen: false };
+    var state = { product: null, rate: V.rates ? "visitor" : (V.products[0] && V.products[0].audience === "resident" ? "resident" : "visitor"), date: "", time: "", adults: 2, children: 0, pickup: V.pickups ? V.pickups[0].key : null, pickupMode: "hotel", pickupHotel: "", pickupPlace: null, choices: {}, sessions: null, availOk: null, ref: ref(), aboard: 0, cruisePort: null, step: 1, cruiseOpen: false, sending: false, done: false };
     var HOTELS = hotelsOf(X), REGIONS = X.regions || {};
 
     /* ---- ship days: which port the guest is coming from, and what fits before all-aboard ---- */
@@ -529,6 +535,7 @@
       return "";
     }
 
+    function noteText() { return el.note && el.noteWrap && !el.noteWrap.hidden ? el.note.value.replace(/\s+/g, " ").trim().slice(0, 600) : ""; }
     function message() {
       var p = product(); if (!p) return "";
       var pr = price(), lines = [];
@@ -553,6 +560,7 @@
       else lines.push(L("Total: ") + L("to be priced"));
       var nm = [el.first && el.first.value.trim(), el.last && el.last.value.trim()].filter(Boolean).join(" ");
       if (nm) lines.push(L("Name: ") + nm);
+      var nt = noteText(); if (nt) lines.push(L("Note: ") + nt);
       if (cruise()) { var pt0 = portOf(); lines.push(L("Cruise: ") + [el.ship && el.ship.value.trim(), pt0 ? L("from ") + pt0.name : "", state.aboard ? L("all-aboard ") + clockText(state.aboard) : L("all-aboard time not given")].filter(Boolean).join(", ") + L(shipBlock() ? " (flagged: not on a ship day)" : shipAsk() ? " (long day, please check)" : "")); }
       lines.push(Lf("Sent from goldenvacays.com/experiences/{slug}", { slug: V.slug }));
       return lines.join("\n");
@@ -578,7 +586,7 @@
       });
       if (el.timesNote) {
         if (cruise() && list.length && list.every(late)) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint bad"; el.timesNote.textContent = Lf("No start gets you back to the pier by {time}", { time: clockText(backBy()) }) + (portOf() ? Lf(" from {port}", { port: portOf().name }) : "") + "." + (state.aboard ? "" : L(" Later all-aboard? Pick it below.")); }
-        else if (state.availOk === false) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint"; el.timesNote.textContent = L("Live availability is offline right now, so we'll confirm the time by WhatsApp."); }
+        else if (state.availOk === false) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint"; el.timesNote.textContent = L("Live availability is offline right now, so we'll confirm the time when we reply."); }
         else if (state.sessions && !state.sessions.length) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint bad"; el.timesNote.textContent = L("Nothing left on that date. Try another day, or ask us and we'll check with the park."); }
         else if (state.sessions) { el.timesNote.hidden = false; el.timesNote.className = "pf-hint ok"; el.timesNote.textContent = Lf("Live availability from the park for {date}.", { date: longDate(state.date) }); }
         else { el.timesNote.hidden = true; }
@@ -660,25 +668,28 @@
       var fh0 = $("#fact-hotel", root), fht0 = $("#fact-hotel-t", root);
       if (fh0 && fht0 && myHotel && myHotel.port) { var dm = driveMin(myHotel, V, REGIONS), tr = shipTier(SD, V.sd, dm); fh0.hidden = dm == null && tr !== "no"; fht0.textContent = (dm != null ? Lf("{drive} from {place}", { drive: driveLabel(dm), place: myHotel.name }) : myHotel.name) + L(tr === "no" || V.sd === 0 ? " · not on a ship day" : tr === "ask" ? " · a long day, we check it first" : " · fits a ship day"); }
       /* contact + cta */
-      if (el.contact) el.contact.hidden = !inst;
+      if (el.contact) el.contact.hidden = false; // a request asks who's booking too: it goes to us by email and they get a copy
       var shipWrap = $("#pf-ship-wrap", root); if (shipWrap) shipWrap.hidden = V.slug.indexOf("club-") === 0;
       var liveOff = inst && live && state.availOk === false;
       var canPay = inst && !liveOff;
-      el.cta.innerHTML = (canPay ? ICON_CARD : ICON_CHAT) + '<span id="cta-label"></span>';
+      el.cta.innerHTML = (canPay ? ICON_CARD : ICON_MAIL) + '<span id="cta-label"></span>';
       $("#cta-label", el.cta).textContent = canPay ? Lf("Book and pay {total}", { total: pr.lead }) : L(shipBlock() ? "Ask us anyway" : (isRequest() ? "Request this date" : "Send enquiry"));
       if (el.payWhen) {
         el.payWhen.hidden = !arrivalOk();
-        if (payOnArrival()) { el.cta.innerHTML = ICON_CARD + '<span id="cta-label"></span>'; $("#cta-label", el.cta).textContent = Lf("Reserve, pay {total} on arrival", { total: pr.lead }); if (el.preview && el.preview.parentNode) el.preview.parentNode.hidden = true; if (el.ctaAlt) el.ctaAlt.hidden = true; }
+        if (payOnArrival()) { el.cta.innerHTML = ICON_CARD + '<span id="cta-label"></span>'; $("#cta-label", el.cta).textContent = Lf("Reserve, pay {total} on arrival", { total: pr.lead }); }
       }
-      el.ctaSub.textContent = canPay ? L(live ? "Confirmed straight away, paid by card on a secure page. You'll get the confirmation by email." : "Paid by card on a secure page and confirmed straight away. We send your booking details shortly by email and WhatsApp.") : liveOff ? L("Live availability is offline, so this goes to us on WhatsApp and we confirm the time with the park. Nothing is charged now.") : shipBlock() ? shipText() + L(" Ask us anyway and we'll suggest what fits your ship day. Nothing is charged now.") : shipAsk() ? shipText() + L(" This goes to us on WhatsApp first. Nothing is charged now.") : L(pickupByHand() ? "Pickup from the port is priced by hand, so this goes to us on WhatsApp first and we confirm the total. Nothing is charged now." : isRequest() ? "We confirm availability first, then send a secure card link. Nothing is charged now." : "We reply within working hours with a secure card link. Nothing is charged now.");
-      if (el.ctaAlt) el.ctaAlt.hidden = !canPay;
-      if (el.previewWrap) el.previewWrap.hidden = canPay; // the WhatsApp text only matters when the booking goes by WhatsApp
+      el.ctaSub.textContent = canPay ? L(live ? "Confirmed straight away, paid by card on a secure page. You'll get the confirmation by email." : "Paid by card on a secure page and confirmed straight away. We send your booking details shortly by email and WhatsApp.") : liveOff ? L("Live availability is offline, so this comes to us as a request and we confirm the time with the park. Nothing is charged now.") : shipBlock() ? shipText() + L(" Ask us anyway and we'll suggest what fits your ship day. Nothing is charged now.") : shipAsk() ? shipText() + L(" This comes to us as a request first. Nothing is charged now.") : L(pickupByHand() ? "Pickup from the port is priced by hand, so this comes to us as a request first and we confirm the total. Nothing is charged now." : isRequest() ? "We confirm availability first, then send a secure card link. Nothing is charged now." : "We reply within working hours with a secure card link. Nothing is charged now.");
+      /* WhatsApp is the second option on every path: before paying it's "talk to a person first", on a request it's "send it there instead" */
+      if (el.ctaAlt) el.ctaAlt.hidden = false;
+      if (el.ctaAltQ) el.ctaAltQ.textContent = L(canPay ? "Rather talk to a person first?" : "Prefer WhatsApp?");
+      if (el.noteWrap) el.noteWrap.hidden = canPay; // a request has room for a note (a ride, a birthday, a question), a card payment doesn't need one
+      if (el.previewWrap) el.previewWrap.hidden = true; // pages built before requests went by email still carry the WhatsApp text box
       if (el.dateNote) { var prob = dateProblem(state.date); el.dateNote.hidden = !prob; el.dateNote.className = "pf-hint bad"; el.dateNote.textContent = prob; }
-      el.preview.textContent = message();
+      if (el.preview) el.preview.textContent = message();
       /* two steps: the booking and its total first, then who's booking and the payment */
       if (el.step1) el.step1.hidden = state.step !== 1;
       if (el.step2) el.step2.hidden = state.step !== 2;
-      if (el.nextSub) el.nextSub.textContent = L(canPay ? "Next: your details, then a secure card page. Nothing is charged yet." : "Next: send it to us on WhatsApp. Nothing is charged now.");
+      if (el.nextSub) el.nextSub.textContent = L(canPay ? "Next: your details, then a secure card page. Nothing is charged yet." : "Next: your details, then send the request. Nothing is charged now.");
       if (el.stickyCta) el.stickyCta.firstChild.textContent = L(state.step === 1 ? "Continue" : (canPay ? "Book" : "Request"));
       renderSummary(p, pr, r);
       syncSticky();
@@ -725,7 +736,7 @@
       if (V.pickups && rateOf(p) === "visitor" && state.pickup !== "own" && !state.pickupHotel && instant()) { if (el.hotelIn) el.hotelIn.focus(); throw new Error(L("Where should the driver collect you? Pick your hotel or area from the list, or choose I'll make my own way.")); }
     }
     var ICON_CARD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 10h20"></path></svg>';
-    var ICON_CHAT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>';
+    var ICON_MAIL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;display:block"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></svg>';
 
     /* option rows */
     function selectProduct(id, scroll) {
@@ -921,7 +932,7 @@
       if (el.pickupNote) {
         var t = "";
         if (mode === "own") t = L("No pickup. The meeting point comes with your details.");
-        else if (mode === "hotel" && state.pickupHotel && pk) t = pk.key === "own" ? Lf("No pickup from {place} on this one, so it's priced without pickup. Make your own way, or ask us on WhatsApp about a transfer.", { place: state.pickupHotel }) : pk.request ? Lf("Pickup from {place} is priced by hand, so this one goes to us on WhatsApp and we confirm the transfer price before anything is charged.", { place: pk.label }) : pk.label + (pk.add ? Lf(", +{amount} per person", { amount: usd(pk.add) }) : L(", pickup included")) + ".";
+        else if (mode === "hotel" && state.pickupHotel && pk) t = pk.key === "own" ? Lf("No pickup from {place} on this one, so it's priced without pickup. Make your own way, or ask us on WhatsApp about a transfer.", { place: state.pickupHotel }) : pk.request ? Lf("Pickup from {place} is priced by hand, so this one comes to us as a request and we confirm the transfer price before anything is charged.", { place: pk.label }) : pk.label + (pk.add ? Lf(", +{amount} per person", { amount: usd(pk.add) }) : L(", pickup included")) + ".";
         else if (mode === "other" && pk) t = (LANG === "es" && REGIONS[pk.key] ? REGIONS[pk.key].label : pk.label.replace(/ hotel$/i, "")) + (pk.add ? Lf(", +{amount} per person", { amount: usd(pk.add) }) : L(", pickup included")) + L(". Give us the villa or Airbnb name and we confirm the pickup point.");
         else t = V.pickupNote ? V.pickupNote : L(V.pickups.some(function (x) { return x.add; }) ? "Pickup from Negril hotels is included. Lucea and Montego Bay pickups are priced per person." : "Hotel pickup from Negril and Montego Bay is included.");
         el.pickupNote.textContent = t;
@@ -995,7 +1006,7 @@
     /* the bottom bar shows whenever the real button is off screen (a sticky panel taller than the window keeps it below the fold on laptops) */
     var sticky = $("#sticky-bar", root), seen = {};
     function stepBtn() { return state.step === 1 && el.next ? el.next : el.cta; }
-    function syncSticky() { if (!sticky) return; var b = stepBtn(); sticky.hidden = !!seen[b.id]; }
+    function syncSticky() { if (!sticky) return; var b = stepBtn(); sticky.hidden = !!state.done || !!seen[b.id]; }
     if (sticky && "IntersectionObserver" in window) { var io = new IntersectionObserver(function (es) { es.forEach(function (x) { seen[x.target.id] = x.isIntersecting; }); syncSticky(); }, { threshold: 0.5 }); [el.next, el.cta].forEach(function (b) { if (b) io.observe(b); }); }
     if (el.stickyCta) el.stickyCta.addEventListener("click", function () {
       var b = stepBtn(), r = b.getBoundingClientRect();
@@ -1008,21 +1019,68 @@
     if (el.back) el.back.addEventListener("click", function () { var box = $("#exp-alert", root); if (box) box.remove(); goStep(1); });
     if (el.cruiseLink) el.cruiseLink.addEventListener("click", function () { state.cruiseOpen = true; render(); track("exp_cruise_open", { venue: V.slug }); });
 
-    /* every WhatsApp request is also logged as a Netlify form entry (exp-enquiries), so the site keeps its own list of what came through */
+    /* A request goes to the team by email. It is posted as a Netlify form entry (exp-enquiries); the team's email and the guest's
+       own copy are sent from that entry (netlify/functions/submission-created.mjs), and the site keeps its own list of what came through.
+       The same entry is written when the guest picks WhatsApp instead (via "whatsapp": the team is told, no copy goes out). */
+    function whyRequest(cardError) { /* why this one isn't a card payment, for the team's email */
+      var p = product();
+      if (cardError) return "card-error";
+      if (instant() && live && state.availOk === false) return "live-off";
+      if (shipBlock()) return "ship-block";
+      if (shipAsk()) return "ship-ask";
+      if (pickupByHand()) return "port-pickup";
+      if (rateOf(p) === "resident") return "resident";
+      return V.booking === "request" || (p && p.request) ? "on-request" : "";
+    }
+    function enquiryBody(text, via, cardError) {
+      var p = product(), pr = price(), pk = V.pickups && rateOf(p) === "visitor" ? pickupOf() : null, ch = chosen(), a = state.adults, c = state.children;
+      var rows = text.split("\n"), val = function (label) { var k = L(label), m = rows.filter(function (l) { return l.indexOf(k) === 0; })[0]; return m ? m.slice(k.length) : ""; };
+      var val1 = function (el1) { return el1 ? el1.value.trim() : ""; };
+      return new URLSearchParams({ "form-name": "exp-enquiries", ref: state.ref, venue: V.name, product: p ? p.name : "", hours: (p && p.hours) || "", rate: rateOf(p),
+        when: rows.filter(function (l) { return /^(Date|Arrives|Departs|Fecha):/.test(l); }).join(" · "),
+        guests: p && p.perParty ? "2 people" : a + (a === 1 ? " adult" : " adults") + (c ? ", " + c + (c === 1 ? " child" : " children") : ""),
+        pickup: pk ? (pk.key === "own" ? "own way" : (state.pickupHotel || pk.label) + (pk.request ? ", transfer to be priced" : "")) : "",
+        choice: ch.length ? (p.choose.fixed ? p.choose.fixed + " + " : "") + ch.map(choiceLabel).join(" + ") : "", cruise: val("Cruise: "),
+        total: (pr.lead || "") + (pr.note ? " (" + pr.note.replace(/\.$/, "") + ")" : ""), hotel: (savedHotel(X) || {}).name || "", page: location.pathname,
+        name: [val1(el.first), val1(el.last)].filter(Boolean).join(" "), email: val1(el.email), phone: val1(el.phone), ship: val1(el.ship), note: noteText(),
+        type: V.panel || "", why: whyRequest(cardError), via: via, lang: LANG, message: text });
+    }
     function logEnquiry(text) {
       if (PREVIEW) return;
-      try {
-        var p = product(), pr = price(), pk = V.pickups ? pickupOf() : null;
-        var body = new URLSearchParams({ "form-name": "exp-enquiries", ref: state.ref, venue: V.name, product: p ? p.name : "", rate: rateOf(p), when: (text.match(/^(Date|Arrives|Departs|Fecha):.*$/m) || [""])[0], guests: state.adults + " adults" + (state.children ? ", " + state.children + " children" : ""), pickup: pk ? (pk.key === "own" ? "own way" : (state.pickupHotel || pk.label)) : "", total: pr.lead || "", hotel: (savedHotel(X) || {}).name || "", page: location.pathname, message: text });
-        fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString(), keepalive: true }).catch(function () {});
-      } catch (e) {}
+      try { fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: enquiryBody(text, "whatsapp").toString(), keepalive: true }).catch(function () {}); } catch (e) {}
     }
     function sendWhatsApp() {
       var text = message();
-      track("exp_request", { venue: V.slug, product: state.product, rate: rateOf(product()), instant: false, code: state.ref });
+      track("exp_request", { venue: V.slug, product: state.product, rate: rateOf(product()), instant: false, code: state.ref, via: "whatsapp" });
       logEnquiry(text);
       if (!PREVIEW && window.GV_WA_EXIT) window.GV_WA_EXIT({ ref: state.ref || "", where: "exp-panel", total: (price() || {}).lead || "", context: text });
       window.open(waUrl(text), "_blank", "noopener");
+    }
+    function contactOk() {
+      need(el.first, L("We need a first name for the request.")); need(el.last, L("And a last name.")); need(el.email, L("We reply by email, so we need an address."));
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.email.value.trim())) { el.email.focus(); throw new Error(L("That email doesn't look right.")); }
+      need(el.phone, L("A WhatsApp or phone number, in case we need to reach you quickly."));
+    }
+    /* cardError: the guest got here because the card page didn't open, so the team is told why an on-the-spot tour arrived as a request */
+    function sendRequest(cardError) {
+      if (state.sending || state.done) return; // a second tap while it's on its way sends nothing twice
+      checkStep1(); contactOk();
+      var text = message();
+      track("exp_request", { venue: V.slug, product: state.product, rate: rateOf(product()), instant: false, code: state.ref, via: "email" });
+      if (PREVIEW) { alertBox("In the live site this sends the request to the team's inbox and emails the guest a copy with reference " + state.ref + ". Nothing is charged."); return; }
+      state.sending = true; el.cta.disabled = true; $("#cta-label", el.cta).textContent = L("Sending…");
+      fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: enquiryBody(text, "email", cardError).toString() })
+        .then(function (r) { if (!r.ok) throw new Error("not sent"); track("generate_lead", { lead_source: "experiences_request", where: V.slug }); showSent(); })
+        .catch(function () { state.sending = false; el.cta.disabled = false; render(); alertBox(L("That didn't send. Check your connection and try again, or send the same request by WhatsApp."), "wa"); });
+    }
+    function showSent() {
+      var box = document.createElement("div"), mail = el.email.value.trim();
+      box.className = "reserved"; box.setAttribute("role", "status");
+      box.innerHTML = L('<span class="kicker">Request sent</span><h3 class="hh"></h3><p>Your reference is <b class="r-ref"></b>. A copy is on its way to <b class="r-mail"></b>. One of our travel professionals replies within working hours to confirm it. Nothing has been charged.</p>');
+      $("h3", box).textContent = L("We have your request.");
+      $(".r-ref", box).textContent = state.ref; $(".r-mail", box).textContent = mail;
+      var gone = $("#exp-alert", root); if (gone) gone.remove();
+      state.done = true; el.step2.innerHTML = ""; el.step2.appendChild(box); syncSticky(); box.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     function need(field, msg) { if (!field || !field.value.trim()) { field && field.focus(); throw new Error(msg); } }
     function pay(mode) {
@@ -1056,7 +1114,7 @@
           if (x.j && x.j.url) { window.location.href = x.j.url; return; }
           throw new Error((x.j && x.j.error) || "The payment page didn't open.");
         })
-        .catch(function (e) { el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same booking by WhatsApp and we'll confirm it by hand."), true); });
+        .catch(function (e) { el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same booking to us as a request and we'll confirm it by hand."), "request"); });
     }
     function reserve(body) {
       var p0 = product() || {};
@@ -1073,17 +1131,17 @@
           box.innerHTML = L('<span class="kicker">Reserved</span><h3 class="hh"></h3><p>Your reference is <b class="r-ref"></b>. The details are on their way to <b class="r-mail"></b>, and one of our travel professionals will send your pickup details shortly.</p>');
           $("h3", box).textContent = Lf("You're booked in. You pay {total} when you arrive.", { total: lead });
           $(".r-ref", box).textContent = x.j.ref || state.ref; $(".r-mail", box).textContent = (body.customer && body.customer.email) || L("your email");
-          el.step2.innerHTML = ""; el.step2.appendChild(box); box.scrollIntoView({ behavior: "smooth", block: "center" });
+          state.done = true; el.step2.innerHTML = ""; el.step2.appendChild(box); syncSticky(); box.scrollIntoView({ behavior: "smooth", block: "center" });
         })
-        .catch(function (e) { el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same booking by WhatsApp and we'll confirm it by hand."), true); });
+        .catch(function (e) { el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same booking to us as a request and we'll confirm it by hand."), "request"); });
     }
-    function alertBox(text, offerWa) {
+    function alertBox(text, offer) { /* offer: "request" adds a link that sends the booking as a request, "wa" one that opens WhatsApp */
       var box = $("#exp-alert", root), anchor = stepBtn();
       if (box && box.nextSibling !== anchor) { box.remove(); box = null; }
       if (!box) { box = document.createElement("div"); box.id = "exp-alert"; box.className = "pf-hint bad"; box.setAttribute("role", "alert"); box.style.cssText = "padding:12px 14px;border-radius:12px;background:#FFF4E5;color:#8A6D12;font-size:13px;line-height:1.45"; anchor.parentNode.insertBefore(box, anchor); }
       box.innerHTML = "";
       box.appendChild(document.createTextNode(text + " "));
-      if (offerWa) { var a = document.createElement("a"); a.href = "#"; a.textContent = L("Send by WhatsApp"); a.style.cssText = "text-decoration:underline;color:inherit;font-weight:800"; a.addEventListener("click", function (e) { e.preventDefault(); sendWhatsApp(); }); box.appendChild(a); }
+      if (offer) { var a = document.createElement("a"); a.href = "#"; a.textContent = L(offer === "request" ? "Send it as a request" : "Send by WhatsApp"); a.style.cssText = "text-decoration:underline;color:inherit;font-weight:800"; a.addEventListener("click", function (e) { e.preventDefault(); if (offer !== "request") { sendWhatsApp(); return; } try { sendRequest(true); } catch (err) { alertBox(err.message); } }); box.appendChild(a); }
       box.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     if (el.payWhen) el.payWhen.addEventListener("change", function () { render(); });
@@ -1094,8 +1152,7 @@
         if (state.step === 1 && el.next) { checkStep1(); goStep(2); return; } // Enter in a step-one field moves on, it never tries to pay
         if (payOnArrival()) { pay("arrival"); return; }
         if (instant() && (!live || state.availOk !== false)) { pay(); return; }
-        if (!isFlight) { var prob = dateProblem(state.date); if (prob) { alertBox(prob); return; } }
-        sendWhatsApp();
+        sendRequest();
       } catch (err) { alertBox(err.message); }
     });
 

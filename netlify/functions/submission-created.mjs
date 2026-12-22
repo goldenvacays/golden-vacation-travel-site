@@ -3,6 +3,7 @@
    The "groups" form also: the guest gets a confirmation with their reference and the brief we received.
    The "jamaica" form (Coming to Jamaica pages): the guest gets a confirmation in English or Spanish, with a GV-JAM reference.
    The Teachers' Day page posts the same form (audience teachers-day, reference GV-TEACH) and gets its own wording.
+   The "exp-enquiries" form (a request from a tour or day pass page, sent by email): the guest gets a copy with their GV-EXP reference.
    Netlify's own notification still goes out as configured until it is switched off in the Netlify UI.
 
    Needs, in Netlify env:
@@ -14,6 +15,7 @@
    Without RESEND_API_KEY the function logs and does nothing, so the forms keep working. */
 
 import { teamEmail, isDuplicateTap, briefLines, nice, esc, notifyList } from "./_notify.mjs";
+import { expRequestEmail, wantsRequestCopy } from "./_exp-request.mjs";
 
 const FROM = process.env.GROUPS_FROM || "Golden Vacation & Travel <groups@goldenvacays.com>";
 const TEAM_FROM = process.env.FORMS_FROM || "Golden Vacation website <website@goldenvacays.com>";
@@ -110,6 +112,11 @@ export const handler = async (event) => {
       "Golden Vacation & Travel", "IATA-accredited, offices in Jamaica and Florida.", "Call 876 817 3467"].join("\n");
     const html = `<div style="font-family:Archivo,Helvetica,Arial,sans-serif;color:#0E0F0E;max-width:560px;line-height:1.5;font-size:16px"><p>Hi ${esc(who)},</p><p>Thanks for sending the details of ${esc(biz)}. Your reference is <b style="background:#F2B93B;padding:2px 8px;border-radius:999px">${esc(f.ref || "")}</b>.</p><p>Our team will be in touch on WhatsApp or by email about listing your tours on Golden Experiences.</p><p style="font-size:14px;margin-top:24px"><b>Golden Vacation &amp; Travel</b><br>IATA-accredited, offices in Jamaica and Florida.<br>Call 876 817 3467</p></div>`;
     jobs.push(send(key, { from: process.env.PARTNERS_FROM || "Golden Experiences <experiences@goldenvacays.com>", to: [f.email], reply_to: REPLY_TO, subject: `We have your details: ${biz} (${f.ref || ""})`, text, html }));
+  }
+  /* a request from a tour or day pass page that came by email: the guest's copy, from the same sender as their booking emails */
+  if (form === "exp-enquiries" && wantsRequestCopy(f)) {
+    const g = expRequestEmail(f);
+    jobs.push(send(key, { from: process.env.EXP_FROM || "Golden Experiences <experiences@goldenvacays.com>", to: [String(f.email).trim()], reply_to: REPLY_TO, subject: g.subject, text: g.text, html: g.html }));
   }
   if (NOTIFY.length && !isDuplicateTap(payload)) {
     const t = teamEmail(payload);
