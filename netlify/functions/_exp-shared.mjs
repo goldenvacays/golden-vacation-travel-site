@@ -42,10 +42,10 @@ export function visitorTotal(venue, product, adults, children, pickupKey) {
   const c = Math.max(0, Math.min(16, Number(children) || 0));
   if (product.perParty) return { total: product.visitor.usd, adults: 2, children: 0, note: "for two" };
   const pk = pickupOf(venue, pickupKey);
-  if (pk && pk.request) return { error: `Pickup from ${pk.label} is priced by hand. Send it as a WhatsApp request and we confirm the total first.` };
+  if (pk && pk.request) return { error: `Pickup from ${pk.label} is priced by hand. Send it as a request and we confirm the total first.` };
   const add = pk ? pk.add || 0 : 0;
   const addC = pk ? (pk.addChild != null ? pk.addChild : add) : 0;
-  if (c > 0 && product.visitor.usdChild == null) return { error: "Children on this one are priced by a person. Send it as a WhatsApp request." };
+  if (c > 0 && product.visitor.usdChild == null) return { error: "Children on this one are priced by a person. Send it as a request." };
   if (c > 0 && venue.adultsOnly) return { error: "Adults only at this venue." };
   const total = a * (product.visitor.usd + add) + (c > 0 ? c * (product.visitor.usdChild + addC) : 0); // no usdChild => 0 * NaN, so only price children when there are any
   return { total, adults: a, children: c, pickup: pk ? pk.label : "" };
@@ -191,7 +191,7 @@ export function shipDayProblem(venue, product, timeLabel, portSlug, aboardMins) 
   const drive = venue.drive ? venue.drive[port.region] : null;
   if (SHIP.venues[venue.slug] === 0) return null; // airport lounges are flight-day things, a remembered port means nothing here
   if (drive != null && drive > S.askDrive) return `Not on a ship day from ${port.name}: too far for the hours in port. Ask us on WhatsApp and we'll suggest what fits.`;
-  if (drive != null && drive > S.okDrive) return `A long day from ${port.name}. Send it as a WhatsApp request and we check it against your all-aboard time first.`;
+  if (drive != null && drive > S.okDrive) return `A long day from ${port.name}. Send it as a request and we check it against your all-aboard time first.`;
   const sd = SHIP.products[`${venue.slug}:${product.id}`] || {};
   const backBy = Number(aboardMins) > 0 ? Number(aboardMins) - 60 : S.backBy;
   const stay = sd.flex ? Math.min(sd.mins || 120, 120) : (sd.mins || 180), d = drive || 0;

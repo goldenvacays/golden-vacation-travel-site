@@ -13,7 +13,7 @@ export const handler = async (event) => {
   let b; try { b = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "Bad JSON" }); }
   const venue = findVenue(b.slug), product = findProduct(venue, b.product);
   if (!venue || !product) return json(404, { error: "Unknown product" });
-  if (venue.booking !== "instant" || !product.visitor || product.request || !isLive(product)) return json(400, { error: "This one is booked by WhatsApp, not on the spot." });
+  if (venue.booking !== "instant" || !product.visitor || product.request || !isLive(product)) return json(400, { error: "This one is booked by request, not on the spot." });
   const prob = dateProblem(venue, product, b.date, undefined, b.children);
   if (prob) return json(400, { error: prob });
   const c = b.customer || {};
