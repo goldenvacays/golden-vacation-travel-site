@@ -1313,15 +1313,17 @@
           "id": "two-tours",
           "name": "Two tours",
           "badge": "",
-          "hours": "About 3 hours",
+          "hours": "About 2½ hours",
+          "mins": 150,
           "times": [
-            "10:00am",
+            "9:00am",
             "12 noon",
             "2:00pm"
           ],
           "audience": "everyone",
           "visitor": {
-            "usd": 169
+            "usd": 179,
+            "usdChild": 125.3
           },
           "resident": {
             "jmd": 22200
@@ -1345,17 +1347,16 @@
           "id": "atv",
           "name": "ATV tour",
           "badge": "",
-          "hours": "45 to 60 minutes",
+          "hours": "75 minutes",
           "times": [
-            "10:00am",
+            "9:00am",
             "12 noon",
-            "2:00pm",
-            "4:00pm"
+            "2:00pm"
           ],
           "audience": "everyone",
           "visitor": {
-            "usd": 125,
-            "usdChild": 88
+            "usd": 135,
+            "usdChild": 94.5
           },
           "resident": {
             "jmd": 16400
@@ -1371,16 +1372,16 @@
           "id": "zipline",
           "name": "Zipline tour",
           "badge": "",
-          "hours": "About 60 minutes",
+          "hours": "75 minutes",
           "times": [
-            "10:00am",
+            "9:00am",
             "12 noon",
             "2:00pm"
           ],
           "audience": "everyone",
           "visitor": {
             "usd": 115,
-            "usdChild": 81
+            "usdChild": 80.5
           },
           "resident": {
             "jmd": 15100
@@ -1419,17 +1420,16 @@
           "id": "horseback",
           "name": "Horseback riding",
           "badge": "",
-          "hours": "About 60 minutes",
+          "hours": "75 minutes",
           "times": [
-            "10:00am",
+            "9:00am",
             "12 noon",
-            "2:00pm",
-            "4:00pm"
+            "2:00pm"
           ],
           "audience": "everyone",
           "visitor": {
-            "usd": 95,
-            "usdChild": 67
+            "usd": 115,
+            "usdChild": 80.5
           },
           "resident": {
             "jmd": 12500
@@ -1450,8 +1450,6 @@
         "negril": 135,
         "south": 150
       },
-      "shipDay": false,
-      "shipDayNote": "Not set up for ship days yet",
       "pickups": [
         {
           "key": "ocho",
@@ -1467,6 +1465,21 @@
           "key": "mobay",
           "label": "Montego Bay",
           "add": 0
+        },
+        {
+          "key": "falmouth-cruise-port",
+          "label": "Falmouth cruise port",
+          "request": true
+        },
+        {
+          "key": "ocho-rios-cruise-port",
+          "label": "Ocho Rios cruise port",
+          "request": true
+        },
+        {
+          "key": "montego-bay-cruise-port",
+          "label": "Montego Bay cruise port",
+          "request": true
         },
         {
           "key": "own",
@@ -1524,7 +1537,7 @@
           {
             "key": "ATV",
             "label": "ATV",
-            "time": "45 to 60 min",
+            "time": "75 min",
             "product": "atv",
             "color": "#C2561A",
             "tint": "#FCEBDD",
@@ -1533,7 +1546,7 @@
           {
             "key": "Zipline",
             "label": "Zipline",
-            "time": "About 60 min",
+            "time": "75 min",
             "product": "zipline",
             "color": "#23845A",
             "tint": "#DFF2E8",
@@ -1542,7 +1555,7 @@
           {
             "key": "Horseback",
             "label": "Horseback",
-            "time": "About 60 min",
+            "time": "75 min",
             "product": "horseback",
             "color": "#8E6528",
             "tint": "#F6ECDD",
@@ -1644,6 +1657,7 @@
       "closedWeekdays": [
         5
       ],
+      "opens": "11:00am",
       "products": [
         {
           "id": "gold",

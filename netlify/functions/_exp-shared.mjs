@@ -230,7 +230,7 @@ export function shipDayProblem(venue, product, timeLabel, portSlug, aboardMins) 
   const backBy = Number(aboardMins) > 0 ? Number(aboardMins) - 60 : S.backBy;
   const stay = sd.flex ? Math.min(sd.mins || 120, 120) : (sd.mins || 180), d = drive || 0;
   const start = timeLabel ? clockMins(timeLabel) : (sd.starts && sd.starts.length ? sd.starts[0] : null);
-  const fits = sd.no ? false : start != null ? start + stay + d <= backBy : S.arrive + d + stay + d <= backBy;
+  const fits = sd.no ? false : start != null ? start + stay + d <= backBy : Math.max(S.arrive + d, sd.open || 0) + stay + d <= backBy;
   if (!fits) return `That ${timeLabel ? "start" : "option"} can't get you back to the pier in time from ${port.name}. Pick an earlier start, or ask us on WhatsApp.`;
   return null;
 }

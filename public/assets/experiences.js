@@ -99,7 +99,7 @@
     var sd = p.sd || {}; if (sd.no) return false;
     var stay = sd.flex ? Math.min(sd.mins || 120, 120) : (sd.mins || 180), d = drive || 0;
     if (startMins != null) return startMins + stay + d <= backBy;
-    return SD.arrive + d + stay + d <= backBy;
+    return Math.max(SD.arrive + d, sd.open || 0) + stay + d <= backBy;
   }
   function placeLabel(hh, regions) { return hh.port ? "Cruise port" : (regions && regions[hh.region] ? regions[hh.region].label : hh.region); }
   /* type-ahead over hotels and cruise ports: ports also answer to "cruise", "ship", "terminal", "pier", "dock" and the short town names; an empty box lists the ports first so cruise guests see them without typing.
