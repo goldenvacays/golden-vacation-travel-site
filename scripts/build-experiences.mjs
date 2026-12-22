@@ -22,6 +22,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { roundRing, ringPath, jpegSize } from "./lib-island.mjs";
 import { nearMap } from "./lib-nearmap.mjs";
+import { orgNode, venueNodes, listItem } from "./lib-ai.mjs"; // structured data for search engines and AI assistants
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const X = JSON.parse(fs.readFileSync(path.join(ROOT, "data/experiences.json"), "utf8"));
@@ -548,7 +549,8 @@ function hubPage() {
   const faqs = hb.questions.map(([q, a]) => `<div class="faq-i"><b>${esc(q)}</b><p>${esc(a)}</p></div>`).join("");
   const jsonld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Golden Vacation & Travel", item: S.origin }, { "@type": "ListItem", position: 2, name: "Golden Experiences", item: `${S.origin}${BASE}/` }] },
-    { "@context": "https://schema.org", "@type": "ItemList", name: "Golden Experiences in Jamaica", itemListElement: gridOrder().map((v, i) => ({ "@type": "ListItem", position: i + 1, name: v.name, url: `${S.origin}${BASE}/${v.slug}` })) },
+    orgNode(S),
+    { "@context": "https://schema.org", "@type": "ItemList", name: "Golden Experiences in Jamaica", itemListElement: gridOrder().map((v, i) => listItem(S, v, i, `${S.origin}${BASE}/${v.slug}`, `${S.origin}${img(v.photos[0].file)}`, fromPrice(v))) },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: hb.questions.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ];
   return `${head({ title: "Golden Experiences | Jamaica tours, day passes and airport lounges", description: "Day passes at Ocean and the Rose Hall resorts, JamWest and Mystic Mountain tours, the Negril catamaran, Poko Loko and airport lounges. Prices in US$ and J$.", pathname: `${BASE}/`, image: heroImg, jsonld, bodyClass: "exp exp-hub", near: true })}
@@ -783,8 +785,8 @@ function venuePage(v) {
   const es = LANG === "es", here = es ? `${ES_BASE}/${v.slug}` : `${BASE}/${v.slug}`; // this page's own address
   const jsonld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Golden Vacation & Travel", item: S.origin }, es ? { "@type": "ListItem", position: 2, name: "Jamaica en español", item: `${S.origin}/jamaica/es/` } : { "@type": "ListItem", position: 2, name: "Golden Experiences", item: `${S.origin}${BASE}/` }, { "@type": "ListItem", position: 3, name: v.name, item: `${S.origin}${here}` }] },
-    { "@context": "https://schema.org", "@type": "TouristAttraction", name: v.name, description: v.blurb, url: `${S.origin}${here}`, image: `${S.origin}${img(hero.file)}`, address: { "@type": "PostalAddress", addressRegion: v.parish, addressCountry: "JM" } },
-    ...v.products.filter(live).filter((p) => p.visitor).map((p) => ({ "@context": "https://schema.org", "@type": "Product", name: `${v.name}: ${p.name}`, description: p.desc, offers: { "@type": "Offer", price: p.visitor.usd, priceCurrency: "USD", availability: "https://schema.org/InStock", url: `${S.origin}${here}`, seller: { "@type": "TravelAgency", name: "Golden Vacation & Travel" } } })),
+    orgNode(S),
+    ...venueNodes(S, v, { url: `${S.origin}${here}`, images: v.photos.map((p) => `${S.origin}${img(p.file)}`), products: v.products.filter(live), areaLabel: areaName(v.area) }),
   ];
   /* Spanish pages: the browser gets the language, its strings, and the region and cruise-port names in Spanish */
   const esCfg = es ? { lang: "es", t: ES.client || {}, booked: `${ES_BASE}/booked` } : {};
@@ -1180,7 +1182,7 @@ function nearPage(h0) {
   const crumbsArea = area ? [{ "@type": "ListItem", position: 3, name: cap(area.name), item: `${S.origin}${BASE}/area/${area.slug}` }] : [];
   const jsonld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Golden Vacation & Travel", item: S.origin }, { "@type": "ListItem", position: 2, name: "Golden Experiences", item: `${S.origin}${BASE}/` }, ...crumbsArea, { "@type": "ListItem", position: 3 + crumbsArea.length, name: `${h.port ? "From" : "Near"} ${h.name}`, item: `${S.origin}${BASE}/near/${h.slug}` }] },
-    { "@context": "https://schema.org", "@type": "ItemList", name: `Things to do ${h.port ? "from" : "near"} ${h.name}`, itemListElement: (h.port ? fits : rows).map(({ v }, i) => ({ "@type": "ListItem", position: i + 1, name: v.name, url: `${S.origin}${BASE}/${v.slug}` })) },
+    { "@context": "https://schema.org", "@type": "ItemList", name: `Things to do ${h.port ? "from" : "near"} ${h.name}`, itemListElement: (h.port ? fits : rows).map(({ v }, i) => listItem(S, v, i, `${S.origin}${BASE}/${v.slug}`, `${S.origin}${img(v.photos[0].file)}`, fromPrice(v))) },
     faqLd(qs),
   ];
   const hero = (A || rows[0] || { v: X.venues[0] }).v.photos[0];
