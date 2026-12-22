@@ -1537,7 +1537,7 @@
           {
             "key": "ATV",
             "label": "ATV",
-            "time": "45 to 60 min",
+            "time": "75 min",
             "product": "atv",
             "color": "#C2561A",
             "tint": "#FCEBDD",
@@ -1546,7 +1546,7 @@
           {
             "key": "Zipline",
             "label": "Zipline",
-            "time": "About 60 min",
+            "time": "75 min",
             "product": "zipline",
             "color": "#23845A",
             "tint": "#DFF2E8",
@@ -1555,7 +1555,7 @@
           {
             "key": "Horseback",
             "label": "Horseback",
-            "time": "About 60 min",
+            "time": "75 min",
             "product": "horseback",
             "color": "#8E6528",
             "tint": "#F6ECDD",
