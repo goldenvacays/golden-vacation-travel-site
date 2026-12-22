@@ -1450,8 +1450,6 @@
         "negril": 135,
         "south": 150
       },
-      "shipDay": false,
-      "shipDayNote": "Not set up for ship days yet",
       "pickups": [
         {
           "key": "ocho",
@@ -1467,6 +1465,21 @@
           "key": "mobay",
           "label": "Montego Bay",
           "add": 0
+        },
+        {
+          "key": "falmouth-cruise-port",
+          "label": "Falmouth cruise port",
+          "request": true
+        },
+        {
+          "key": "ocho-rios-cruise-port",
+          "label": "Ocho Rios cruise port",
+          "request": true
+        },
+        {
+          "key": "montego-bay-cruise-port",
+          "label": "Montego Bay cruise port",
+          "request": true
         },
         {
           "key": "own",
@@ -1644,6 +1657,7 @@
       "closedWeekdays": [
         5
       ],
+      "opens": "11:00am",
       "products": [
         {
           "id": "gold",

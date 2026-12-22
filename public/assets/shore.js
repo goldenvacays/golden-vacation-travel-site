@@ -37,7 +37,10 @@
       } else if (p.starts.length) {
         var ok = p.starts.filter(function (s) { return s >= arrive && s + p.mins + d <= backBy; });
         if (ok.length) o = { p: p, start: ok[0], end: ok[0] + p.mins, pier: ok[0] + p.mins + d, timed: 1 };
-      } else if (arrive + p.mins + d <= backBy) o = { p: p, start: arrive, end: arrive + p.mins, pier: arrive + p.mins + d };
+      } else {
+        var st = Math.max(arrive, p.open || 0);
+        if (st + p.mins + d <= backBy) o = { p: p, start: st, end: st + p.mins, pier: st + p.mins + d, timed: p.open ? 1 : 0 };
+      }
       if (o && (!best || p.usd < best.p.usd || (p.usd === best.p.usd && o.pier < best.pier))) best = o;
     });
     if (!best) return { v: v, fit: "no", why: d > 60 ? "About " + dur(d) + " each way, too far for the hours in port." : "No start gets you back to the pier in time." };

@@ -251,7 +251,9 @@ function shipDayOf(p, v) {
   const mins = p.mins || (range && start != null && end != null ? end - start : durationMins(p.hours));
   const pass = v.panel === "pass";
   const no = p.shipDay === false || v.shipDay === false || (start != null && start >= 16 * 60) || (starts.length && Math.min(...starts) >= 16 * 60);
-  return { starts: starts.length ? starts : (start != null ? [start] : []), mins: mins || (pass ? 120 : 180), flex: pass, no: !!no };
+  /* a venue that opens later than the ship gets in (Mystic Mountain at 11am, Hana 22 Dec 2026): an untimed visit can't start before it */
+  const open = !starts.length && start == null && v.opens ? clockMins(v.opens) : null;
+  return { starts: starts.length ? starts : (start != null ? [start] : []), mins: mins || (pass ? 120 : 180), flex: pass, no: !!no, ...(open != null ? { open } : {}) };
 }
 /* which tier a tour falls in for a ship day from a port: ok (books on the spot), ask (WhatsApp first), no (not offered) */
 const shipTier = (v, minsOneWay) => v.shipDay === false ? "no" : minsOneWay == null ? "ok" : minsOneWay > SHIP.askDrive ? "no" : minsOneWay > SHIP.okDrive ? "ask" : "ok";
@@ -260,7 +262,7 @@ const productFits = (p, v, drive) => {
   const s = shipDayOf(p, v); if (s.no || v.shipDay === false) return false;
   const stay = s.flex ? Math.min(s.mins, 120) : s.mins, d = drive || 0;
   if (s.starts.length) return s.starts.some((st) => st + stay + d <= SHIP_CFG.backBy);
-  return SHIP_CFG.arrive + d + stay + d <= SHIP_CFG.backBy;
+  return Math.max(SHIP_CFG.arrive + d, s.open || 0) + stay + d <= SHIP_CFG.backBy;
 };
 const venueShipOk = (v, drive) => v.shipDay !== false && v.products.filter(live).some((p) => productFits(p, v, drive));
 const portsThatWork = (v) => (X.ports || []).map((pt) => ({ pt, min: driveMin(pt, v) })).filter((r) => r.min != null && shipTier(v, r.min) === "ok" && venueShipOk(v, r.min)).sort((a, b) => a.min - b.min);
@@ -1849,7 +1851,7 @@ function shoreData() {
       const s = shipDayOf(p, v);
       const range = String(p.hours || "").match(/(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*to\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))/i);
       const close = range ? clockMins(range[2]) : null;
-      return { id: p.id, name: p.name, usd: p.visitor.usd, hours: noDash(p.hours || ""), starts: s.starts, mins: s.mins, flex: s.flex ? 1 : 0, no: s.no ? 1 : 0, ...(close != null && s.starts.length && close > s.starts[0] ? { close } : {}) };
+      return { id: p.id, name: p.name, usd: p.visitor.usd, hours: noDash(p.hours || ""), starts: s.starts, mins: s.mins, flex: s.flex ? 1 : 0, no: s.no ? 1 : 0, ...(s.open != null ? { open: s.open } : {}), ...(close != null && s.starts.length && close > s.starts[0] ? { close } : {}) };
     }).filter((p) => !p.no);
     return { slug: v.slug, name: v.name, pass: v.panel === "pass" ? 1 : 0, booking: v.booking, sd: v.shipDay === false ? 0 : 1, img: img(ph.file), alt: ph.alt,
       chips: (v.chips || []).slice(0, 2), adults: v.adultsOnly ? 1 : 0, closed: (v.facts || []).find((f) => /^closed /i.test(f)) || "", drive, products };
