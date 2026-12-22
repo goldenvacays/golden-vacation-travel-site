@@ -1313,15 +1313,17 @@
           "id": "two-tours",
           "name": "Two tours",
           "badge": "",
-          "hours": "About 3 hours",
+          "hours": "About 2½ hours",
+          "mins": 150,
           "times": [
-            "10:00am",
+            "9:00am",
             "12 noon",
             "2:00pm"
           ],
           "audience": "everyone",
           "visitor": {
-            "usd": 169
+            "usd": 179,
+            "usdChild": 125.3
           },
           "resident": {
             "jmd": 22200
@@ -1345,17 +1347,16 @@
           "id": "atv",
           "name": "ATV tour",
           "badge": "",
-          "hours": "45 to 60 minutes",
+          "hours": "75 minutes",
           "times": [
-            "10:00am",
+            "9:00am",
             "12 noon",
-            "2:00pm",
-            "4:00pm"
+            "2:00pm"
           ],
           "audience": "everyone",
           "visitor": {
-            "usd": 125,
-            "usdChild": 88
+            "usd": 135,
+            "usdChild": 94.5
           },
           "resident": {
             "jmd": 16400
@@ -1371,16 +1372,16 @@
           "id": "zipline",
           "name": "Zipline tour",
           "badge": "",
-          "hours": "About 60 minutes",
+          "hours": "75 minutes",
           "times": [
-            "10:00am",
+            "9:00am",
             "12 noon",
             "2:00pm"
           ],
           "audience": "everyone",
           "visitor": {
             "usd": 115,
-            "usdChild": 81
+            "usdChild": 80.5
           },
           "resident": {
             "jmd": 15100
@@ -1419,17 +1420,16 @@
           "id": "horseback",
           "name": "Horseback riding",
           "badge": "",
-          "hours": "About 60 minutes",
+          "hours": "75 minutes",
           "times": [
-            "10:00am",
+            "9:00am",
             "12 noon",
-            "2:00pm",
-            "4:00pm"
+            "2:00pm"
           ],
           "audience": "everyone",
           "visitor": {
-            "usd": 95,
-            "usdChild": 67
+            "usd": 115,
+            "usdChild": 80.5
           },
           "resident": {
             "jmd": 12500
