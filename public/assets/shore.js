@@ -56,7 +56,7 @@
     var pier = v.pass
       ? '<p class="sh-pier"><small>Time at the resort</small><b>' + dur(x.there) + "</b><span>Leave the resort by " + clock(o.end) + "</span></p>"
       : '<p class="sh-pier"><small>Back at the pier by</small><b>' + clock(o.pier) + "</b><span>" + (aboard ? dur(aboard - o.pier) + " before all-aboard" : "With the usual " + clock(SD.backBy + 60) + " all-aboard") + "</span></p>";
-    var facts = [o.p.hours, v.closed, v.adults ? "Adults only" : "", "Full refund 72 hours ahead"].filter(Boolean).join(" · ");
+    var facts = [(v.pass && /^\d/.test(o.p.hours) ? "Resort open " : "") + o.p.hours, v.closed, "Full refund 72 hours ahead"].filter(Boolean).join(" · ");
     return '<article class="sh-tk">' +
       (ask ? '<span class="sh-badge">Long day, we check first</span>' : "") +
       '<a class="sh-ph" href="' + esc(href) + '" tabindex="-1" aria-hidden="true"><img src="' + esc(v.img) + '" alt="' + esc(v.alt) + '" loading="lazy" decoding="async">' + (v.pass ? '<span class="sh-pass">Day pass</span>' : "") + '<span class="sh-drive">' + dur(x.d) + " from the pier</span></a>" +

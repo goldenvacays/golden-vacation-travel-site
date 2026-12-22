@@ -1889,7 +1889,7 @@ ${nav()}
     <nav class="sh-crumbs" aria-label="Breadcrumb"><a href="${BASE}/">Golden Experiences</a><span>/</span><span>Shore excursions</span></nav>
     <div class="sh-hero">
       <div>
-        <h1 class="sh-h1" id="sh-h1"><span class="sh-kick">In port for the day?</span> <span class="rf-word sh-word" style="--em:4.1">SHORE</span> <span class="sh-name">All ashore. Back before the horn.</span></h1>
+        <h1 class="sh-h1" id="sh-h1"><span class="sh-kick">In port for the day?</span> <span class="rf-word sh-word" style="--em:5">SHORE</span> <span class="sh-name">All ashore. Back before the horn.</span></h1>
         <p class="sh-lead">Only days out that get you back to the pier an hour before all-aboard.</p>
       </div>
       <div class="sh-pic">
