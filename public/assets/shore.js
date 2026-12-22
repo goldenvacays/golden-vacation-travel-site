@@ -1,4 +1,4 @@
-/* Golden Experiences: the shore excursions page (/experiences/shore-excursions).
+/* Golden Experiences: the shore excursions page (/experiences/shore-excursions). ?port= (a port slug or region) and ?aboard= (minutes after midnight, one of the chips) open it on a given ship day.
    Reads window.GV_SHORE (written by scripts/build-experiences.mjs) and shows, for the guest's port and all-aboard time, the days
    out that get them back to the pier in time: an hour before all-aboard, or sd.backBy when they haven't said. The fit uses the
    same ship-day facts as the tour pages and the checkout (each option's start times and length, the drive from the port), and
@@ -17,7 +17,10 @@
   var q = new URLSearchParams(location.search);
   var portQ = q.get("port") || "";
   var startPort = (D.ports.filter(function (p) { return p.slug === portQ || p.region === portQ; })[0] || D.ports[0]).slug;
-  var state = { port: startPort, aboard: 0, tab: "top" };
+  var aboardQ = +q.get("aboard") || 0, aboardOk = D.aboard.some(function (a) { return a[0] === aboardQ; });
+  var state = { port: startPort, aboard: aboardOk ? aboardQ : 0, tab: "top" };
+  /* the address keeps the guest's port and time, so a link from an ad or a message opens on the same day out */
+  function remember() { try { var u = new URL(location.href); u.searchParams.set("port", state.port); if (state.aboard) u.searchParams.set("aboard", state.aboard); else u.searchParams.delete("aboard"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (e) {} }
 
   /* one day out, for one port and back-by time: does it fit, and which option the card leads with */
   function plan(v, port, backBy) {
@@ -96,8 +99,8 @@
     nl.innerHTML = no.map(function (x) { return "<li><b>" + esc(x.v.name) + "</b><span>" + esc(x.why) + "</span></li>"; }).join("");
   }
 
-  $$("[data-port]").forEach(function (b) { b.addEventListener("click", function () { state.port = b.getAttribute("data-port"); render(); track("shore_port", { port: state.port }); }); });
-  $$("[data-aboard]").forEach(function (b) { b.addEventListener("click", function () { state.aboard = +b.getAttribute("data-aboard") || 0; render(); track("shore_aboard", { aboard: state.aboard }); }); });
+  $$("[data-port]").forEach(function (b) { b.addEventListener("click", function () { state.port = b.getAttribute("data-port"); render(); remember(); track("shore_port", { port: state.port }); }); });
+  $$("[data-aboard]").forEach(function (b) { b.addEventListener("click", function () { state.aboard = +b.getAttribute("data-aboard") || 0; render(); remember(); track("shore_aboard", { aboard: state.aboard }); }); });
   $$("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { state.tab = b.getAttribute("data-tab"); render(); }); });
   $$("[data-find]").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); state.tab = "top"; render(); var t = $("#sh-tabs"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); track("shore_find", { port: state.port, aboard: state.aboard }); }); });
   function track(name, params) { try { if (window.gtag) window.gtag("event", name, params || {}); } catch (e) {} }
