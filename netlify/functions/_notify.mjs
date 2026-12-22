@@ -159,10 +159,23 @@ function build(form, d) {
       return { kind: "WhatsApp lead", headline: m.headline || "Opened WhatsApp from the website", who: m.name, ref: m.ref || d.ref, rows,
         note: "They were sent to WhatsApp with this message. If it isn't in your WhatsApp chats, they didn't press send." };
     }
-    case "exp-enquiries":
-      return { kind: "Tour request on WhatsApp", headline: [d.venue, d.product].filter(Boolean).join(", "), ref: d.ref,
-        rows: [["When", String(d.when || "").replace(/^(Date|Arrives|Departs):\s*/, "")], ["Guests", d.guests], ["Rate", d.rate], ["Pickup", d.pickup], ["Hotel", d.hotel], ["Total shown", d.total], ["Message", d.message]],
-        note: "They were sent to WhatsApp to confirm. Nothing was charged." };
+    case "exp-enquiries": {
+      /* a request from a tour or day pass page. It comes by email (via "email": the guest left their details and gets their own
+         copy, see _exp-request.mjs), or the guest chose WhatsApp instead and this is the site's record of it. */
+      const byEmail = d.via === "email";
+      const what = { pass: "Day pass request", flight: "Lounge request", stay: "Overnight rate request" }[d.type] || "Tour request";
+      const WHY = { resident: "Resident rate, Jamaican ID at the gate", "ship-ask": "Ship day with a long drive. Check it against their all-aboard time",
+        "ship-block": "Ship day, and this one doesn't fit. They asked anyway", "port-pickup": "Pickup from the port is priced by hand",
+        "live-off": "Live availability was offline. Confirm the time with the park", "card-error": "The card page didn't open for them" };
+      const copied = byEmail && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.email || "").trim());
+      const cruise = [d.ship && !String(d.cruise || "").includes(d.ship) ? d.ship : "", d.cruise].filter(Boolean).join(", ");
+      return { kind: byEmail ? what : `${what} on WhatsApp`, headline: [d.venue, [d.product, d.hours ? `(${d.hours})` : ""].filter(Boolean).join(" ")].filter(Boolean).join(", "), who: d.name, ref: d.ref,
+        rows: [["When", String(d.when || "").replace(/^(Date|Fecha):\s*/, "")], ["Guests", d.guests], ["Rate", d.rate], ["Pickup", d.pickup], ["Choice", d.choice], ["Cruise", cruise], ["Hotel", d.hotel], ["Total shown", d.total],
+          ["Their note", d.note], ["Why it's a request", WHY[d.why] || ""], ["Phone", d.phone], ["Email", d.email], ["Message", byEmail && d.type !== "flight" ? "" : d.message]],
+        todo: !byEmail ? "" : d.type === "stay" ? "Reply with the overnight rate" : d.why === "ship-block" ? "Reply with what fits their ship day" : d.why === "card-error" ? "Confirm it by hand, then send a card link" : "Check the date, then reply with a card link",
+        phone: d.phone, email: d.email, firstName: first(d.name), mailSubject: `Your ${d.venue || "Golden Experiences"} request ${d.ref || ""}`.trim(),
+        note: byEmail ? `${copied ? "They've been emailed a copy with their reference" : "No copy went to them, the email address didn't look right"}${d.lang === "es" ? ". Sent from the Spanish page, so reply in Spanish" : ""}. Nothing was charged.` : "They were sent to WhatsApp to confirm. Nothing was charged." };
+    }
     case "exp-bookings":
     case "tr-bookings": {
       const tour = form === "exp-bookings";

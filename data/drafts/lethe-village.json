@@ -1,0 +1,149 @@
+{
+  "_draft": {
+    "status": "Saved, not on the site. The page builder does not read this folder. The tour goes into data/experiences.json when its photos arrive. The early booking pricing it needs is already built into the booking box and the card checkout (venue.early.tiers) and tested against the figures below.",
+    "saved": "2026-12-04",
+    "readFrom": "The operator's own pages for the two tours on 3 Dec 2026, and its booking steps for both on 4 Dec 2026 (calendar, arrival times, guests and the price estimate). Nothing was added to a cart.",
+    "decided": {
+      "name": "Lethe Village. The operator's name stays off the page, its address and its photo names.",
+      "booking": "Pay on the spot by card. The team confirms the time with the operator afterwards.",
+      "photos": "Later. No page until photos Hana is cleared to use arrive."
+    },
+    "prices": {
+      "adultUsd": 109,
+      "childUsd": 76.3,
+      "sameForBothTours": true,
+      "note": "The child price is 30% under the adult price. The operator shows Child with no ages. Its minimum age is 6."
+    },
+    "earlyBooking": {
+      "rule": "The saving depends on how many days ahead of the tour date the guest books, counted on the day of booking. Under 14 days: full price. 14 to 44 days: 20% off. 45 to 74 days: 25% off. 75 to 104 days: 30% off. 105 days or more: 40% off. It comes off adults and children alike, and each person's price is rounded to the cent.",
+      "tiers": [
+        { "daysAhead": 14, "percentOff": 20, "adultUsd": 87.2, "childUsd": 61.04 },
+        { "daysAhead": 45, "percentOff": 25, "adultUsd": 81.75, "childUsd": 57.23 },
+        { "daysAhead": 75, "percentOff": 30, "adultUsd": 76.3, "childUsd": 53.41 },
+        { "daysAhead": 105, "percentOff": 40, "adultUsd": 65.4, "childUsd": 45.78 }
+      ],
+      "checked": [
+        "Read on 4 Dec 2026, both tours, December 2026 to May 2027. The 20% mark starts on 18 Dec (14 days ahead), 25% on 19 Jan (the 18th, 45 days ahead, is a Monday), 30% on 17 Feb (75 days ahead) and 40% on 19 Mar (105 days ahead). The day before each step carries the lower saving.",
+        "The day before, 3 Dec, the 20% mark started on 17 Dec. The steps move with the booking date.",
+        "5 Dec, 2 adults: US$218.00. 2 adults and 1 child: US$294.30.",
+        "18 Dec, 2 adults: regular US$218.00, saving US$43.60, subtotal US$174.40.",
+        "19 Jan, 2 adults and 1 child: regular US$294.30, saving shown US$73.58, subtotal US$220.73 (2 x 81.75 + 57.23).",
+        "5 Jun, 2 adults: saving US$87.20, subtotal US$130.80. With 1 child: saving US$117.72, subtotal US$176.58."
+      ]
+    },
+    "schedule": "Both tours run Tuesday to Saturday, with no tours on Sundays or Mondays in any of the six months read, and the holidays (25 Dec, 1 Jan) on sale. Arrival times 10:30am and 12:30pm on both.",
+    "toConfirm": [
+      "Photos Hana is cleared to use.",
+      "The child age range. The operator shows a child price with no ages, and a minimum age of 6.",
+      "How long the tour takes. The operator's page does not say.",
+      "Pickup from Lucea area hotels and from the cruise pier. The operator's page names Montego Bay and Negril only.",
+      "Position and drive times, drafted from the map like the other tours.",
+      "The weather line: the operator says river tours can be suspended. Rebook or refund is our own promise.",
+      "Tripadvisor listing, not pinned."
+    ]
+  },
+  "venue": {
+    "slug": "lethe-village",
+    "name": "Lethe Village",
+    "short": "Lethe Village",
+    "area": "mobay",
+    "parish": "Hanover",
+    "categories": ["tours", "water"],
+    "tags": ["Hotel pickup included", "Book ahead and save"],
+    "facts": ["Bamboo rafting or river tubing", "Hotel pickup included", "Up to 40% off booking ahead"],
+    "blurb": "Bamboo rafting and river tubing on the Great River at Lethe, an old banana plantation in the Hanover hills, with pickup from Montego Bay and Negril hotels included.",
+    "card": "A bamboo raft or a tube down the Great River, then the gardens and a taste of country Jamaica.",
+    "photos": [],
+    "panel": "tour",
+    "booking": "instant",
+    "doors": ["stay", "locals"],
+    "optionNoun": "tour",
+    "early": {
+      "tiers": [
+        { "days": 14, "off": 20 },
+        { "days": 45, "off": 25 },
+        { "days": 75, "off": 30 },
+        { "days": 105, "off": 40 }
+      ]
+    },
+    "closedWeekdays": [0, 1],
+    "included": [
+      "Pickup and drop-off from Montego Bay and Negril hotels",
+      "Bamboo rafting or tubing on the Great River, by the tour you pick",
+      "A limestone foot rub and prosecco on the raft, rum punch on the tubing",
+      "The story of the banana plant, from root to leaf",
+      "A taste of duckunoo, also called blue draws"
+    ],
+    "notIncluded": [
+      "Lockers and water shoes (sold there)",
+      "Photos, souvenirs and snacks"
+    ],
+    "before": [
+      "Full refund if you cancel 72 hours or more before.",
+      "From age 6.",
+      "Weight limits: 300 lb each. On the bamboo raft, 550 lb for two together.",
+      "Drinks with alcohol are for guests 18 years and older.",
+      "Not wheelchair accessible.",
+      "River tours depend on the weather. If the river says no, we rebook or refund.",
+      "Bring a towel, sunscreen, insect repellent and a photo ID for check-in."
+    ],
+    "gettingThere": [
+      "Lethe, Hanover, on the Great River in the hills west of Montego Bay.",
+      "Pickup and drop-off from Montego Bay and Negril hotels is included. You are dropped where you were picked up."
+    ],
+    "products": [
+      {
+        "id": "bamboo-rafting",
+        "name": "Bamboo rafting and cultural experience",
+        "badge": "Foot rub and prosecco",
+        "hours": "",
+        "times": ["10:30am", "12:30pm"],
+        "desc": "A bamboo raft down the Great River with your captain's stories, a limestone foot rub and a glass of prosecco. Then the gardens, the story of the banana plant and a taste of duckunoo.",
+        "audience": "everyone",
+        "visitor": { "usd": 109, "usdChild": 76.3 },
+        "notes": [
+          "From age 6. 300 lb each, 550 lb for two together on a raft.",
+          "The times are when you arrive at the village. We send your pickup time with your booking details."
+        ]
+      },
+      {
+        "id": "river-tubing",
+        "name": "Great River tubing",
+        "badge": "Rum punch on the river",
+        "hours": "",
+        "times": ["10:30am", "12:30pm"],
+        "desc": "A tube down the Great River with a rum punch and a swim. Then the gardens, the story of the banana plant and a taste of duckunoo.",
+        "audience": "everyone",
+        "visitor": { "usd": 109, "usdChild": 76.3 },
+        "notes": [
+          "From age 6. 300 lb each.",
+          "The times are when you arrive at the village. We send your pickup time with your booking details."
+        ]
+      }
+    ],
+    "pickups": [
+      { "key": "mobay", "label": "Montego Bay area hotel", "add": 0 },
+      { "key": "negril", "label": "Negril area hotel", "add": 0 },
+      { "key": "own", "label": "I'll make my own way", "add": 0 }
+    ],
+    "pickupShort": "Pickup included from Montego Bay and Negril hotels",
+    "lat": 18.412,
+    "lng": -77.972,
+    "drive": { "mobay": 25, "lucea": 40, "negril": 80, "falmouth": 60, "ocho": 130, "south": 90 },
+    "shipDay": false,
+    "shipDayNote": "Not set up for ship days yet",
+    "stats": [
+      ["2 times", "10:30am or 12:30pm"],
+      ["{from}", "From"],
+      ["Included", "Hotel pickup"],
+      ["72 h", "Full refund"]
+    ],
+    "day": [
+      ["car", "Pickup", "From your Montego Bay or Negril hotel, included."],
+      ["pin", "Lethe Village", "On the Great River in the Hanover hills."],
+      ["wave", "On the river", "A bamboo raft or a tube, by the tour you pick."],
+      ["check", "Gardens and a taste of duckunoo", "The story of the banana plant, from root to leaf."],
+      ["arrow", "Back to your hotel", "Dropped where you were picked up."]
+    ]
+  }
+}
