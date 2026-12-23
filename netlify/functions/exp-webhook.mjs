@@ -7,6 +7,23 @@
        person books it with the operator and sends the guest their details.
    The outcome is written into the PaymentIntent's metadata, which is what the confirmation page and the records read. */
 import { json, verifyStripeSignature, stripe, rezdy, rezdyProduct, netlifyForm, bookingSummary, longDate, usd } from "./_exp-shared.mjs";
+import { requestOf, receivedEmail, sendEmail, teamCopy } from "./_exp-hold.mjs";
+
+/* a resort day pass on a card hold: the guest has given the card on Stripe's page and nothing is charged (manual capture).
+   Record it as REQUESTED, email the guest that we have it, and send the team its copy; the team answers in Golden Office. */
+async function dayPassRequest(session) {
+  const piId = typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent && session.payment_intent.id);
+  if (!piId) return json(200, { received: true, ignored: "no payment intent" });
+  let pi;
+  try { pi = await stripe(`/payment_intents/${piId}`, null, "GET"); } catch (e) { console.error("daypass pi", e.message); return json(500, { error: "PaymentIntent lookup failed" }); }
+  if (pi.metadata && pi.metadata.dp_status) return json(200, { received: true, already: pi.metadata.dp_status }); // Stripe retries; never email twice
+  if (pi.status !== "requires_capture") return json(200, { received: true, ignored: `daypass in ${pi.status}` });
+  try { pi = await stripe(`/payment_intents/${piId}`, { metadata: { dp_status: "REQUESTED" } }); } catch (e) { console.error("daypass metadata", e.message); }
+  const r = requestOf(pi);
+  await sendEmail(r.guest.email, receivedEmail(r));
+  await teamCopy(r, "DAY PASS REQUEST · card held, nothing charged · ask the resort, then confirm or say it's full in Golden Office (Requests)");
+  return json(200, { received: true, ref: r.ref, status: "REQUESTED" });
+}
 
 async function createRezdyBooking(m, paymentIntentId) {
   const code = m.rezdy_code, start = m.rezdy_start;
@@ -49,6 +66,7 @@ export const handler = async (event) => {
   let evt; try { evt = JSON.parse(raw); } catch { return json(400, { error: "Bad JSON" }); }
   if (evt.type !== "checkout.session.completed") return json(200, { received: true, ignored: evt.type });
   const session = evt.data.object;
+  if ((session.metadata || {}).kind === "daypass") return dayPassRequest(session);
   if (session.payment_status !== "paid") return json(200, { received: true, ignored: "unpaid" });
   const m = session.metadata || {};
   const piId = typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent && session.payment_intent.id);

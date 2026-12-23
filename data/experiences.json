@@ -102,7 +102,7 @@
         ],
         [
           "Tours confirmed instantly, passes checked first",
-          "Tours and airport lounges are confirmed instantly when you book and pay. Resort passes are limited by how full the hotel is that day, so a person confirms those first and sends a secure card link."
+          "Tours and airport lounges are confirmed instantly when you book and pay. Resort passes are limited by how full the hotel is that day, so we hold your card and only charge it once the resort confirms."
         ],
         [
           "Your hotel, tours and pickup, arranged together",
@@ -177,7 +177,7 @@
       ],
       [
         "Which ones are confirmed on the spot?",
-        "Tours and airport lounges: pay by card on the page and you're confirmed straight away, with your details sent by our team shortly after. Resort day passes are limited by how full the hotel is that day, so a person confirms those first and sends a secure card link."
+        "Tours and airport lounges: pay by card on the page and you're confirmed straight away, with your details sent by our team shortly after. Resort day passes are limited by how full the hotel is that day: you request one with your card, we hold it, and we only charge it once the resort confirms. If they can't take you, the hold is released and you pay nothing."
       ],
       [
         "What does the resident rate need?",
@@ -2176,7 +2176,7 @@
       "before": [
         "Full refund if you cancel 72 hours or more before.",
         "Adults only. Everyone in your party must be 18 or over. Photo ID is checked at the gate.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment.",
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms.",
         "Not available 24 to 25 December or 31 December to 1 January."
       ],
       "gettingThere": [
@@ -2244,7 +2244,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -2327,7 +2327,7 @@
         "Full refund if you cancel 72 hours or more before.",
         "Children 3 to 12 at the child rate. Under 3 free. 13 and over pay the adult rate.",
         "Groups with under-18s need the resort's approval, chaperone ratios apply.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment.",
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms.",
         "Not available 24 to 25 December or 31 December to 1 January."
       ],
       "gettingThere": [
@@ -2397,7 +2397,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -2546,7 +2546,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -2695,7 +2695,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -2859,7 +2859,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -2959,7 +2959,7 @@
       "before": [
         "Full refund if you cancel 72 hours or more before.",
         "Children pay the child rate, US$72. We confirm the child age range when we reply.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms."
       ],
       "gettingThere": [
         "On the coast just east of Falmouth, Trelawny, about 40 minutes from Montego Bay and about 10 minutes from Falmouth port."
@@ -3010,7 +3010,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -3110,7 +3110,7 @@
       "before": [
         "Full refund if you cancel 72 hours or more before.",
         "Children pay the child rate, US$72. We confirm the child age range when we reply.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms."
       ],
       "gettingThere": [
         "Norman Manley Boulevard, Negril, about 1 hour 30 from Montego Bay."
@@ -3161,7 +3161,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -3234,7 +3234,7 @@
       "before": [
         "Full refund if you cancel 72 hours or more before.",
         "Adults only, 18 years and older. That goes for everyone in your party.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms."
       ],
       "gettingThere": [
         "Bloody Bay, Negril, about 1 hour 30 from Montego Bay."
@@ -3306,7 +3306,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -3379,7 +3379,7 @@
       "before": [
         "Full refund if you cancel 72 hours or more before.",
         "Adults only, 18 years and older. That goes for everyone in your party.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms."
       ],
       "gettingThere": [
         "Seven Mile Beach, Negril, about 1 hour 30 from Montego Bay."
@@ -3451,7 +3451,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -3524,7 +3524,7 @@
       "before": [
         "Full refund if you cancel 72 hours or more before.",
         "Adults only, 18 years and older. That goes for everyone in your party.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms."
       ],
       "gettingThere": [
         "Tower Isle, St Mary, about 20 minutes east of Ocho Rios."
@@ -3596,7 +3596,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -3669,7 +3669,7 @@
       "before": [
         "Full refund if you cancel 72 hours or more before.",
         "Adults only, 18 years and older. That goes for everyone in your party.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms."
       ],
       "gettingThere": [
         "White River, just east of Ocho Rios, about 15 minutes from the town and the cruise port."
@@ -3741,7 +3741,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -3834,7 +3834,7 @@
       "before": [
         "Full refund if you cancel 72 hours or more before.",
         "Children 2 to 12 pay the child rate, US$84. 13 and over pay the adult rate. Under 2, we confirm when we reply.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms."
       ],
       "gettingThere": [
         "Green Island, Hanover, between Negril and Lucea, about 50 minutes from Montego Bay."
@@ -3897,7 +3897,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",
@@ -3982,7 +3982,7 @@
       "before": [
         "Full refund if you cancel 72 hours or more before.",
         "Adults only, 18 years and older. That goes for everyone in your party.",
-        "Passes are limited each day by how full the resort is. We confirm before taking payment."
+        "Passes are limited each day by how full the resort is. Your card is held, not charged, until the resort confirms."
       ],
       "gettingThere": [
         "Green Island, Hanover, between Negril and Lucea, about 50 minutes from Montego Bay."
@@ -4043,7 +4043,7 @@
         [
           "chat",
           "Ask for your date",
-          "We confirm it with the resort, then send a card link."
+          "We hold your card and only charge it once the resort confirms."
         ],
         [
           "pin",

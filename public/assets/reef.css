@@ -1042,3 +1042,20 @@ button.rf-btn-line{background:none;font:inherit;font-size:16px;font-weight:700;c
   .rf-stay-h,.rf-stay-al,.rf-stay-f .rf-btn-lime,.rf-stay-n{grid-column:1 / -1}
 }
 
+
+/* day pass on a card hold (Version A): the booked page's request received, booked and full states */
+.bk-hold-steps{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:0;counter-reset:hs}
+.bk-hold-steps[hidden]{display:none}
+.bk-hold-steps li{position:relative;display:flex;flex-direction:column;gap:2px;padding:0 0 18px 44px;counter-increment:hs;font-size:15px;line-height:1.4}
+.bk-hold-steps li:last-child{padding-bottom:0}
+.bk-hold-steps li::before{content:counter(hs);position:absolute;left:0;top:-2px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.bk-hold-steps li::after{content:"";position:absolute;left:14px;top:30px;bottom:2px;width:2px;background:var(--line)}
+.bk-hold-steps li:last-child::after{display:none}
+.bk-hold-steps li span{color:var(--muted);font-size:13.5px}
+.bk-hold-steps li:nth-child(1)::before{content:"\2713";background:var(--deep,var(--ink));color:var(--acc,var(--gold));box-shadow:none}
+.bk-hold-steps li:nth-child(2)::before{background:var(--acc,var(--gold));box-shadow:none}
+.bk-hold-steps[data-at="3"] li:nth-child(2)::before{content:"\2713";background:var(--deep,var(--ink));color:var(--acc,var(--gold))}
+.bk-hold-steps[data-at="3"] li:nth-child(3)::before{content:"\2713";background:var(--acc,var(--gold));box-shadow:none}
+.bk-hold-details{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:20px;background:#fff}
+.bk-hold-details[hidden]{display:none}
+.bk-hold-note{margin:0;padding:10px 12px;border-radius:12px;background:var(--pale,var(--alt));font-size:13.5px !important;line-height:1.45;color:var(--ink) !important}

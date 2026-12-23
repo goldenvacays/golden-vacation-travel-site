@@ -556,6 +556,9 @@
     function arrivalOk() { var p = product(); if (!el.payWhen || !state.date || !p || rateOf(p) !== "visitor" || !instant()) return false; var n = daysAhead(state.date); return n >= 0 && n <= 7; }
     function payOnArrival() { if (!arrivalOk()) return false; var c = el.payWhen.querySelector("input[name=paywhen]:checked"); return !!(c && c.value === "arrival"); }
     function isRequest() { var p = product(); return V.booking === "request" || (p && p.request) || pickupByHand() || shipAsk() || shipBlock(); }
+    /* a resort day pass on a card hold (exp-hold): the guest gives a card on Stripe's page, nothing is charged until the resort says yes.
+       The same rule as the server's holdProduct, so the page never offers a hold the server would refuse. */
+    function holdable() { var p = product(); return V.panel === "pass" && (V.booking === "request" || V.booking === "enquiry") && V.hold !== false && rateOf(p) === "visitor" && !!(p && p.visitor) && !p.request && !shipBlock(); }
     function pickupOf() { if (!V.pickups) return null; for (var i = 0; i < V.pickups.length; i++) if (V.pickups[i].key === state.pickup) return V.pickups[i]; return V.pickups[0]; }
     function chosen() { var p = product(); if (!p || !p.choose) return []; return state.choices[p.id] || []; }
     function choiceLabel(c) { var p = product(); return (p && p.choose && p.choose.labels && p.choose.labels[c]) || c; }
@@ -773,17 +776,18 @@
       if (el.contact) el.contact.hidden = false; // a request asks who's booking too: it goes to us by email and they get a copy
       var shipWrap = $("#pf-ship-wrap", root); if (shipWrap) shipWrap.hidden = V.slug.indexOf("club-") === 0;
       var liveOff = inst && live && state.availOk === false;
-      var canPay = inst && !liveOff;
-      el.cta.innerHTML = (canPay ? ICON_CARD : ICON_MAIL) + '<span id="cta-label"></span>';
+      var canPay = inst && !liveOff, held = !canPay && holdable();
+      el.cta.innerHTML = (canPay || held ? ICON_CARD : ICON_MAIL) + '<span id="cta-label"></span>';
       $("#cta-label", el.cta).textContent = canPay ? Lf("Book and pay {total}", { total: pr.lead }) : L(shipBlock() ? "Ask us anyway" : (isRequest() ? "Request this date" : "Send enquiry"));
       if (el.payWhen) {
         el.payWhen.hidden = !arrivalOk();
         if (payOnArrival()) { el.cta.innerHTML = ICON_CARD + '<span id="cta-label"></span>'; $("#cta-label", el.cta).textContent = Lf("Reserve, pay {total} on arrival", { total: pr.lead }); }
       }
-      el.ctaSub.textContent = canPay ? L(live ? "Confirmed straight away, paid by card on a secure page. You'll get the confirmation by email." : "Paid by card on a secure page and confirmed straight away. We send your booking details shortly by email and WhatsApp.") : liveOff ? L("Live availability is offline, so this comes to us as a request and we confirm the time with the park. Nothing is charged now.") : shipBlock() ? shipText() + L(" Ask us anyway and we'll suggest what fits your ship day. Nothing is charged now.") : shipAsk() ? shipText() + L(" This comes to us as a request first. Nothing is charged now.") : L(pickupByHand() ? "Pickup from the port is priced by hand, so this comes to us as a request first and we confirm the total. Nothing is charged now." : isRequest() ? "We confirm availability first, then send a secure card link. Nothing is charged now." : "We reply within working hours with a secure card link. Nothing is charged now.");
+      if (held) $("#cta-label", el.cta).textContent = L("Request this pass");
+      el.ctaSub.textContent = held ? L("We hold your card and only charge it once the resort confirms, usually within a few hours. If they can't take you, you pay nothing.") : canPay ? L(live ? "Confirmed straight away, paid by card on a secure page. You'll get the confirmation by email." : "Paid by card on a secure page and confirmed straight away. We send your booking details shortly by email and WhatsApp.") : liveOff ? L("Live availability is offline, so this comes to us as a request and we confirm the time with the park. Nothing is charged now.") : shipBlock() ? shipText() + L(" Ask us anyway and we'll suggest what fits your ship day. Nothing is charged now.") : shipAsk() ? shipText() + L(" This comes to us as a request first. Nothing is charged now.") : L(pickupByHand() ? "Pickup from the port is priced by hand, so this comes to us as a request first and we confirm the total. Nothing is charged now." : isRequest() ? "We confirm availability first, then send a secure card link. Nothing is charged now." : "We reply within working hours with a secure card link. Nothing is charged now.");
       /* WhatsApp is the second option on every path: before paying it's "talk to a person first", on a request it's "send it there instead" */
       if (el.ctaAlt) el.ctaAlt.hidden = false;
-      if (el.ctaAltQ) el.ctaAltQ.textContent = L(canPay ? "Rather talk to a person first?" : "Prefer WhatsApp?");
+      if (el.ctaAltQ) el.ctaAltQ.textContent = L(canPay || held ? "Rather talk to a person first?" : "Prefer WhatsApp?");
       if (el.noteWrap) el.noteWrap.hidden = canPay; // a request has room for a note (a ride, a birthday, a question), a card payment doesn't need one
       if (el.previewWrap) el.previewWrap.hidden = true; // pages built before requests went by email still carry the WhatsApp text box
       if (el.dateNote) { var prob = dateProblem(state.date); el.dateNote.hidden = !prob; el.dateNote.className = "pf-hint bad"; el.dateNote.textContent = prob; }
@@ -791,8 +795,9 @@
       /* two steps: the booking and its total first, then who's booking and the payment */
       if (el.step1) el.step1.hidden = state.step !== 1;
       if (el.step2) el.step2.hidden = state.step !== 2;
-      if (el.nextSub) el.nextSub.textContent = L(canPay ? "Next: your details, then a secure card page. Nothing is charged yet." : "Next: your details, then send the request. Nothing is charged now.");
+      if (el.nextSub) el.nextSub.textContent = L(held ? "Next: your details, then a secure card page. Your card is held, not charged." : canPay ? "Next: your details, then a secure card page. Nothing is charged yet." : "Next: your details, then send the request. Nothing is charged now.");
       if (el.stickyCta) el.stickyCta.firstChild.textContent = L(state.step === 1 ? "Continue" : (canPay ? "Book" : "Request"));
+      if (el.cta) el.cta.setAttribute("data-hold", held ? "1" : "");
       renderSummary(p, pr, r);
       syncSticky();
       cals.forEach(function (c) { c.refresh(); });
@@ -1337,6 +1342,21 @@
         })
         .catch(function (e) { el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same booking to us as a request and we'll confirm it by hand."), "request"); });
     }
+    /* a day pass on a card hold: Stripe's page holds the card, the request goes to the team once the card is given (exp-webhook) */
+    function hold() {
+      if (state.sending) return;
+      checkStep1(); contactOk();
+      var p = product();
+      var body = { slug: V.slug, product: p.id, date: state.date, adults: state.adults, children: state.children, ride: rideText(), note: noteText(), ref: state.holdRef || "", lang: LANG,
+        customer: { first: el.first.value.trim(), last: el.last.value.trim(), email: el.email.value.trim(), phone: el.phone.value.trim() } };
+      track("exp_hold", { venue: V.slug, product: p.id, total: price().total, code: state.ref });
+      if (PREVIEW) { alertBox("In the live site this opens Stripe's card page for " + price().lead + ". The card is held, not charged, and the team gets the request to confirm with the resort."); return; }
+      state.sending = true; el.cta.disabled = true; $("#cta-label", el.cta).textContent = L("Opening the card page…");
+      fetch(FN + "exp-hold", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.url) { state.holdRef = j.ref; window.location.href = j.url; return; } throw new Error((j && j.error) || "The card page didn't open."); })
+        .catch(function (e) { state.sending = false; el.cta.disabled = false; render(); alertBox(L(e && e.message ? e.message : "Something went wrong.") + L(" You can send the same request to us without a card and we'll confirm it by hand."), "request"); });
+    }
     function reserve(body) {
       var p0 = product() || {};
       track("exp_reserve", { venue: V.slug, product: body.product, total: price().total, code: state.ref });
@@ -1373,6 +1393,7 @@
         if (state.step === 1 && el.next) { checkStep1(); goStep(2); return; } // Enter in a step-one field moves on, it never tries to pay
         if (payOnArrival()) { pay("arrival"); return; }
         if (instant() && (!live || state.availOk !== false)) { pay(); return; }
+        if (holdable()) { hold(); return; }
         sendRequest();
       } catch (err) { alertBox(err.message); }
     });
@@ -1503,7 +1524,7 @@
   }
   function initBooked(root) {
     var main = $("#booked", root); if (!main) return;
-    var q = new URLSearchParams(location.search), sid = q.get("session_id");
+    var q = new URLSearchParams(location.search), sid = q.get("session_id"), hpi = q.get("pi"), ht = q.get("t");
     function show(state, data) {
       main.setAttribute("data-state", state);
       $$(".state", main).forEach(function (s) { s.hidden = s.getAttribute("data-for") !== state; });
@@ -1525,11 +1546,35 @@
       else show("confirmed", { venue: "JamWest Adventure Park", product: "ATV tour", when: "Sat 19 Sep 2026 at 10:00am", guests: "2 adults", pickup: "Negril area hotel", total: "US$250", ref: "GV-EXP-K7Q2", order: "RKD4M2", email: "guest@example.com" });
       return;
     }
+    /* a day pass on a card hold: request received, then booked or full (the pass emails link here with ?pi=&t=) */
+    function showHold(j) {
+      var st = j.hold === "confirmed" ? "hold-booked" : j.hold === "full" || j.hold === "switched" ? "hold-full" : j.hold === "cancelled" || j.hold === "date passed" ? "hold-closed" : "hold";
+      main.setAttribute("data-state", st);
+      $$(".state", main).forEach(function (s) { s.hidden = s.getAttribute("data-for") !== st; });
+      var dl = $("#bk-details-h", main), money = st === "hold" || st === "hold-booked";
+      if (dl) {
+        dl.innerHTML = "";
+        [["Reference", j.ref], ["Pass", j.product], ["Resort", j.venue], ["Date", j.when], ["Guests", j.guests], [st === "hold-booked" ? "Paid" : "On hold", money ? j.total : ""], ["Resort confirmation", j.confirmation]].forEach(function (kv) {
+          if (!kv[1]) return; var dt = document.createElement("dt"); dt.textContent = L(kv[0]); var dd = document.createElement("dd"); dd.textContent = kv[1]; dl.appendChild(dt); dl.appendChild(dd);
+        });
+      }
+      $$("[data-hold-venue]", main).forEach(function (n) { n.textContent = j.venue || L("the resort"); });
+      $$("[data-hold-email]", main).forEach(function (n) { n.textContent = j.email || L("your email"); });
+      var hs = $("#bk-hold-steps-wrap", main); if (hs) { hs.setAttribute("data-at", st === "hold-booked" ? "3" : "2"); hs.hidden = !(st === "hold" || st === "hold-booked"); }
+      var hd = $("#bk-hold-details", main); if (hd) hd.hidden = st === "hold-closed";
+      var w = $("#bk-wa", main); if (w && j.ref) w.href = waUrl(L("Hi Golden Vacation! I've asked for a day pass on your website and I have a question. Ref ") + j.ref);
+    }
+    if (hpi) {
+      fetch(FN + "exp-status?pi=" + encodeURIComponent(hpi) + "&t=" + encodeURIComponent(ht || "")).then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.ok && j.status === "HOLD") showHold(j); else show("unknown"); }).catch(function () { show("unknown"); });
+      return;
+    }
     if (!sid) { show("unknown"); return; }
     var tries = 0;
     (function poll() {
       fetch(FN + "exp-status?session_id=" + encodeURIComponent(sid)).then(function (r) { return r.json(); }).then(function (j) {
         if (!j || !j.ok) { show("unknown"); return; }
+        if (j.status === "HOLD") { showHold(j); return; }
         if (j.status === "CONFIRMED") { show(j.confirm === "team" ? "team" : "confirmed", j); return; }
         if (j.status === "NEEDS_ATTENTION" || j.status === "PENDING_SUPPLIER" || j.status === "UNPAID" || tries > 12) { show(j.status === "UNPAID" ? "unknown" : "pending", j); return; }
         tries++; setTimeout(poll, 2500);
