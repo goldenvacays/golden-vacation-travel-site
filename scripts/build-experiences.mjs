@@ -240,7 +240,7 @@ const durationMins = (hours) => {
   if (/half day/.test(t)) return 240; if (/full day|all day/.test(t)) return 480;
   return null;
 };
-SHIP_CFG = { arrive: clockMins(SHIP.arrive), backBy: clockMins(SHIP.backBy), backByText: SHIP.backBy, okDrive: SHIP.okDrive, askDrive: SHIP.askDrive };
+SHIP_CFG = { arrive: clockMins(SHIP.arrive), backBy: clockMins(SHIP.backBy), backByText: SHIP.backBy, okDrive: SHIP.okDrive, askDrive: SHIP.askDrive, offShip: SHIP.offShip || 30, buf: SHIP.returnBuffer || 0 };
 /* per product: starts (minutes since midnight, from "times" or an "h:mm to h:mm" range), mins, and whether it can never fit a ship day */
 function shipDayOf(p, v) {
   const range = String(p.hours || "").match(/(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*to\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))/i);
@@ -260,9 +260,9 @@ const shipTier = (v, minsOneWay) => v.shipDay === false ? "no" : minsOneWay == n
 /* does an option get the guest back to the pier in time (default all-aboard rule) from a port that is `drive` minutes away? Same arithmetic as the page script and the checkout function */
 const productFits = (p, v, drive) => {
   const s = shipDayOf(p, v); if (s.no || v.shipDay === false) return false;
-  const stay = s.flex ? Math.min(s.mins, 120) : s.mins, d = drive || 0;
-  if (s.starts.length) return s.starts.some((st) => st + stay + d <= SHIP_CFG.backBy);
-  return Math.max(SHIP_CFG.arrive + d, s.open || 0) + stay + d <= SHIP_CFG.backBy;
+  const stay = s.flex ? Math.min(s.mins, 120) : s.mins, d = drive || 0, back = d + SHIP_CFG.buf;
+  if (s.starts.length) return s.starts.some((st) => st + stay + back <= SHIP_CFG.backBy);
+  return Math.max(SHIP_CFG.arrive + d, s.open || 0) + stay + back <= SHIP_CFG.backBy;
 };
 const venueShipOk = (v, drive) => v.shipDay !== false && v.products.filter(live).some((p) => productFits(p, v, drive));
 const portsThatWork = (v) => (X.ports || []).map((pt) => ({ pt, min: driveMin(pt, v) })).filter((r) => r.min != null && shipTier(v, r.min) === "ok" && venueShipOk(v, r.min)).sort((a, b) => a.min - b.min);
@@ -666,7 +666,7 @@ ${nav()}
           <button type="button" class="rf-box-ch" id="hotel-change">Change hotel</button>
           <ul class="hotel-list" id="hotel-list" role="listbox" hidden></ul>
         </div>
-        <div class="rf-chips" role="group" aria-label="Or start with"><button type="button" class="rf-chip" data-ports>${icon("ship", 16, 2)}Off a cruise ship</button><button type="button" class="rf-chip" data-local aria-pressed="false">${icon("home", 16, 2)}I live in Jamaica</button></div>
+        <div class="rf-chips" role="group" aria-label="Or start with"><a class="rf-chip" href="${BASE}/shore-excursions" data-where="hub-ship">${icon("ship", 16, 2)}Off a cruise ship</a><button type="button" class="rf-chip" data-local aria-pressed="false">${icon("home", 16, 2)}I live in Jamaica</button></div>
       </div>
       ${hubIsland(all)}
     </div>
@@ -1481,7 +1481,7 @@ function nearPage(h0) {
   const nbHtml = nb.map(({ o, d }) => { const ro = RES_BY_NAME[o.name], note = cleanNote(ro && ro.note); return `<a href="${BASE}/near/${o.slug}"><span class="nr-nb-t"><b>${esc(disp(o.name))}</b><small>${esc(d < 1 ? (note ? `Next door. ${note}` : "Next door") : note || o.area)}</small></span>${pill(ro)}${icon("arrow", 18, 2.4)}</a>`; }).join("\n");
   const port = h.port ? null : (X.ports || []).find((p) => p.region === h.region);
   const areaCount = area ? RESORT_HOTELS.filter((o) => o.region === h.region).length : 0;
-  const wide = `${area ? `<a class="dark" href="${BASE}/area/${area.slug}"><span><b>All ${areaCount} resorts ${area.prep} ${esc(area.name)}</b><small>What's open, and what's near each one</small></span>${icon("arrow", 20, 2.4)}</a>` : ""}${port ? `<a href="${BASE}/near/${port.slug}"><span><b>In port at ${esc(port.name.replace(/ cruise port$/, ""))} for the day?</b><small>Days out that get you back before all-aboard</small></span>${icon("arrow", 20, 2.4)}</a>` : ""}`;
+  const wide = `${area ? `<a class="dark" href="${BASE}/area/${area.slug}"><span><b>All ${areaCount} resorts ${area.prep} ${esc(area.name)}</b><small>What's open, and what's near each one</small></span>${icon("arrow", 20, 2.4)}</a>` : ""}${port ? `<a href="${BASE}/shore-excursions?port=${port.slug}"><span><b>In port at ${esc(port.name.replace(/ cruise port$/, ""))} for the day?</b><small>Days out that get you back before all-aboard</small></span>${icon("arrow", 20, 2.4)}</a>` : ""}`;
   /* questions about this place */
   const withPick = rows.filter((x) => pickupOf(x.v, h)), pricedRows = rows.filter((x) => pricedPickup(x.v, h));
   const qs = h.port ? [
@@ -1523,6 +1523,7 @@ function nearPage(h0) {
 ${nav()}
 <main class="nr rf-pmain" data-hotel="${h.slug}">
 ${top}
+${h.port ? `<section class="wrap nr-also nr-shore"><div class="nr-wide"><a href="${BASE}/shore-excursions?port=${h.slug}"><span><b>Plan your ship day by all-aboard time</b><small>Pick your all-aboard time and see only what gets you back to the pier</small></span>${icon("arrow", 20, 2.4)}</a></div></section>` : ""}
 ${lists.list}
 <div class="rf-paper rf-prest">
 ${lists.far}
@@ -1598,7 +1599,7 @@ ${lists.far}
   <div class="nr-sec-h"><h2 class="hh" id="nr-also-h">Resorts ${a.prep} ${esc(a.name)}.</h2><p>Every one has its own page, with drive times from its own door.</p></div>
   <div class="nr-nb">${nbHtml}</div>
   ${smallOnes.length ? `<div class="nr-smallh"><h3>Villas, guesthouses and smaller hotels</h3><p>Staying at one of these? The drive times on this page are from the middle of ${esc(a.name)}.</p><ul>${smallOnes.map((o) => `<li>${esc(o.name)}</li>`).join("")}</ul></div>` : ""}
-  ${port ? `<div class="nr-wide"><a href="${BASE}/near/${port.slug}"><span><b>In port at ${esc(port.name.replace(/ cruise port$/, ""))} for the day?</b><small>Days out that get you back before all-aboard</small></span>${icon("arrow", 20, 2.4)}</a></div>` : ""}
+  ${port ? `<div class="nr-wide"><a href="${BASE}/shore-excursions?port=${port.slug}"><span><b>In port at ${esc(port.name.replace(/ cruise port$/, ""))} for the day?</b><small>Days out that get you back before all-aboard</small></span>${icon("arrow", 20, 2.4)}</a></div>` : ""}
 </section>
 ${airportHtml(P, a.name, air, "/transfers/")}
 ${questionsHtml(`Questions about ${a.name}.`, qs)}
@@ -1617,7 +1618,7 @@ function hubDirectory() {
     const hs = RESORT_HOTELS.filter((h) => h.region === a.region).sort((x, y) => x.name.localeCompare(y.name));
     return hs.length ? fold(cap(a.name), `${hs.length} ${hs.length === 1 ? "resort" : "resorts"}`, hs.map((h) => `<li><a href="${BASE}/near/${h.slug}">${esc(disp(h.name))}</a></li>`).join(""), `<a class="rf-fold-a" href="${BASE}/area/${a.slug}">Everything ${a.prep} ${esc(a.name)}${icon("arrow", 16, 2.4)}</a>`) : "";
   }).join("");
-  const ports = fold("Cruise ports", `${(X.ports || []).length} ports`, (X.ports || []).map((p) => `<li><a href="${BASE}/near/${p.slug}">${esc(p.name)}</a></li>`).join(""));
+  const ports = fold("Cruise ports", `${(X.ports || []).length} ports`, `<li><a href="${BASE}/shore-excursions"><b>Shore excursions, by all-aboard time</b></a></li>` + (X.ports || []).map((p) => `<li><a href="${BASE}/shore-excursions?port=${p.slug}">Shore excursions from ${esc(p.name.replace(/ cruise port$/, ""))}</a></li><li><a href="${BASE}/near/${p.slug}">${esc(p.name)}</a></li>`).join(""));
   const smalls = fold("Villas and smaller hotels", "by area", AREA_PAGES.filter((a) => SMALL_HOTELS.some((h) => h.region === a.region)).map((a) => `<li><a href="${BASE}/area/${a.slug}">${esc(cap(a.name))}</a></li>`).join(""));
   return `<section class="rf-w rf-dir" id="by-hotel" aria-labelledby="eh-dir-h">
   <div class="rf-dir-head"><h2 class="rf-h2" id="eh-dir-h">Things to do near your hotel.</h2><p class="rf-sub">Every resort has its own page, with drive times from its door and pickup for that hotel.</p></div>
@@ -1631,7 +1632,7 @@ function passAudience(v) {
   const tile = (href, ic, title, sub) => `<a class="rf-wt" href="${href}"><span class="rf-wi">${icon(ic, 22, 2)}</span><span class="rf-wx"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${icon("arrow", 18, 2.2)}</a>`;
   const tiles = [
     tile(`${BASE}/?cat=passes#locals`, "home", "Living in Jamaica", "Day passes in J$"),
-    port ? tile(`${BASE}/near/${port.pt.slug}`, "ship", `Off a ship at ${port.pt.name.replace(/ cruise port$/, "")}`, `${cap(driveLabel(port.min))} from the pier`) : "",
+    port ? tile(`${BASE}/shore-excursions?port=${port.pt.slug}`, "ship", `Off a ship at ${port.pt.name.replace(/ cruise port$/, "")}`, `${cap(driveLabel(port.min))} from the pier`) : "",
     area ? tile(`${BASE}/area/${area.slug}`, "bed", "Staying room-only or at a B&B", "Everything near you") : "",
   ].filter(Boolean);
   return `<div class="rf-who"><div class="rf-who-t"><h2 class="rf-h3">Who it's for</h2><p>A day at ${esc(v.short)} without staying the night: the food, the drinks, the pools and the beach.</p></div><div class="rf-wg">${tiles.join("")}</div></div>`;
@@ -1841,6 +1842,8 @@ ${scripts({ page: "partners", whatsapp: S.whatsapp })}
    facts as the tour pages and the checkout (shipDayOf, shipTier, the drive from each port). Hana's pick of 22 Dec 2026: the
    tabs layout (Top picks, Tours, Resort day passes), questions always on show below. The page script is /assets/shore.js. */
 const SHORE_STAMP = crypto.createHash("md5").update(["public/assets/shore.css", "public/assets/shore.js"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n")).digest("hex").slice(0, 8);
+const SHORE_ARRIVE = [[0, "Not sure"], [7 * 60, "7am"], [8 * 60, "8am"], [9 * 60, "9am"], [10 * 60, "10am"], [11 * 60, "11am"], [12 * 60, "Noon or later"]];
+const SHORE_HERO = { "montego-bay-cruise-port": "iberostar-waves-rose-hall", "falmouth-cruise-port": "jamwest-braco", "ocho-rios-cruise-port": "mystic-mountain" };
 const SHORE_ABOARD = [[0, "Not sure yet"], [16 * 60, "4:00pm"], [17 * 60, "5:00pm"], [18 * 60, "6:00pm"], [19 * 60, "7:00pm or later"]];
 function shoreData() {
   const ports = X.ports || [];
@@ -1854,18 +1857,34 @@ function shoreData() {
       return { id: p.id, name: p.name, usd: p.visitor.usd, hours: noDash(p.hours || ""), starts: s.starts, mins: s.mins, flex: s.flex ? 1 : 0, no: s.no ? 1 : 0, ...(s.open != null ? { open: s.open } : {}), ...(close != null && s.starts.length && close > s.starts[0] ? { close } : {}) };
     }).filter((p) => !p.no);
     return { slug: v.slug, name: v.name, pass: v.panel === "pass" ? 1 : 0, booking: v.booking, sd: v.shipDay === false ? 0 : 1, img: img(ph.file), alt: ph.alt,
-      chips: (v.chips || []).slice(0, 2), adults: v.adultsOnly ? 1 : 0, closed: (v.facts || []).find((f) => /^closed /i.test(f)) || "", drive, products };
-  }).filter((v) => v.products.length || v.sd === 0);
-  return { sd: SHIP_CFG, rate: S.jmdRate, wa: S.whatsapp, base: BASE, aboard: SHORE_ABOARD, ports: ports.map((pt) => ({ slug: pt.slug, name: pt.name.replace(/ cruise port$/i, ""), region: pt.region })), venues };
+      chips: (v.chips || []).slice(0, 2), adults: v.adultsOnly ? 1 : 0, closed: (v.facts || []).find((f) => /^closed /i.test(f)) || "", drive, products,
+      ...(v.closedWeekdays && v.closedWeekdays.length ? { cw: v.closedWeekdays } : {}), ...(v.blackout && v.blackout.length ? { bo: v.blackout } : {}), ...(v.shoreLead ? { lead: v.shoreLead } : {}) };
+  }).filter((v) => v.products.length && v.sd === 1); /* a day out that is never offered on a ship day stays off the page altogether (Hana, 22 Dec 2026) */
+  const heroes = Object.fromEntries(ports.map((pt) => { const hv = venueBySlug[SHORE_HERO[pt.slug]] || venueBySlug["mystic-mountain"]; const ph = hv.photos[0]; return [pt.slug, { img: img(ph.file), alt: ph.alt }]; }));
+  return { sd: SHIP_CFG, rate: S.jmdRate, wa: S.whatsapp, base: BASE, aboard: SHORE_ABOARD, arrive: SHORE_ARRIVE, heroes, ports: ports.map((pt) => ({ slug: pt.slug, name: pt.name.replace(/ cruise port$/i, ""), region: pt.region })), venues };
 }
 function shorePage() {
   const D = shoreData();
   const vb = (s) => venueBySlug[s];
-  const heroV = vb("mystic-mountain") || X.venues.find(isDayOut);
-  const hero = heroV.photos[0];
+  const firstPort = D.ports[0].slug;
+  const hero = D.heroes[firstPort];
   const backBy = SHIP.backBy;
+  /* the same list the page script draws, written into the page for search engines, AI readers and guests without scripts:
+     for each port, every day out that fits the usual ship day (leave the pier at SHIP.arrive, back by SHIP.backBy), cheapest option first */
+  const glance = D.ports.map((pt) => {
+    const P = (X.ports || []).find((x) => x.slug === pt.slug);
+    const rows = X.venues.filter((v) => D.venues.some((d) => d.slug === v.slug)).map((v) => {
+      const d = driveMin(P, v); if (d == null || shipTier(v, d) !== "ok") return null;
+      const fit = v.products.filter(live).filter((p) => p.visitor && p.visitor.usd != null && productFits(p, v, d));
+      if (!fit.length) return null;
+      return { v, d, from: Math.min(...fit.map((p) => p.visitor.usd)), pass: v.panel === "pass" };
+    }).filter(Boolean).sort((a, b) => a.d - b.d);
+    return { pt, rows };
+  });
+  const glanceHtml = glance.map(({ pt, rows }) => `<div class="sh-gl-port"><h3>From the ${esc(pt.name)} cruise port</h3><ul>${rows.map((r) => `<li><a href="${BASE}/${r.v.slug}?hotel=${pt.slug}">${esc(r.v.name)}</a><span>${r.pass ? "Resort day pass" : "Tour"}, ${esc(driveLabel(r.d))} from the pier, from ${usd(r.from)}</span></li>`).join("")}</ul></div>`).join("");
+  const listLd = { "@context": "https://schema.org", "@type": "ItemList", name: "Shore excursions from Jamaica's cruise ports", itemListElement: [...new Map(glance.flatMap(({ rows }) => rows).map((r) => [r.v.slug, r])).values()].map((r, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "TouristTrip", name: r.v.name, url: `${S.origin}${BASE}/${r.v.slug}`, description: noDash(r.v.card || r.v.blurb || ""), offers: { "@type": "Offer", price: r.from, priceCurrency: "USD", url: `${S.origin}${BASE}/${r.v.slug}` } } })) };
   const qs = [
-    ["How much time do I need?", `Every day out on this page has you back at the pier an hour before all-aboard, with the drive both ways counted. If you don't tell us your all-aboard time, we plan to have you back by ${backBy}.`],
+    ["How much time do I need?", `Every day out on this page has you back at the pier an hour before all-aboard, with the drive both ways counted and ${SHIP_CFG.buf} minutes extra on the way back for traffic. If you don't tell us your all-aboard time, we plan to have you back by ${backBy}. If you don't tell us when your ship docks, we plan for leaving the pier at ${SHIP.arrive}, and otherwise ${SHIP_CFG.offShip} minutes after it docks.`],
     ["Can I cancel?", "Yes. Cancel 72 hours or more before and you get a full refund. If the weather stops a boat trip, we rebook or refund."],
     ["What if my ship's times change?", "Message us on WhatsApp with the new times and we'll see what we can move before the day."],
     ["Why are resort passes a request?", "Resorts only let in so many day guests, so we check your date first and you hear back before your ship day."],
@@ -1877,11 +1896,13 @@ function shorePage() {
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Golden Vacation & Travel", item: S.origin }, { "@type": "ListItem", position: 2, name: "Golden Experiences", item: `${S.origin}${BASE}/` }, { "@type": "ListItem", position: 3, name: "Shore excursions", item: `${S.origin}${BASE}/shore-excursions` }] },
     orgNode(S),
     faqLd(qs),
+    listLd,
   ];
   const portChips = D.ports.map((p, i) => `<button type="button" class="sh-chip" data-port="${p.slug}" aria-pressed="${i === 0}">${esc(p.name)} <small class="sh-cnt"></small></button>`).join("");
   const aboardChips = SHORE_ABOARD.map(([m, l], i) => `<button type="button" class="sh-chip" data-aboard="${m}" aria-pressed="${i === 0}">${esc(l)}</button>`).join("");
+  const arriveChips = SHORE_ARRIVE.map(([m, l], i) => `<button type="button" class="sh-chip" data-arrive="${m}" aria-pressed="${i === 0}">${esc(l)}</button>`).join("");
   const faqs = qs.map(([q, a], i) => `<details${i === 0 ? " open" : ""}><summary>${esc(q)}${icon("chev", 20, 2.6)}</summary><p>${esc(a)}</p></details>`).join("\n");
-  return `${head({ title: "Jamaica shore excursions | Back at the pier before all-aboard | Golden Experiences", description: `Shore excursions from the Ocho Rios, Falmouth and Montego Bay cruise ports. Pick your port and all-aboard time and see only the tours and resort day passes that get you back to the pier in time.`, pathname: `${BASE}/shore-excursions`, image: hero.file, jsonld, bodyClass: "exp exp-shore", word: true })}
+  return `${head({ title: "Jamaica shore excursions | Back at the pier before all-aboard | Golden Experiences", description: `Shore excursions from the Ocho Rios, Falmouth and Montego Bay cruise ports. Pick your port and all-aboard time and see only the tours and resort day passes that get you back to the pier in time.`, pathname: `${BASE}/shore-excursions`, image: (venueBySlug[SHORE_HERO[firstPort]] || venueBySlug["mystic-mountain"]).photos[0].file, jsonld, bodyClass: "exp exp-shore", word: true })}
 <link rel="stylesheet" href="${ASSETS}/shore.css?v=${SHORE_STAMP}">
 <div class="rf-page">
 ${nav()}
@@ -1896,18 +1917,21 @@ ${nav()}
       </div>
       <div class="sh-pic">
         <span class="rf-ring sh-ring" aria-hidden="true"></span>
-        <div class="sh-frame">${pic(hero.file, hero.alt, ' loading="eager"')}</div>
+        <div class="sh-frame"><img id="sh-hero" src="${hero.img}" alt="${esc(hero.alt)}" loading="eager" decoding="async"></div>
         <p class="sh-sticker" id="sh-sticker" aria-live="polite"><b></b><small></small></p>
       </div>
     </div>
     <div class="sh-box">
       <div class="sh-grp"><span class="sh-lab" id="sh-port-l">Your port</span><div class="sh-chips" role="group" aria-labelledby="sh-port-l">${portChips}</div></div>
+      <div class="sh-grp sh-grp-date"><label class="sh-lab" for="sh-date">Ship day</label><input type="date" id="sh-date" class="sh-date" min="${TODAY}" aria-describedby="sh-date-h"><small class="sh-hint" id="sh-date-h">Optional. We hide anything closed that day.</small></div>
+      <div class="sh-grp"><span class="sh-lab" id="sh-arrive-l">Ship docks at</span><div class="sh-chips" role="group" aria-labelledby="sh-arrive-l">${arriveChips}</div></div>
       <div class="sh-grp"><span class="sh-lab" id="sh-aboard-l">All-aboard time</span><div class="sh-chips" role="group" aria-labelledby="sh-aboard-l">${aboardChips}</div></div>
       <a class="sh-find" href="#sh-tabs" data-find>Find my day out${icon("arrow", 18, 2.4)}</a>
     </div>
     <ul class="sh-trust" aria-label="Our promise">
       <li>${icon("check", 15, 2.8)}Back at the pier an hour before all-aboard</li>
       <li>${icon("check", 15, 2.8)}Full refund if you cancel 72 hours ahead</li>
+      <li>${icon("check", 15, 2.8)}IATA-accredited travel agency in Jamaica</li>
       <li><a href="${ask}" data-where="shore-trust">${icon("check", 15, 2.8)}Real people on WhatsApp<span aria-hidden="true">${icon("arrow", 15, 2.4)}</span></a></li>
     </ul>
   </div>
@@ -1930,6 +1954,11 @@ ${nav()}
     <div class="sh-not" id="sh-not" hidden><h2 class="sh-h3">Not on this ship day</h2><ul id="sh-not-list"></ul><p>A later all-aboard time can open more up. Try one of the times above.</p></div>
     <h2 class="sh-h3" id="sh-q-h">Before your ship day</h2>
     <div class="sh-qa">${faqs}</div>
+  </section>
+  <section class="sh-glance" aria-labelledby="sh-gl-h">
+    <h2 class="sh-h3" id="sh-gl-h">Every day out, by cruise port</h2>
+    <p class="sh-sub">With the usual ship day: off the ship by ${esc(SHIP.arrive)} and back at the pier by ${esc(backBy)}. Pick your times above for your own day.</p>
+    <div class="sh-gl">${glanceHtml}</div>
   </section>
 </div>
 </main>
