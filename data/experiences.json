@@ -16,7 +16,9 @@
       "backBy": "3:30pm",
       "okDrive": 100,
       "askDrive": 130,
-      "note": "A ship day is planned to have the guest back at the pier by backBy, or an hour before the all-aboard time they give. One-way drive from the port up to okDrive minutes books on the spot, up to askDrive goes to WhatsApp first, further is not offered."
+      "offShip": 30,
+      "returnBuffer": 15,
+      "note": "A ship day is planned to have the guest back at the pier by backBy, or an hour before the all-aboard time they give. The guest leaves the pier at arrive, or offShip minutes after the docking time they give, and returnBuffer minutes are added to the drive back for traffic. One-way drive from the port up to okDrive minutes books on the spot, up to askDrive goes to WhatsApp first, further is not offered."
     }
   },
   "hub": {
@@ -1450,6 +1452,7 @@
         "negril": 135,
         "south": 150
       },
+      "shoreLead": "atv",
       "pickups": [
         {
           "key": "ocho",
@@ -1589,7 +1592,7 @@
       ],
       "facts": [
         "About 2 hours",
-        "10 min from the Ocho Rios port",
+        "15 min from the Ocho Rios port",
         "Closed Fridays"
       ],
       "chips": [
@@ -1652,7 +1655,7 @@
       ],
       "gettingThere": [
         "Dunn's River Road, Ocho Rios, St Ann.",
-        "Ten minutes from the Ocho Rios cruise port. Pickup from all-inclusive resorts from St Mary to Montego Bay is added when you book. No pickup from Negril or the pier."
+        "About fifteen minutes from the Ocho Rios cruise port. Pickup from all-inclusive resorts from St Mary to Montego Bay is added when you book. No pickup from Negril or the pier."
       ],
       "closedWeekdays": [
         5
@@ -1925,7 +1928,7 @@
       ],
       "gettingThere": [
         "Mahogany Beach, Ocho Rios, St Ann. Cash and cards accepted on board.",
-        "A few minutes from the Ocho Rios cruise port."
+        "About fifteen minutes from the Ocho Rios cruise port."
       ],
       "adultsOnly": true,
       "products": [
@@ -2177,7 +2180,7 @@
         "Not available 24 to 25 December or 31 December to 1 January."
       ],
       "gettingThere": [
-        "Coral Spring, Trelawny, about 45 minutes from Montego Bay and a few minutes from Falmouth port."
+        "Coral Spring, Trelawny, about 45 minutes from Montego Bay and about 15 from Falmouth port."
       ],
       "blackout": [
         "12-24",
@@ -2328,7 +2331,7 @@
         "Not available 24 to 25 December or 31 December to 1 January."
       ],
       "gettingThere": [
-        "Coral Spring, Trelawny, about 45 minutes from Montego Bay and a few minutes from Falmouth port."
+        "Coral Spring, Trelawny, about 45 minutes from Montego Bay and about 15 from Falmouth port."
       ],
       "blackout": [
         "12-24",
@@ -2473,7 +2476,7 @@
         "Adults only, 18 and over."
       ],
       "gettingThere": [
-        "Rose Hall, St James, 15 minutes from Montego Bay airport and the cruise port."
+        "Rose Hall, St James, about 15 minutes from Montego Bay airport and about 25 from the cruise port."
       ],
       "products": [
         {
@@ -2622,7 +2625,7 @@
         "The resort closes day passes on some dates with no set pattern, so we check availability before you pay."
       ],
       "gettingThere": [
-        "Rose Hall, St James, 15 minutes from Montego Bay airport and the cruise port."
+        "Rose Hall, St James, about 15 minutes from Montego Bay airport and about 25 from the cruise port."
       ],
       "products": [
         {
@@ -2775,7 +2778,7 @@
         "The resort closes day passes on some dates with no set pattern, so we check availability before you pay."
       ],
       "gettingThere": [
-        "Rose Hall, St James, 15 minutes from Montego Bay airport and the cruise port."
+        "Rose Hall, St James, about 15 minutes from Montego Bay airport and about 25 from the cruise port."
       ],
       "products": [
         {

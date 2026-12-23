@@ -18,9 +18,21 @@
   var portQ = q.get("port") || "";
   var startPort = (D.ports.filter(function (p) { return p.slug === portQ || p.region === portQ; })[0] || D.ports[0]).slug;
   var aboardQ = +q.get("aboard") || 0, aboardOk = D.aboard.some(function (a) { return a[0] === aboardQ; });
-  var state = { port: startPort, aboard: aboardOk ? aboardQ : 0, tab: "top" };
-  /* the address keeps the guest's port and time, so a link from an ad or a message opens on the same day out */
-  function remember() { try { var u = new URL(location.href); u.searchParams.set("port", state.port); if (state.aboard) u.searchParams.set("aboard", state.aboard); else u.searchParams.delete("aboard"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (e) {} }
+  var arriveQ = +q.get("arrive") || 0, arriveOk = D.arrive.some(function (a) { return a[0] === arriveQ; });
+  var dateQ = /^\d{4}-\d{2}-\d{2}$/.test(q.get("date") || "") ? q.get("date") : "";
+  var state = { port: startPort, aboard: aboardOk ? aboardQ : 0, arrive: arriveOk ? arriveQ : 0, date: dateQ, tab: "top" };
+  /* the address keeps the guest's port, times and date, so a link from an ad or a message opens on the same day out */
+  function remember() { try { var u = new URL(location.href); u.searchParams.set("port", state.port); [["aboard", state.aboard], ["arrive", state.arrive], ["date", state.date]].forEach(function (kv) { if (kv[1]) u.searchParams.set(kv[0], kv[1]); else u.searchParams.delete(kv[0]); }); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (e) {} }
+  /* leaving the pier: SD.arrive when the guest hasn't said when the ship docks, otherwise SD.offShip minutes after it docks */
+  function leavePier() { return state.arrive ? state.arrive + (SD.offShip || 30) : SD.arrive; }
+  var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function closedOn(v, date) {
+    if (!date) return "";
+    var t = new Date(date + "T12:00:00"); if (isNaN(t)) return "";
+    var md = date.slice(5), wd = t.getDay(), label = DAYS[wd] + " " + t.getDate() + " " + MONTHS[t.getMonth()];
+    if ((v.cw || []).indexOf(wd) >= 0 || (v.bo || []).indexOf(md) >= 0) return "Closed on " + label + ".";
+    return "";
+  }
 
   /* one day out, for one port and back-by time: does it fit, and which option the card leads with */
   function plan(v, port, backBy) {
@@ -28,21 +40,26 @@
     if (d == null) return null;
     if (!v.sd) return d <= SD.okDrive ? { v: v, fit: "no", why: "Not on ship days." } : null;
     if (d > SD.askDrive) return null;
-    var tier = d > SD.okDrive ? "ask" : "ok", arrive = SD.arrive + d, best = null;
+    var shut = closedOn(v, state.date);
+    if (shut) return { v: v, fit: "no", why: shut };
+    var back = d + (SD.buf || 0); /* the drive back, with time for traffic */
+    var tier = d > SD.okDrive ? "ask" : "ok", arrive = leavePier() + d, best = null, lead = null;
     v.products.forEach(function (p) {
       var o = null;
       if (p.flex) {
-        var open = p.starts.length ? p.starts[0] : SD.arrive, start = Math.max(arrive, open), end = Math.min(p.close || 1440, backBy - d);
-        if (start + Math.min(p.mins, 120) + d <= backBy && end > start) o = { p: p, start: start, end: end, pier: end + d, timed: 1 };
+        var open = p.starts.length ? p.starts[0] : SD.arrive, start = Math.max(arrive, open), end = Math.min(p.close || 1440, backBy - back);
+        if (start + Math.min(p.mins, 120) + back <= backBy && end > start) o = { p: p, start: start, end: end, pier: end + back, timed: 1 };
       } else if (p.starts.length) {
-        var ok = p.starts.filter(function (s) { return s >= arrive && s + p.mins + d <= backBy; });
-        if (ok.length) o = { p: p, start: ok[0], end: ok[0] + p.mins, pier: ok[0] + p.mins + d, timed: 1 };
+        var ok = p.starts.filter(function (s) { return s >= arrive && s + p.mins + back <= backBy; });
+        if (ok.length) o = { p: p, start: ok[0], end: ok[0] + p.mins, pier: ok[0] + p.mins + back, timed: 1 };
       } else {
         var st = Math.max(arrive, p.open || 0);
-        if (st + p.mins + d <= backBy) o = { p: p, start: st, end: st + p.mins, pier: st + p.mins + d, timed: p.open ? 1 : 0 };
+        if (st + p.mins + back <= backBy) o = { p: p, start: st, end: st + p.mins, pier: st + p.mins + back, timed: p.open ? 1 : 0 };
       }
+      if (o && v.lead === p.id) lead = o;
       if (o && (!best || p.usd < best.p.usd || (p.usd === best.p.usd && o.pier < best.pier))) best = o;
     });
+    if (lead) best = lead; /* a day out can name the option it is known for (JamWest Braco: the ATV), and the card leads with it when it fits */
     if (!best) return { v: v, fit: "no", why: d > 60 ? "About " + dur(d) + " each way, too far for the hours in port." : "No start gets you back to the pier in time." };
     var from = Math.min.apply(null, v.products.map(function (p) { return p.usd; }));
     return { v: v, fit: tier, d: d, o: best, from: from, there: best.end - best.start, leave: best.start - d, many: v.products.length > 1 };
@@ -55,7 +72,8 @@
     var href = D.base + "/" + v.slug + "?hotel=" + encodeURIComponent(port) + (o.p.id ? "&option=" + encodeURIComponent(o.p.id) : "");
     var ask = x.fit === "ask";
     var cta = ask ? '<a class="sh-go alt" href="' + esc(wa("Hi Golden Vacation! I'm in port at " + P.name + (aboard ? ", all-aboard " + clock(aboard) : "") + ". Can I do " + v.name + " and be back in time? Ref GV-EXP-SHORE")) + '">Ask us first</a>'
-      : '<a class="sh-go" href="' + esc(href) + '">' + (v.booking === "instant" ? "Book now" : v.booking === "request" ? "Request a pass" : "Ask about it") + "</a>";
+      : '<a class="sh-go" href="' + esc(href) + '">' + (v.booking === "instant" ? "Book now" : "Check my date") + "</a>";
+    var pay = ask ? "We check your times first" : v.booking === "instant" ? "Pay now, confirmed straight away" : "We confirm your date, then you pay";
     var pier = v.pass
       ? '<p class="sh-pier"><small>Time at the resort</small><b>' + dur(x.there) + "</b><span>Leave the resort by " + clock(o.end) + "</span></p>"
       : '<p class="sh-pier"><small>Back at the pier by</small><b>' + clock(o.pier) + "</b><span>" + (aboard ? dur(aboard - o.pier) + " before all-aboard" : "With the usual " + clock(SD.backBy + 60) + " all-aboard") + "</span></p>";
@@ -68,7 +86,7 @@
       (v.chips.length ? '<ul class="sh-sell">' + v.chips.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>" : "") +
       '<p class="sh-facts">' + esc(facts) + "</p>" +
       '<p class="sh-when"><b>' + esc(o.p.name) + ", " + (o.timed ? clock(o.start) + " to " + clock(o.end) : esc(o.p.hours.charAt(0).toLowerCase() + o.p.hours.slice(1))) + "</b><small>Leave the pier " + clock(x.leave) + ", " + dur(x.d) + " each way</small></p>" +
-      '<div class="sh-foot"><div class="sh-price"><small>' + (x.many ? "From" : "Per person") + "</small><b>" + money(x.many ? x.from : o.p.usd) + "</b></div>" + cta + "</div>" +
+      '<div class="sh-foot"><div class="sh-price"><small>' + (x.many ? "From" : "Per person") + "</small><b>" + money(x.many ? x.from : o.p.usd) + "</b><span class=\"sh-pay\">" + esc(pay) + "</span></div>" + cta + "</div>" +
       "</div></article>";
   }
 
@@ -84,6 +102,8 @@
 
     $$("[data-port]").forEach(function (b) { var k = b.getAttribute("data-port"); b.setAttribute("aria-pressed", k === port ? "true" : "false"); var n = plans(k, backBy).filter(function (x) { return x.fit !== "no"; }).length, c = $(".sh-cnt", b); if (c) c.textContent = n; });
     $$("[data-aboard]").forEach(function (b) { b.setAttribute("aria-pressed", +b.getAttribute("data-aboard") === aboard ? "true" : "false"); });
+    $$("[data-arrive]").forEach(function (b) { b.setAttribute("aria-pressed", +b.getAttribute("data-arrive") === state.arrive ? "true" : "false"); });
+    var hero = $("#sh-hero"), H = D.heroes && D.heroes[port]; if (hero && H && hero.getAttribute("src") !== H.img) { hero.setAttribute("src", H.img); hero.setAttribute("alt", H.alt); }
     $$("[data-tab]").forEach(function (b) { var k = b.getAttribute("data-tab"); b.setAttribute("aria-selected", k === state.tab ? "true" : "false"); $("span", b).textContent = lists[k].length; });
 
     var st = $("#sh-sticker"); if (st) { $("b", st).textContent = fits.length + " days out fit a ship day from " + P.name; $("small", st).textContent = "Back at the pier by " + clock(backBy); }
@@ -104,7 +124,13 @@
 
   $$("[data-port]").forEach(function (b) { b.addEventListener("click", function () { state.port = b.getAttribute("data-port"); render(); remember(); track("shore_port", { port: state.port }); }); });
   $$("[data-aboard]").forEach(function (b) { b.addEventListener("click", function () { state.aboard = +b.getAttribute("data-aboard") || 0; render(); remember(); track("shore_aboard", { aboard: state.aboard }); }); });
+  $$("[data-arrive]").forEach(function (b) { b.addEventListener("click", function () { state.arrive = +b.getAttribute("data-arrive") || 0; render(); remember(); track("shore_arrive", { arrive: state.arrive }); }); });
+  var dateIn = $("#sh-date");
+  if (dateIn) { if (state.date) dateIn.value = state.date; dateIn.addEventListener("change", function () { state.date = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dateIn.value) ? dateIn.value : ""; render(); remember(); track("shore_date", { date: state.date ? 1 : 0 }); }); }
   $$("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { state.tab = b.getAttribute("data-tab"); render(); }); });
+  /* the phone bar steps aside while the results are on screen, so it never covers a price or a button */
+  var bar = $("#sh-mbar"), panel = $(".sh-panel");
+  if (bar && panel && "IntersectionObserver" in window) new IntersectionObserver(function (es) { es.forEach(function (e) { bar.classList.toggle("off", e.isIntersecting); }); }, { rootMargin: "0px 0px -20% 0px" }).observe(panel);
   $$("[data-find]").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); state.tab = "top"; render(); var t = $("#sh-tabs"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); track("shore_find", { port: state.port, aboard: state.aboard }); }); });
   function track(name, params) { try { if (window.gtag) window.gtag("event", name, params || {}); } catch (e) {} }
   render();

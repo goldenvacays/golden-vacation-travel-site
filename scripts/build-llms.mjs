@@ -53,6 +53,7 @@ for (const [key, label] of Object.entries(AREAS)) {
 }
 lines.push("### Find tours by where you are staying");
 lines.push("");
+lines.push(`- Shore excursions for cruise guests, by port and all-aboard time, showing only the days out that get the guest back to the pier an hour before all-aboard: ${ORIGIN}/experiences/shore-excursions (open it on a port with ?port=montego-bay-cruise-port, ?port=falmouth-cruise-port or ?port=ocho-rios-cruise-port).`);
 lines.push(`- Things to do near each Jamaica resort and cruise port, with drive times and pickup: ${ORIGIN}/experiences/near/<resort-name> (for example ${ORIGIN}/experiences/near/riu-ocho-rios and ${ORIGIN}/experiences/near/falmouth-cruise-port).`);
 lines.push(`- By area: ${["ocho-rios", "montego-bay", "negril", "falmouth", "lucea", "south-coast"].map((a) => `${ORIGIN}/experiences/area/${a}`).join(", ")}`);
 lines.push(`- Cruise passengers: the Ocho Rios, Falmouth and Montego Bay port pages show which tours get guests back to the ship in time.`);
